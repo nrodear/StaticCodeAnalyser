@@ -149,6 +149,9 @@ type
 // Reihenfolge vor (nicht notwendig zusammenhaengend), Gross-/Kleinschreibung
 // egal. AScore ist hoeher fuer zusammenhaengende Treffer und fuer Treffer
 // am Wortanfang - damit 'sql' bei 'SQLInjection' vor 'MssqlHelper' landet.
+// Kleinschreibung je UTF-16-Zeichen, auch jenseits von ASCII (A-Umlaut
+// gleich a-Umlaut), wie die Teilstring-Suche des Haupt-Grids
+// (uFindingFilter).
 function FuzzyMatch(const APattern, AText: string; var AScore: Integer): Boolean;
 
 // Zeilen-Filter fuer ein Grid: AQuery wird an Leerraum in Begriffe zerlegt,
@@ -162,9 +165,24 @@ function FuzzyMatch(const APattern, AText: string; var AScore: Integer): Boolean
 function FuzzyMatchRow(const AQuery: string;
   const ACells: array of string): Boolean;
 
+// Die Begriffe einer Suchanfrage, wie FuzzyMatchRow sie bildet: getrimmt,
+// an Leerzeichen und Tab zerlegt, leere entfallen, klein geschrieben
+// (dieselbe Faltung wie beim Vergleich). Fuer Filterlaeufe ueber viele
+// Zeilen: die Anfrage EINMAL zerlegen, dann je Zeile FuzzyMatchTerms.
+function FuzzySearchTerms(const AQuery: string): TArray<string>;
+
+// FuzzyMatchRow mit vorab zerlegter Anfrage (FuzzySearchTerms): dieselbe
+// Treffer-Regel, aber ohne eine einzige Allokation je Zeile - das
+// Haupt-Grid filtert damit bis zu 500.000 Funde je Lauf (Nico-Entscheid
+// 2026-11-14: dieselbe Fuzzy-Suche wie das Datei-Fund-Panel). Ohne
+// Begriffe True.
+function FuzzyMatchTerms(const ATermsLow: TArray<string>;
+  const ACells: array of string): Boolean;
+
 implementation
 
 uses
+  System.Character,  // Char.ToLower in FoldLower (Zeichen jenseits von ASCII)
   uLocalization;   // _() - die beiden Dropdown-Hinweise sprachen hart deutsch
 
 const
@@ -238,13 +256,53 @@ begin
   end;
 end;
 
-function FuzzyMatch(const APattern, AText: string; var AScore: Integer): Boolean;
+function FoldLower(const AChar: Char): Char; inline;
+// Kleinschreibung EINES UTF-16-Zeichens, ohne Kopie eines Strings: ASCII
+// direkt, alles andere ueber Char.ToLower (Umlaute, Akzente). Dasselbe
+// Mapping wie LowerCharBmp in uFindingFilter, auf dem die Teilstring-Suche
+// des Haupt-Grids steht. Bis 2026-11-14 faltete der Fuzzy-Matcher mit
+// LowerCase nur A..Z - ein kleines u-Umlaut traf das grosse nicht.
+begin
+  if (AChar >= 'A') and (AChar <= 'Z') then
+  begin
+    Result := Char(Word(AChar) + 32);
+  end
+  else if AChar < #128 then
+  begin
+    Result := AChar;
+  end
+  else
+  begin
+    Result := AChar.ToLower;
+  end;
+end;
+
+function FoldLowerStr(const AText: string): string;
+// FoldLower fuer einen ganzen String - fuer Muster und Anfragen, die EINMAL
+// gefaltet werden. Die Texte, gegen die verglichen wird, faltet der
+// Vergleich Zeichen fuer Zeichen.
 var
-  PatPos, TxtPos, LastHit : Integer;
-  PL, TL                  : string;
+  i : Integer;
+begin
+  SetLength(Result, Length(AText));
+  for i := 1 to Length(AText) do
+  begin
+    Result[i] := FoldLower(AText[i]);
+  end;
+end;
+
+function FuzzyScoreFolded(const APatternLow, AText: string;
+  var AScore: Integer): Boolean;
+// Der Kern von FuzzyMatch fuer ein schon gefaltetes Muster: AText wird
+// nicht kopiert, verglichen wird je Zeichen ueber FoldLower. Treffer und
+// Score wie FuzzyMatch (die Boni lesen den Originaltext - CamelCase braucht
+// die Grossbuchstaben).
+var
+  PatPos, TxtPos, LastHit, PatLen : Integer;
 begin
   AScore := 0;
-  if APattern = '' then
+  PatLen := Length(APatternLow);
+  if PatLen = 0 then
   begin
     Result := True;
     Exit;
@@ -255,15 +313,12 @@ begin
     Exit;
   end;
 
-  PL := LowerCase(APattern);
-  TL := LowerCase(AText);
-
   PatPos  := 1;
   LastHit := 0;
-  for TxtPos := 1 to Length(TL) do
+  for TxtPos := 1 to Length(AText) do
   begin
-    if PatPos > Length(PL) then Break;
-    if TL[TxtPos] <> PL[PatPos] then Continue;
+    if PatPos > PatLen then Break;
+    if FoldLower(AText[TxtPos]) <> APatternLow[PatPos] then Continue;
 
     if LastHit = TxtPos - 1 then
     begin
@@ -279,7 +334,7 @@ begin
     Inc(PatPos);
   end;
 
-  Result := PatPos > Length(PL);
+  Result := PatPos > PatLen;
   if not Result then
   begin
     AScore := 0;
@@ -290,59 +345,105 @@ begin
   end;
 end;
 
+function FuzzyMatch(const APattern, AText: string; var AScore: Integer): Boolean;
+begin
+  Result := FuzzyScoreFolded(FoldLowerStr(APattern), AText, AScore);
+end;
+
 const
   // Mindest-Score je Begriffszeichen, ab dem ein reiner Fuzzy-Treffer
   // (kein Teilstring) eine Grid-Zeile durchlaesst. 4 = im Schnitt jedes
   // zweite Zeichen schliesst direkt an (SCORE_CONSECUTIVE = 8).
   FUZZY_ROW_MIN_PER_CHAR = 4;
 
-function TermHitsCell(const ATermLow, ACell: string): Boolean;
+function ContainsFolded(const ATermLow, ACell: string): Boolean;
+// Steht ATermLow (gefaltet) als Teilstring in ACell? Ohne Kopie von ACell -
+// dasselbe Ergebnis wie Pos(ATermLow, FoldLowerStr(ACell)) > 0.
+var
+  LenT, LenC : Integer;
+  i, j       : Integer;
+  First      : Char;
+begin
+  Result := False;
+  LenT := Length(ATermLow);
+  if LenT = 0 then Exit;
+  LenC := Length(ACell);
+  if LenC < LenT then Exit;
+  First := ATermLow[1];
+  for i := 1 to LenC - LenT + 1 do
+  begin
+    if FoldLower(ACell[i]) <> First then Continue;
+    j := 2;
+    while (j <= LenT) and (FoldLower(ACell[i + j - 1]) = ATermLow[j]) do
+    begin
+      Inc(j);
+    end;
+    if j > LenT then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
+function FuzzyHitsCell(const ATermLow, ACell: string): Boolean;
+// Ein Fuzzy-Treffer mit ausreichender Guete (der Teilstring-Fall ist
+// vorher geprueft).
 var
   Score : Integer;
 begin
-  if ACell = '' then
-  begin
-    Result := False;
-    Exit;
-  end;
-  if Pos(ATermLow, LowerCase(ACell)) > 0 then
-  begin
-    Result := True;
-    Exit;
-  end;
   Score := 0;
-  Result := FuzzyMatch(ATermLow, ACell, Score)
+  Result := FuzzyScoreFolded(ATermLow, ACell, Score)
         and (Score >= FUZZY_ROW_MIN_PER_CHAR * Length(ATermLow));
 end;
 
-function FuzzyMatchRow(const AQuery: string;
+function TermHitsAnyCell(const ATermLow: string;
   const ACells: array of string): Boolean;
+// ODER ueber die Zellen. Erst der billige Teilstring-Test in ALLEN Zellen,
+// dann die Fuzzy-Laeufe: die Antwort ist dieselbe wie je Zelle "Teilstring
+// oder Fuzzy" (bis 2026-11-14 so geprueft), ein Teilstring-Treffer in einer
+// spaeteren Zelle erspart nur die Fuzzy-Laeufe davor.
 var
-  Terms   : TArray<string>;
-  Term    : string;
-  Cell    : string;
-  TermHit : Boolean;
+  i : Integer;
 begin
   Result := True;
-  Terms := LowerCase(Trim(AQuery)).Split([' ', #9],
-    TStringSplitOptions.ExcludeEmpty);
-  for Term in Terms do
+  for i := Low(ACells) to High(ACells) do
   begin
-    TermHit := False;
-    for Cell in ACells do
-    begin
-      if TermHitsCell(Term, Cell) then
-      begin
-        TermHit := True;
-        Break;
-      end;
-    end;
-    if not TermHit then
+    if ContainsFolded(ATermLow, ACells[i]) then Exit;
+  end;
+  for i := Low(ACells) to High(ACells) do
+  begin
+    if FuzzyHitsCell(ATermLow, ACells[i]) then Exit;
+  end;
+  Result := False;
+end;
+
+function FuzzySearchTerms(const AQuery: string): TArray<string>;
+begin
+  Result := FoldLowerStr(Trim(AQuery)).Split([' ', #9],
+    TStringSplitOptions.ExcludeEmpty);
+end;
+
+function FuzzyMatchTerms(const ATermsLow: TArray<string>;
+  const ACells: array of string): Boolean;
+var
+  i : Integer;
+begin
+  Result := True;
+  for i := 0 to High(ATermsLow) do
+  begin
+    if not TermHitsAnyCell(ATermsLow[i], ACells) then
     begin
       Result := False;
       Exit;
     end;
   end;
+end;
+
+function FuzzyMatchRow(const AQuery: string;
+  const ACells: array of string): Boolean;
+begin
+  Result := FuzzyMatchTerms(FuzzySearchTerms(AQuery), ACells);
 end;
 
 { TFuzzyComboSearch }
