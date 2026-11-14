@@ -150,6 +150,14 @@ type
     SingleKind : TFindingKind;  // nur bei Mode = fmSingleKind relevant
     TypeFilter : TTypeFilter;
     SearchLow  : string;
+    // Fuzzy-Suche (IDE-Haupt-Grid, Nico-Entscheid 2026-11-14): die Begriffe
+    // aus uFuzzyComboSearch.FuzzySearchTerms. Gesetzt gewinnt sie gegen
+    // SearchLow - derselbe Matcher wie im Datei-Fund-Panel (FuzzyMatchTerms)
+    // ueber dieselben Felder wie die Teilstring-Suche. Leer = Teilstring-
+    // Suche ueber SearchLow wie bisher (die EXE). Das Feld ist verwaltet:
+    // ein lokaler Record startet damit leer, auch wo der Aufrufer es nicht
+    // kennt.
+    SearchTerms : TArray<string>;
   end;
 
   // Sort-Konfiguration. Column = -1 -> keine Sortierung, Liste bleibt
@@ -234,6 +242,7 @@ implementation
 uses
   System.SysUtils, System.Character, System.Generics.Defaults,
   uAnalyserTypes,    // SeverityFromText, TFindingSeverity
+  uFuzzyComboSearch, // FuzzyMatchTerms - derselbe Matcher wie das Datei-Fund-Panel
   uLocalization;     // _() fuer die Separator-Captions der Filter-Combo
 
 // Such-Schluesselworte pro Kind. Enthaelt sowohl die englische als auch
@@ -468,6 +477,52 @@ begin
   end;
 end;
 
+// Suche - matcht gegen alle sichtbaren Grid-Spalten und zusaetzlich gegen
+// Kind-Schluesselworte (DE + EN). Damit findet "Memory" alle Memory-Leaks,
+// "TStringList" alle Befunde wo der Klassenname im Methoden- oder
+// Variablennamen steckt, "Bug" alle ftBug-Befunde. Ohne Suchtext True.
+// Aus Matches gezogen (2026-11-14), als die Fuzzy-Suche dazukam.
+//
+// Fuzzy (C.SearchTerms, IDE-Haupt-Grid): dieselben Felder, jeder Begriff
+// muss in einem davon stehen - als Teilstring oder unscharf mit der
+// Guete-Schwelle des Datei-Fund-Panels. Der volle Pfad bleibt drin, damit
+// ein Ordnername wie bisher filtert; FuzzyMatchTerms allokiert je Fund
+// nichts.
+//
+// Teilstring (C.SearchLow, die EXE) - Perf (2026-07-05): P11b - vorher 8
+// ToLower/ExtractFileName-String-Allokationen PRO Finding PRO Filterlauf
+// (= pro Tastendruck im Suchfeld ueber die komplette Befundliste).
+// ContainsLoweredNoAlloc lowert zeichenweise ohne Kopie - identische
+// Treffermenge. Der fruehere separate ExtractFileName-Vergleich war
+// redundant: der Basename ist ein Suffix von F.FileName, jeder
+// Basename-Treffer traf damit zwangslaeufig auch den Volltext-Check auf
+// F.FileName. KindSearchKeywords liefert lowercase String-Literale (keine
+// Allokation) - dort bleibt das originale Pos. Meldetext ZWEIMAL
+// (2026-11-05): das englische Original (Suchbegriffe aus SARIF/CLI treffen
+// weiter) und die angezeigte Fassung (DisplayMessage - feste Meldungen in
+// der UI-Sprache; was der Nutzer sieht, muss das Suchfeld finden). Ohne
+// Uebersetzung ist es derselbe String, der zweite Vergleich kostet dann
+// nur einen Lauf mehr.
+function MatchesSearch(const F: TLeakFinding;
+  const C: TFindingFilterCriteria): Boolean;
+begin
+  if Length(C.SearchTerms) > 0 then
+    Exit(FuzzyMatchTerms(C.SearchTerms,
+      [F.FileName, F.MethodName, F.LineNumber, F.TypeText,
+       F.MissingVar, F.DisplayMessage, F.SeverityText,
+       KindSearchKeywords(F.Kind)]));
+  if C.SearchLow = '' then
+    Exit(True);
+  Result := ContainsLoweredNoAlloc(C.SearchLow, F.FileName)     or
+            ContainsLoweredNoAlloc(C.SearchLow, F.MethodName)   or
+            ContainsLoweredNoAlloc(C.SearchLow, F.LineNumber)   or
+            ContainsLoweredNoAlloc(C.SearchLow, F.TypeText)     or
+            ContainsLoweredNoAlloc(C.SearchLow, F.MissingVar)   or
+            ContainsLoweredNoAlloc(C.SearchLow, F.DisplayMessage) or
+            ContainsLoweredNoAlloc(C.SearchLow, F.SeverityText) or
+            (Pos(C.SearchLow, KindSearchKeywords(F.Kind)) > 0);
+end;
+
 // ---------------------------------------------------------------------------
 // TFindingFilter
 // ---------------------------------------------------------------------------
@@ -672,38 +727,8 @@ begin
     tfAll             : ; // alle Typen passen
   end;
 
-  // 3) Suche - matcht gegen alle sichtbaren Grid-Spalten und zusaetzlich
-  //    gegen Kind-Schluesselworte (DE + EN). Damit findet "Memory" alle
-  //    Memory-Leaks, "TStringList" alle Befunde wo der Klassenname im
-  //    Methoden- oder Variablennamen steckt, "Bug" alle ftBug-Befunde.
-  if C.SearchLow <> '' then
-  begin
-    // Perf (2026-07-05): P11b - vorher 8 ToLower/ExtractFileName-String-
-    // Allokationen PRO Finding PRO Filterlauf (= pro Tastendruck im
-    // Suchfeld ueber die komplette Befundliste). ContainsLoweredNoAlloc
-    // lowert zeichenweise ohne Kopie - identische Treffermenge. Der
-    // fruehere separate ExtractFileName-Vergleich war redundant: der
-    // Basename ist ein Suffix von F.FileName, jeder Basename-Treffer traf
-    // damit zwangslaeufig auch den Volltext-Check auf F.FileName.
-    // KindSearchKeywords liefert lowercase String-Literale (keine
-    // Allokation) - dort bleibt das originale Pos.
-    // Meldetext ZWEIMAL (2026-11-05): das englische Original (Suchbegriffe
-    // aus SARIF/CLI treffen weiter) und die angezeigte Fassung
-    // (DisplayMessage - feste Meldungen in der UI-Sprache; was der Nutzer
-    // sieht, muss das Suchfeld finden). Ohne Uebersetzung ist es derselbe
-    // String, der zweite Vergleich kostet dann nur einen Lauf mehr.
-    if not ContainsLoweredNoAlloc(C.SearchLow, F.FileName)     and
-       not ContainsLoweredNoAlloc(C.SearchLow, F.MethodName)   and
-       not ContainsLoweredNoAlloc(C.SearchLow, F.LineNumber)   and
-       not ContainsLoweredNoAlloc(C.SearchLow, F.TypeText)     and
-       not ContainsLoweredNoAlloc(C.SearchLow, F.MissingVar)   and
-       not ContainsLoweredNoAlloc(C.SearchLow, F.DisplayMessage) and
-       not ContainsLoweredNoAlloc(C.SearchLow, F.SeverityText) and
-       (Pos(C.SearchLow, KindSearchKeywords(F.Kind)) = 0) then
-      Exit(False);
-  end;
-
-  Result := True;
+  // 3) Suche (MatchesSearch)
+  Result := MatchesSearch(F, C);
 end;
 
 // ---------------------------------------------------------------------------
