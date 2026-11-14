@@ -467,7 +467,10 @@ Tooltip der Kachel.
   gefüllt — eigene Profile dort eintragen, erscheinen automatisch.
   Auswahl wird in `[Rules] IdeProfile` persistiert und greift beim
   nächsten Analyse-Lauf.
-- **Such-Edit** (`Datei / Methode / Befund filtern`): live-Filter über alle Spalten
+- **Such-Edit** (`Datei / Methode / Befund filtern`): live-Filter, unscharf wie im
+  Datei-Fund-Panel - jedes Wort muss in einer Spalte, in der Meldung oder im Pfad
+  des Befunds stehen, als Teilstring oder knapp unscharf (`sqlinj` findet
+  SQL-Injection). Gezogene Spaltenbreiten bleiben bis zur nächsten Sitzung erhalten.
 
 ### Grid-Interaktion
 

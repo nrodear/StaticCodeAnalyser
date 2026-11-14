@@ -481,7 +481,11 @@ l'infobulle de la tuile.
   et il apparaît. La sélection est persistée dans `[Rules] IdeProfile` et
   prend effet à la prochaine exécution de l'analyse.
 - **Champ de recherche** (`Filtrer fichier / méthode / résultat`) : filtre
-  en direct sur toutes les colonnes.
+  en direct, approximatif comme le panneau des résultats du fichier - chaque
+  mot doit figurer dans une colonne, dans le message ou dans le chemin du
+  résultat, comme sous-chaîne ou par correspondance approchée (`sqlinj`
+  trouve l'injection SQL). Les largeurs de colonnes glissées sont conservées
+  jusqu'à la session suivante.
 
 ### Interaction avec la grille
 
