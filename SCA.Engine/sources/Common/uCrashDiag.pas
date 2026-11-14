@@ -96,7 +96,9 @@ const
   SCAN_FAULT_DETECTOR      = 'detector';      // je Detektor-Aufruf (RunAllDetectors)
   SCAN_FAULT_INDEX_BUILD   = 'index';         // vor jedem Pre-Index-Build (ParseLeaks)
   SCAN_FAULT_AST_CACHE_ADD = 'astcache.add';  // vor FCache.Add (TAstFileCache.Acquire)
-  SCAN_FAULT_TASK_START    = 'task.start';    // vor jedem TTask.Run (RunParallelMainLoop)
+  SCAN_FAULT_TASK_QUEUED   = 'task.queued';   // NACH jedem TTask.Run (RunParallelMainLoop)
+  SCAN_FAULT_WORKER_ENTER  = 'worker.enter';  // Worker passiert das E4c-Tor
+  SCAN_FAULT_WORKER_REJECT = 'worker.reject'; // Worker findet das E4c-Tor zu
 
 var
   /// Test-Haken, s. TScanFaultHook. Nur aus Tests setzen und danach wieder
@@ -135,6 +137,17 @@ function IsFatalScanException(E: TObject): Boolean;
 ///   Platzhalter. Andere EThread (Start/Suspend-Fehlbedienung) sind
 ///   Programmfehler und bleiben gewoehnliche Ausnahmen.
 /// </summary>
+/// <remarks>
+///   Review m11: der Text verraet NICHT, warum CreateThread scheiterte -
+///   JEDER Fehlschlag zaehlt hier (auch z. B. ERROR_ACCESS_DENIED in einer
+///   eingeschraenkten Sandbox) und damit ueber IsMemoryExhaustion als
+///   Speicherfall. Bewusst so: im Scan ist der Speicher/Adressraum der
+///   einzige praktisch beobachtete Grund, die Folge ist in jedem Fall
+///   dieselbe (Abbruch, Exit 99), und der Originaltext samt
+///   Betriebssystem-Grund steht unveraendert in stderr und im Scan-Log -
+///   nur der Hinweis "64 Bit / eingrenzen / weniger Worker" kann im
+///   seltenen Nicht-Speicher-Fall daneben liegen.
+/// </remarks>
 function IsThreadCreationFailure(E: TObject): Boolean;
 
 /// <summary>

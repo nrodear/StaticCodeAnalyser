@@ -12,6 +12,16 @@
 // nur waehrend eines AnalyzeLeaksRecursive-Laufs - danach wird er von
 // TStaticAnalyzer2 freigegeben.
 //
+// Seit E4 (Nico-Entscheid 2026-11-14, A') gilt "einmal" nur noch fuer die
+// Baeume, die der Vorindex BEHAELT: TAnalyzeContext.BuildCrossUnitIndexes
+// parst jede Index-Datei einmal, laesst alle Builder ueber denselben Baum
+// laufen und gibt ihn danach frei - ausser er gehoert zu einer
+// Analyse-Datei unter dem Budget (unter 32 Bit 256 MB geschaetzt, unter
+// 64 Bit unbegrenzt). Fuer die uebrigen parst der Hauptlauf neu, ueber
+// denselben Cache (Acquire bzw. AcquireWithParser), und Evict gibt den Baum
+// nach der Datei wieder frei. Unter 32 Bit ist der Fehlgriff im Hauptlauf
+// bei grossen Scans damit der Normalfall, nicht mehr die Ausnahme.
+//
 // Ownership-Modell:
 //   * Acquire(Path) liefert Root oder nil bei Parse-Fehler.
 //   * Cache BESITZT die TAstNode-Instanzen - Caller darf sie NICHT
@@ -33,9 +43,11 @@ type
   private
     // Perf Stufe 2 (2026-07-25): serialisiert FCache/FFailed UND die eine
     // FParser-Instanz (Blocker G2 aus Konzept_Performance25). Im Parallel-
-    // Modus rufen Worker-Threads Acquire/Evict/GetFailMessage gleichzeitig;
-    // nach den Pre-Index-Passes sind Acquire-Aufrufe praktisch immer Hits,
-    // ein Miss-Parse unter dem Lock serialisiert also nur den Ausnahmefall.
+    // Modus rufen Worker-Threads Acquire/Evict/GetFailMessage gleichzeitig.
+    // Seit E4 sind Fehlgriffe im Hauptlauf unter 32 Bit der Normalfall
+    // (s. Unit-Kopf) - die Parallel-Worker parsen sie deshalb mit EIGENEM
+    // Parser AUSSERHALB des Locks (AcquireWithParser); nur der serielle
+    // Hauptlauf parst unter dem Lock, dort ist er unkontent.
     // Die zurueckgegebenen TAstNode-Baeume brauchen keinen Schutz: pro Datei
     // arbeitet genau EIN Worker, und Evict ruft nur der Besitzer-Worker
     // seiner eigenen Datei. Seriell ist der Lock unkontent (kostenneutral).
@@ -56,7 +68,12 @@ type
 
     // Liefert geparstes Root oder nil bei Parse-Fehler. Cache besitzt
     // das Objekt - NICHT Free aufrufen.
-    function Acquire(const FileName: string): TAstNode;
+    function Acquire(const FileName: string): TAstNode; overload;
+    // E4 (Review m5, 2026-11-14): AParsed = True, wenn DIESER Aufruf parsen
+    // musste (Fehlgriff, auch ein gescheiterter) - das Scan-Log zeigt dann
+    // eine Parse-Zeit samt "langsam!"-Warnung statt "(cache)".
+    function Acquire(const FileName: string;
+      out AParsed: Boolean): TAstNode; overload;
 
     // E4 (2026-11-14): wie Acquire, aber ein Fehlgriff parst mit dem Parser
     // des AUFRUFERS und AUSSERHALB von FLock. Fuer die Parallel-Worker (je
@@ -66,7 +83,9 @@ type
     // dann hintereinander. Treffer, Fehler-Liste, Fehlertexte und der
     // Testhaken vor dem Eintragen sind dieselben wie in Acquire.
     function AcquireWithParser(const FileName: string;
-      AParser: TParser2): TAstNode;
+      AParser: TParser2): TAstNode; overload;
+    function AcquireWithParser(const FileName: string; AParser: TParser2;
+      out AParsed: Boolean): TAstNode; overload;
 
     // Wenn der letzte Acquire(FileName) nil zurueckgab, liefert das die
     // konkrete Parser-Exception-Message. Leer wenn kein Fehler vermerkt.
@@ -115,14 +134,23 @@ end;
 
 function TAstFileCache.Acquire(const FileName: string): TAstNode;
 var
+  Parsed : Boolean;
+begin
+  Result := Acquire(FileName, Parsed);
+end;
+
+function TAstFileCache.Acquire(const FileName: string;
+  out AParsed: Boolean): TAstNode;
+var
   K : string;
   Existing : TAstNode;
 begin
-  Result := nil;
+  Result  := nil;
+  AParsed := False;
   K := Key(FileName);
   // Perf Stufe 2 (2026-07-25): kompletter Acquire (inkl. Miss-Parse mit der
-  // einen FParser-Instanz) unter FLock - s. Klassen-Kommentar. Nach den
-  // Pre-Index-Passes ist der Miss-Parse der seltene Ausnahmefall.
+  // einen FParser-Instanz) unter FLock - s. Klassen-Kommentar. Seriell ist
+  // der Lock unkontent; die Parallel-Worker nehmen AcquireWithParser.
   FLock.Enter;
   try
     if FFailed.ContainsKey(K) then Exit;
@@ -131,6 +159,7 @@ begin
     // Die Exception-Message wird festgehalten, damit der Caller im
     // Cache-Pfad ueber GetFailMessage einen sinnvollen Log-Eintrag schreiben
     // kann (im Fallback-Pfad faengt der Caller die Exception direkt ab).
+    AParsed := True;
     try
       Result := FParser.ParseFile(FileName);
     except
@@ -189,12 +218,21 @@ end;
 function TAstFileCache.AcquireWithParser(const FileName: string;
   AParser: TParser2): TAstNode;
 var
+  ParsedNow : Boolean;
+begin
+  Result := AcquireWithParser(FileName, AParser, ParsedNow);
+end;
+
+function TAstFileCache.AcquireWithParser(const FileName: string;
+  AParser: TParser2; out AParsed: Boolean): TAstNode;
+var
   K        : string;
   Existing : TAstNode;
   Parsed   : TAstNode;
   FailMsg  : string;
 begin
-  Result := nil;
+  Result  := nil;
+  AParsed := False;
   K := Key(FileName);
   FLock.Enter;
   try
@@ -207,6 +245,7 @@ begin
   // Fehlgriff: ausserhalb des Locks mit dem Parser des Aufrufers. Die
   // Ausnahme-Behandlung ist die von Acquire (Stapel/Speicher gehen durch,
   // alles andere wird zum vermerkten Parse-Fehler mit Stapelbericht).
+  AParsed := True;
   Parsed  := nil;
   FailMsg := '';
   try
