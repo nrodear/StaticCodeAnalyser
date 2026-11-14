@@ -537,7 +537,7 @@ begin
 end;
 
 procedure TTestFindingFingerprint.Prefill_WithoutSkip_HashesReadErrorsToo;
-// Der SARIF-Export hasht JEDEN Fund (auch Lesefehler) - ASkipReadErrors=False
+// Der SARIF-Export hasht JEDEN Fund (auch Lesefehler) - ASkipKinds = []
 // muss sie mitnehmen, sonst trafe der Export sie spaeter als Memo-Fehlgriff
 // und luede die Datei doch wieder in den Cache.
 var
