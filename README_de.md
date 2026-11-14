@@ -1317,7 +1317,14 @@ benutzen — typisch 200 ms bis 3 s. Siehe [BRANCH_CHANGES_de.md](BRANCH_CHANGES
   Method-Header, ohne dabei Methodenrümpfe zu verlieren — wichtig für
   real-world Codebases (mORMot2 usw.).
 - **`MaxFileMB` (default 5 MB)**: größere Files sofort als `FileError`
-  gemeldet. Konfigurierbar in `analyser.ini`.
+  gemeldet. Konfigurierbar in `analyser.ini`. Auch für die Cross-Unit-
+  Indizes werden sie nicht gelesen - eine einzelne riesige generierte
+  Datei kann den Speicher nicht mehr erschöpfen, bevor der Scan sie erreicht.
+- **Speicher bei großen Ordner-Scans**: die Cross-Unit-Indizes parsen jede
+  Datei einmal und geben ihren Syntaxbaum sofort frei; die 32-Bit-Builds
+  (IDE-Plugin, 32-Bit-CLI) behalten die Bäume der ersten Dateien bis etwa
+  256 MB für den Hauptlauf und parsen den Rest neu, die 64-Bit-CLI behält
+  alle. Dateitexte, die nach dem Scan gelesen werden, gehen Datei für Datei.
 - **MAX_DEPTH = 32**: Symlink-Endlosschleifen-Schutz
 - **Cancel jederzeit**: EAbort propagiert sauber durch alle Schichten
 - **Pro-Detektor try/except**: ein abstürzender Detektor blockiert

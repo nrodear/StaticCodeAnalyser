@@ -68,7 +68,7 @@ l'emportent sur le fichier, pour l'exécution où elles sont indiquées.
 | `MagicNumberTrivials` | String | `0,1,2,-1,10,100` | Nombres que SCA014 accepte sans constante nommée, séparés par des virgules. Une valeur **remplace** cette liste. |
 | `IncludeTests` | Bool | `0` | Analyser aussi les répertoires de tests. Désactivé par défaut — les fixtures produisent du bruit. Exécutable autonome et plugin IDE seulement ; la ligne de commande utilise `--hide-test-fixtures` / `--show-test-fixtures`. |
 | `UsesCheck` | Bool | `0` | Activer le détecteur coûteux de clauses `uses` inutilisées (SCA007). En ligne de commande, le profil `strict` (`--profile strict` ou `Profile=strict`) l'active indépendamment de cette clé ; l'exécutable autonome et le plugin IDE ne lisent que cette clé. |
-| `MaxFileMB` | Integer | `5` | Les fichiers plus volumineux sont ignorés. |
+| `MaxFileMB` | Integer | `5` | Les fichiers plus volumineux sont ignorés - par l'analyse et par les index inter-unités. |
 | `LongMethodMaxBodyLines` | Integer | `50` | Seuil SCA012 : lignes de corps. |
 | `LongMethodMaxStatements` | Integer | `30` | Seuil SCA012 : instructions. |
 | `LongParamListMaxParams` | Integer | `5` | Seuil SCA013 : paramètres. |

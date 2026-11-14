@@ -1295,7 +1295,14 @@ For incremental re-scans, **use Branch-Changes instead of a full scan**
   / `class helper for X`, and IFDEF-conditional method headers without
   losing method bodies — important for real-world codebases (mORMot2, etc.).
 - **`MaxFileMB` (default 5 MB)**: oversized files are reported immediately
-  as `FileError`. Configurable in `analyser.ini`.
+  as `FileError`. Configurable in `analyser.ini`. They are not read for the
+  cross-unit indexes either, so one huge generated file cannot exhaust
+  memory before the scan reaches it.
+- **Memory on large folder scans**: the cross-unit indexes parse each file
+  once and release its syntax tree right away; the 32-bit builds (IDE
+  plugin, 32-bit CLI) keep the trees of the first files, up to about
+  256 MB, for the main pass and parse the rest again, the 64-bit CLI keeps
+  all of them. File texts read after the scan are released file by file.
 - **MAX_DEPTH = 32**: protection against symlink loops.
 - **Cancel any time**: `EAbort` propagates cleanly through every layer.
 - **Per-detector try/except**: a crashing detector never blocks any of
