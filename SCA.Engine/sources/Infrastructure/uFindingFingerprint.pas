@@ -26,6 +26,8 @@ interface
 
 uses
   System.SysUtils, System.Generics.Collections,
+  uSCAConsts,   // TFindingKinds (PrefillContextHashMemo) - VOR uMethodd12,
+                // damit deren Bezeichner wie bisher gewinnen
   uMethodd12;
 
 const
@@ -82,13 +84,14 @@ type
     // (stabil innerhalb der Datei) - die Liste darf beliebig sortiert sein,
     // jede Datei wird trotzdem einmal gelesen. Die Hash-Werte haengen nur an
     // (Datei, Zeile) und bleiben identisch.
-    // ASkipReadErrors: fkFileReadError weder hashen noch zaehlen (die
-    // Baseline-Leser ueberspringen sie ebenso). Result = Zahl der Funde mit
+    // ASkipKinds: Funde dieser Arten weder hashen noch zaehlen - die
+    // Baseline uebergibt [fkFileReadError] (ihre Leser ueberspringen
+    // Lesefehler ebenso), der SARIF-Export []. Result = Zahl der Funde mit
     // nicht-leerem Hash - dieselbe Zaehlung wie bisher in
     // TBaselineSet.ComputeContextHashes.
     class function PrefillContextHashMemo(AFindings: TObjectList<TLeakFinding>;
       AMemo: TDictionary<string, string>; AForceStat: Boolean;
-      ASkipReadErrors: Boolean): Integer; static;
+      const ASkipKinds: TFindingKinds): Integer; static;
 
     // Der Schluessel, unter dem ContextHashMemo ablegt: LowerCase(Datei)
     // + '|' + Zeile. Oeffentlich, seit ein Aufrufer das Memo VORAB
@@ -124,7 +127,6 @@ implementation
 
 uses
   System.Classes, System.Hash, System.StrUtils,
-  uSCAConsts,   // fkFileReadError (PrefillContextHashMemo)
   uFileTextCache;
 
 function CollapseWhitespace(const Line: string; Sb: TStringBuilder): string;
@@ -331,76 +333,96 @@ begin
   AMemo.Add(Key, Result);
 end;
 
-class function TFindingFingerprint.PrefillContextHashMemo(
-  AFindings: TObjectList<TLeakFinding>; AMemo: TDictionary<string, string>;
-  AForceStat, ASkipReadErrors: Boolean): Integer;
-// E4 C - s. Interface. Zaehlsortierung nach Datei statt Sortieren: die
-// Gruppen entstehen in der Reihenfolge des ersten Auftretens, innerhalb
-// einer Gruppe bleibt die Listenreihenfolge. Speicher: zwei Integer je Fund
-// plus ein Eintrag je Datei - KEIN Schluessel-String je Fund (bei 770.000
-// Funden waeren das ~150 MB gewesen, genau was diese Routine sparen soll).
-// Der Dateiname dient unveraendert als Gruppenschluessel (dieselbe
-// String-Instanz, keine Kopie); zwei Schreibweisen derselben Datei werden
-// zwei Gruppen - die Datei wird dann zweimal gelesen, die Hashes bleiben
-// gleich (der Memo-Schluessel faltet die Schreibweise selbst).
+function GroupFindingsByFile(AFindings: TObjectList<TLeakFinding>;
+  const ASkipKinds: TFindingKinds; AGroupFile: TList<string>;
+  AGroupCount: TList<Integer>): TArray<Integer>;
+// E4 C: Zaehlsortierung fuer PrefillContextHashMemo (s. dort). Fuellt
+// AGroupFile/AGroupCount mit Datei und Fundzahl je Gruppe - in der
+// Reihenfolge des ersten Auftretens - und liefert die Fund-Indizes Gruppe
+// fuer Gruppe, innerhalb einer Gruppe in Listenreihenfolge. nil-Funde und
+// Funde einer Art aus ASkipKinds fehlen.
 var
-  GroupOf    : TDictionary<string, Integer>;
-  GroupFile  : TList<string>;
-  GroupCount : TList<Integer>;
-  Member     : TArray<Integer>;   // Gruppe je Fund, -1 = uebersprungen
-  Start      : TArray<Integer>;   // naechster freier Platz je Gruppe in Order
-  Order      : TArray<Integer>;   // Fund-Indizes, Gruppe fuer Gruppe
-  F          : TLeakFinding;
-  i, g, j, k : Integer;
+  GroupOf : TDictionary<string, Integer>;
+  Member  : TArray<Integer>;   // Gruppe je Fund, -1 = uebersprungen
+  Start   : TArray<Integer>;   // naechster freier Platz je Gruppe in Result
+  F       : TLeakFinding;
+  i, g, k : Integer;
 begin
-  Result := 0;
-  if (AFindings = nil) or (AMemo = nil) then Exit;
   SetLength(Member, AFindings.Count);
-  GroupOf    := TDictionary<string, Integer>.Create;
-  GroupFile  := TList<string>.Create;
-  GroupCount := TList<Integer>.Create;
+  GroupOf := TDictionary<string, Integer>.Create;
   try
     // 1) Gruppe je Fund, in der Reihenfolge des ersten Auftretens.
     for i := 0 to AFindings.Count - 1 do
     begin
       Member[i] := -1;
       F := AFindings[i];
-      if F = nil then Continue;
-      if ASkipReadErrors and (F.Kind = fkFileReadError) then Continue;
+      if (F = nil) or (F.Kind in ASkipKinds) then Continue;
       if not GroupOf.TryGetValue(F.FileName, g) then
       begin
-        g := GroupFile.Count;
+        g := AGroupFile.Count;
         GroupOf.Add(F.FileName, g);
-        GroupFile.Add(F.FileName);
-        GroupCount.Add(0);
+        AGroupFile.Add(F.FileName);
+        AGroupCount.Add(0);
       end;
       Member[i] := g;
-      GroupCount[g] := GroupCount[g] + 1;
+      AGroupCount[g] := AGroupCount[g] + 1;
     end;
-    // 2) Praefixsummen, dann stabil einsortieren.
-    SetLength(Start, GroupFile.Count);
-    k := 0;
-    for g := 0 to GroupFile.Count - 1 do
-    begin
-      Start[g] := k;
-      Inc(k, GroupCount[g]);
-    end;
-    SetLength(Order, k);
-    for i := 0 to AFindings.Count - 1 do
-    begin
-      g := Member[i];
-      if g < 0 then Continue;
-      Order[Start[g]] := i;
-      Start[g] := Start[g] + 1;
-    end;
-    // 3) Datei fuer Datei hashen, danach ihren Text freigeben. Die Gruppen
-    //    liegen in Order hintereinander - k laeuft einfach durch.
+  finally
+    GroupOf.Free;
+  end;
+  // 2) Praefixsummen, dann stabil einsortieren.
+  SetLength(Start, AGroupFile.Count);
+  k := 0;
+  for g := 0 to AGroupFile.Count - 1 do
+  begin
+    Start[g] := k;
+    Inc(k, AGroupCount[g]);
+  end;
+  SetLength(Result, k);
+  for i := 0 to AFindings.Count - 1 do
+  begin
+    g := Member[i];
+    if g < 0 then Continue;
+    Result[Start[g]] := i;
+    Start[g] := Start[g] + 1;
+  end;
+end;
+
+class function TFindingFingerprint.PrefillContextHashMemo(
+  AFindings: TObjectList<TLeakFinding>; AMemo: TDictionary<string, string>;
+  AForceStat: Boolean; const ASkipKinds: TFindingKinds): Integer;
+// E4 C - s. Interface. Zaehlsortierung nach Datei statt Sortieren
+// (GroupFindingsByFile): die Gruppen entstehen in der Reihenfolge des ersten
+// Auftretens, innerhalb einer Gruppe bleibt die Listenreihenfolge. Speicher:
+// zwei Integer je Fund plus ein Eintrag je Datei - KEIN Schluessel-String je
+// Fund (bei 770.000 Funden waeren das ~150 MB gewesen, genau was diese
+// Routine sparen soll). Der Dateiname dient unveraendert als
+// Gruppenschluessel (dieselbe String-Instanz, keine Kopie); zwei
+// Schreibweisen derselben Datei werden zwei Gruppen - die Datei wird dann
+// zweimal gelesen, die Hashes bleiben gleich (der Memo-Schluessel faltet die
+// Schreibweise selbst).
+var
+  GroupFile  : TList<string>;
+  GroupCount : TList<Integer>;
+  Order      : TArray<Integer>;   // Fund-Indizes, Gruppe fuer Gruppe
+  Hash       : string;
+  g, j, k    : Integer;
+begin
+  Result := 0;
+  if (AFindings = nil) or (AMemo = nil) then Exit;
+  GroupFile  := TList<string>.Create;
+  GroupCount := TList<Integer>.Create;
+  try
+    Order := GroupFindingsByFile(AFindings, ASkipKinds, GroupFile, GroupCount);
+    // Datei fuer Datei hashen, danach ihren Text freigeben. Die Gruppen
+    // liegen in Order hintereinander - k laeuft einfach durch.
     k := 0;
     for g := 0 to GroupFile.Count - 1 do
     begin
       for j := 1 to GroupCount[g] do
       begin
-        if ContextHashMemo(AFindings[Order[k]], AMemo, AForceStat) <> '' then
+        Hash := ContextHashMemo(AFindings[Order[k]], AMemo, AForceStat);
+        if Hash <> '' then
           Inc(Result);
         Inc(k);
       end;
@@ -409,7 +431,6 @@ begin
   finally
     GroupCount.Free;
     GroupFile.Free;
-    GroupOf.Free;
   end;
 end;
 

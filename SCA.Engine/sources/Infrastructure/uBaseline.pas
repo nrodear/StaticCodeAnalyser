@@ -1052,7 +1052,8 @@ begin
     // E4 C (2026-11-14): die Hashes VORAB Datei fuer Datei rechnen - jede
     // Datei liegt dabei nur kurz im Text-Cache. Die Schleife unten trifft
     // danach nur noch das Memo (kein Datei-I/O, Werte identisch).
-    TFindingFingerprint.PrefillContextHashMemo(Findings, CtxMemo, True, True);
+    TFindingFingerprint.PrefillContextHashMemo(Findings, CtxMemo, True,
+      [fkFileReadError]);
     if Assigned(Findings) then
       for F in Findings do
       begin
@@ -1848,7 +1849,8 @@ begin
       // E4 C (2026-11-14): Datei fuer Datei vorab rechnen, danach liefert
       // ContextHashMemo unten nur noch Memo-Treffer - kein Fund-Datei-Text
       // bleibt im Text-Cache stehen.
-      TFindingFingerprint.PrefillContextHashMemo(Findings, CtxMemo, True, True);
+      TFindingFingerprint.PrefillContextHashMemo(Findings, CtxMemo, True,
+        [fkFileReadError]);
     end;
     SetLength(Fps, Findings.Count);
     SetLength(CtxKeys, Findings.Count);
@@ -2056,7 +2058,7 @@ function TBaselineSet.ComputeContextHashes(
 begin
   // nil-sicher: PrefillContextHashMemo liefert dann 0.
   Result := TFindingFingerprint.PrefillContextHashMemo(AFindings, FCtxByLine,
-    AForceStat, True);
+    AForceStat, [fkFileReadError]);
 end;
 
 function TBaselineSet.PrepareContextHashes(
@@ -2072,10 +2074,15 @@ begin
   // Alt-Format): es gaebe nichts, wogegen zu matchen waere. Dann auch
   // nicht rechnen - dieselbe Ersparnis wie der HasCtx-Zweig in Apply.
   if FMatcher.ContextKeyCount = 0 then Exit;
-  // AForceStat=False: die Bytes liegen noch im Text-Cache des gerade
-  // beendeten Scans, und seither hat sie niemand ueberschrieben. Genau die
-  // Annahme, die der SARIF-Export im selben Nachlauf schon macht - sie
-  // spart zwei Syscalls je Fund.
+  // E4 C (2026-11-14): der Text-Cache ist hier NICHT mehr warm - die
+  // Unterdrueckungs-Pruefung des Scans gibt jede Datei frei, sobald sie
+  // fertig ist. ComputeContextHashes liest deshalb jede Fund-Datei neu (je
+  // Datei einmal, danach wieder frei) - in IDE und Standalone auf dem
+  // UI-Thread; spuerbar nur bei sehr grossen Scans (Realworld-Korpus:
+  // ~7.000 Dateien, 217 MB, geschaetzt 2-4 s). Folge: wer zwischen Scan und
+  // Uebergabe speichert, bekommt den Hash des NEUEN Inhalts. AForceStat=False
+  // bleibt richtig: ein Fehlgriff liest ohnehin frisch, und innerhalb einer
+  // Datei spart der Snapshot zwei Syscalls je weiterem Fund.
   Result := ComputeContextHashes(AFindings, False);
   FPreparedCtx := Result;
 end;

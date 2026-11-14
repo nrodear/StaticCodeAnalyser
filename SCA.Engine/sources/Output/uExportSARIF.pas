@@ -875,7 +875,7 @@ begin
     // aller Fund-Dateien aufhaeuft (Realworld-Korpus ~0,6 GB im 32-Bit-
     // Prozess). Die Schleife trifft danach nur das Memo; Werte identisch.
     // AForceStat=False wie unten (Perf P3).
-    TFindingFingerprint.PrefillContextHashMemo(AFindings, CtxMemo, False, False);
+    TFindingFingerprint.PrefillContextHashMemo(AFindings, CtxMemo, False, []);
     if Assigned(AFindings) then
       for F in AFindings do
       begin

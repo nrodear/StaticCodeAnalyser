@@ -515,7 +515,8 @@ begin
       'Vorbedingung: der Einzelaufruf laesst beide Dateien im Cache');
     gFileTextCache.Clear;
     Assert.AreEqual<Integer>(N,
-      TFindingFingerprint.PrefillContextHashMemo(List, Pre, True, True),
+      TFindingFingerprint.PrefillContextHashMemo(List, Pre, True,
+        [fkFileReadError]),
       'dieselbe Zaehlung wie der Einzelaufruf');
     Assert.AreEqual<Integer>(0, gFileTextCache.EntryCount,
       'kein Fund-Datei-Text bleibt im Cache');
@@ -556,7 +557,7 @@ begin
     Err.Kind := fkFileReadError;
     List.Add(Err);
     Assert.AreEqual<Integer>(1,
-      TFindingFingerprint.PrefillContextHashMemo(List, Pre, False, False),
+      TFindingFingerprint.PrefillContextHashMemo(List, Pre, False, []),
       'der Lesefehler zaehlt mit');
     Assert.IsTrue(Pre.ContainsKey(TFindingFingerprint.MemoKey(Err)),
       'und steht im Memo');
