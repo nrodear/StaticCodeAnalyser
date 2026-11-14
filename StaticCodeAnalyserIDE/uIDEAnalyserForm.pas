@@ -4587,13 +4587,17 @@ begin
   // crashte die IDE einmal mit "Der Referenzzaehler von Instanz von Klasse
   // TEditSource zeigt die Anzahl 1"). Zentriert wird nur nach Erfolg - lehnt
   // der Nutzer das Schliessen ab, liegt oben noch die DFM.
+  // Die Statuszeile meldet, was WIRKLICH geschah (FindingJumpStatusText):
+  // bis 2026-11-14 stand dort "Opened" auch nach einem gescheiterten
+  // Sprung - etwa wenn der Nutzer die Rueckfrage der IDE beim Schliessen
+  // des Form-Moduls abbrach, ein Sprung schon lief oder der Fund keine
+  // Zeile hat.
   if not SameText(ExtractFileExt(absPath), '.dfm') then
   begin
     if GLiveAnalyserFrame <> Pointer(Self) then Exit;   // Lifecycle-Sentinel
-    TIDEEditor.ShowFileCenteredAtLine(absPath, lineNo);
+    var Shown: Boolean := TIDEEditor.ShowFileCenteredAtLine(absPath, lineNo);
     ScheduleHighlightRefresh(absPath);
-    StatusMode(Format(_('Opened: %s  Line: %d'),
-      [ExtractFileName(absPath), lineNo]));
+    StatusMode(FindingJumpStatusText(PAS_JUMP_OUTCOME[Shown], absPath, lineNo));
     Exit;
   end;
 
@@ -4606,14 +4610,8 @@ begin
   // Editor-Line-Highlights setzen — Datei ist jetzt offen, alle Befunde
   // der Datei werden mit Stripe markiert (Multi-Marker-Modell).
   ScheduleHighlightRefresh(absPath);
-  case Mode of
-    ofmDfmAsText:
-      StatusMode(Format(_('DFM as text: %s  Line: %d'),
-        [ExtractFileName(absPath), lineNo]));
-  else
-    StatusMode(Format(_('Opened: %s  Line: %d'),
-      [ExtractFileName(absPath), lineNo]));
-  end;
+  StatusMode(FindingJumpStatusText(
+    DFM_JUMP_OUTCOME[Mode = ofmDfmAsText], absPath, lineNo));
 end;
 
 procedure TAnalyserFrame.HighlightAllFindingsInFile(const AFileName: string);
