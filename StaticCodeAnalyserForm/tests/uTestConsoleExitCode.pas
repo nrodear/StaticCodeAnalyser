@@ -118,12 +118,16 @@ type
   public
     [Test] procedure OutOfMemory_NenntAuswegJeBitbreite;
     [Test] procedure AndereAusnahme_KeinHinweis;
+    // E4c (Review m4): gescheiterte Thread-Erzeugung mit --parallel nennt
+    // den naeheren Ausweg (weniger Worker), sonst keine Zeile.
+    [Test] procedure ThreadErzeugung_MitParallel_NenntWorker;
   end;
 
 implementation
 
 uses
   System.SysUtils, System.Generics.Collections,
+  System.Classes, System.RTLConsts,   // EThread + SThreadCreateError (E4c-Hinweis)
   System.IOUtils,                     // TPath/TFile fuer die PE-Fixtures
   uMethodd12, uSCAConsts, uConsoleRunner,
   uRuleCatalog;                       // Erwartungswerte der Regel-Anzahl
@@ -680,6 +684,31 @@ begin
   Assert.AreEqual('', TConsoleRunner.ToolErrorHint(EConvertError),
     'eine gewoehnliche Ausnahme bekommt keine Zusatzzeile');
   Assert.AreEqual('', TConsoleRunner.ToolErrorHint(nil), 'nil: keine Zeile');
+end;
+
+procedure TTestToolErrorHint.ThreadErzeugung_MitParallel_NenntWorker;
+var
+  E : Exception;
+begin
+  // Dieselbe Meldung, die TThread.Create wirft (SThreadCreateError).
+  E := EThread.CreateResFmt(@SThreadCreateError, ['Test']);
+  try
+    Assert.IsTrue(Pos('--parallel-workers',
+      TConsoleRunner.ParallelThreadHint(E, True)) > 0,
+      'mit --parallel: weniger Worker als Ausweg');
+    Assert.AreEqual('', TConsoleRunner.ParallelThreadHint(E, False),
+      'ohne --parallel keine Zeile');
+  finally
+    E.Free;
+  end;
+  E := EConvertError.Create('Test');
+  try
+    Assert.AreEqual('', TConsoleRunner.ParallelThreadHint(E, True),
+      'andere Ausnahme: keine Zeile');
+  finally
+    E.Free;
+  end;
+  Assert.AreEqual('', TConsoleRunner.ParallelThreadHint(nil, True), 'nil');
 end;
 
 initialization
