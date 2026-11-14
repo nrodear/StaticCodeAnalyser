@@ -106,12 +106,20 @@ type
     // TTask-Worker) bricht mit der echten Klasse ab. Listen-Pfad (ssFileList)
     // wie RunProject - der rekursive Pfad bleibt tabu (Unit-Kopf).
     [Test] procedure FaultOom_InParallelWorker_AbortsScan;
+    // E4c (2026-11-14): eine gescheiterte Thread-Erzeugung ist fatal UND
+    // zaehlt als Speicher - andere EThread bleiben gewoehnlich.
+    [Test] procedure ThreadCreationFailure_IsFatalAndMemory;
+    // ... und bricht den Parallel-Scan mit EOutOfMemory ab (Exit 99, E2-
+    // Meldung), nachdem der schon gestartete Worker beendet ist - vorher
+    // lief die Ausnahme ohne Fang aus der Erzeugungs-Schleife.
+    [Test] procedure FaultThreadCreation_AtSecondWorker_AbortsWithOom;
   end;
 
 implementation
 
 uses
   System.SysUtils, System.Classes,   // TStringList - AcquireLines-Probe (G2-5-Test)
+  System.RTLConsts,   // SThreadCreateError - die echte Meldung von TThread.Create (E4c)
   System.IOUtils, System.Generics.Collections,
   uSCAConsts, uMethodd12,
   uAnalyzeContext, uAstFileCache, uFileTextCache, uSymbolReferenceIndex,
@@ -151,6 +159,22 @@ procedure RaiseOomAtFaultPoint(const AWhere: string);
 begin
   if AWhere = GFaultAt then
     OutOfMemoryError;
+end;
+
+var
+  // E4c: Aufrufe von RaiseThreadErrorAtSecondCall an GFaultAt.
+  GFaultCalls : Integer = 0;
+
+procedure RaiseThreadErrorAtSecondCall(const AWhere: string);
+// Wirft beim ZWEITEN Erreichen von GFaultAt die Ausnahme, die TThread.Create
+// wirft, wenn CreateThread scheitert - Text aus derselben Ressource
+// (SThreadCreateError), Ursache wie unter 32 Bit beobachtet.
+begin
+  if AWhere <> GFaultAt then Exit;
+  Inc(GFaultCalls);
+  if GFaultCalls = 2 then
+    raise EThread.CreateResFmt(@SThreadCreateError,
+      ['Zur Verarbeitung dieses Befehls sind nicht genuegend Speicherressourcen verfuegbar']);
 end;
 
 // Belegte Bytes des Speichermanagers (klein + mittel + gross).
@@ -1443,6 +1467,102 @@ begin
     GScanFaultHook := nil;
     GFaultAt := '';
   end;
+  Assert.AreEqual<string>('', gParallelDeclineReason,
+    'der Parallel-Pfad lief: ' + gParallelDeclineReason);
+end;
+
+procedure TTestEngineApi.ThreadCreationFailure_IsFatalAndMemory;
+var
+  E    : Exception;
+  Seen : Boolean;
+begin
+  E := EThread.CreateResFmt(@SThreadCreateError, ['Test']);
+  try
+    Assert.IsTrue(IsThreadCreationFailure(E), 'die Meldung von TThread.Create');
+    Assert.IsTrue(IsFatalScanException(E), 'ist fatal (E4c)');
+    Assert.IsTrue(IsMemoryExhaustion(E), 'und zaehlt als Speicher');
+  finally
+    E.Free;
+  end;
+  // Fehlbedienung eines Threads ist ein Programmfehler, kein Speicher-Abbruch.
+  E := EThread.Create('Cannot call Start on a running or suspended thread');
+  try
+    Assert.IsFalse(IsThreadCreationFailure(E), 'anderer EThread-Text');
+    Assert.IsFalse(IsFatalScanException(E), 'nicht fatal');
+    Assert.IsFalse(IsMemoryExhaustion(E), 'kein Speicher');
+  finally
+    E.Free;
+  end;
+  // EOutOfMemory zaehlt wie bisher; eine gewoehnliche Ausnahme nicht.
+  Seen := False;
+  try
+    OutOfMemoryError;
+  except
+    on X: EOutOfMemory do
+    begin
+      Seen := True;
+      Assert.IsTrue(IsMemoryExhaustion(X), 'EOutOfMemory ist Speicher');
+    end;
+  end;
+  Assert.IsTrue(Seen, 'OutOfMemoryError hat geworfen');
+  E := Exception.Create('Test');
+  try
+    Assert.IsFalse(IsMemoryExhaustion(E), 'gewoehnliche Ausnahme');
+  finally
+    E.Free;
+  end;
+  Assert.IsFalse(IsMemoryExhaustion(nil), 'nil');
+end;
+
+procedure TTestEngineApi.FaultThreadCreation_AtSecondWorker_AbortsWithOom;
+// Zwei Worker, die Erzeugung des ZWEITEN scheitert: der erste laeuft schon.
+// Erwartet: EOutOfMemory aus dem Scan (wie jeder Speicher-Abbruch, E2/E3) -
+// nicht die EThread, kein Analyseabbruch-Fund, kein Ergebnis. Dass der
+// erste Worker vorher beendet wurde, zeigt sich daran, dass der Test
+// zurueckkehrt und der Prozess heil bleibt (sonst griffe er auf
+// freigegebene Slots zu).
+var
+  Files : TArray<string>;
+begin
+  Files := [TPath.Combine(FDir, 'ThrA.pas'), TPath.Combine(FDir, 'ThrB.pas'),
+            TPath.Combine(FDir, 'ThrC.pas')];
+  TFile.WriteAllText(Files[0],
+    StringReplace(BUG_SRC, 'SampleBug', 'ThrA', []), TEncoding.UTF8);
+  TFile.WriteAllText(Files[1],
+    StringReplace(BUG_SRC, 'SampleBug', 'ThrB', []), TEncoding.UTF8);
+  TFile.WriteAllText(Files[2],
+    StringReplace(BUG_SRC, 'SampleBug', 'ThrC', []), TEncoding.UTF8);
+  GFaultAt    := SCAN_FAULT_TASK_START;
+  GFaultCalls := 0;
+  GScanFaultHook := RaiseThreadErrorAtSecondCall;
+  try
+    Assert.WillRaise(
+      procedure
+      var
+        Req : TScanRequest;
+        Ses : TAnalysisSession;
+        R   : TScanResult;
+      begin
+        Req := TScanRequest.Init;
+        Req.Scope           := ssFileList;
+        Req.Files           := Files;
+        Req.Parallel        := True;
+        Req.ParallelWorkers := 2;
+        Ses := TAnalysisSession.Create;
+        try
+          R := Ses.Run(Req);
+          R.Free;   // nur erreicht, wenn der Scan NICHT abbricht
+        finally
+          Ses.Free;
+        end;
+      end, EOutOfMemory,
+      'eine gescheiterte Thread-Erzeugung bricht als Speicher-Abbruch ab');
+  finally
+    GScanFaultHook := nil;
+    GFaultAt := '';
+  end;
+  Assert.AreEqual<Integer>(2, GFaultCalls,
+    'der Haken lief vor jedem der zwei Worker - der zweite scheiterte');
   Assert.AreEqual<string>('', gParallelDeclineReason,
     'der Parallel-Pfad lief: ' + gParallelDeclineReason);
 end;

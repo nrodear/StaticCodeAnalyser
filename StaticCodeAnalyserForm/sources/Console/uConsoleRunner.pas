@@ -332,6 +332,7 @@ uses
   uBaseline,
   uSuppressionTelemetry,              // C.5 Telemetrie
   uGateStats,                         // --gate-stats: gGateHits / GateStatsReport
+  uCrashDiag,                         // IsMemoryExhaustion (E4c) - Ausweg-Hinweis
   uLexer;                             // A.5 Phase 1b-Wiring: gLexerIfdefSkipEnabled etc.
 
 // Liest die Stack-Reserve aus dem PE-Header von AExePath (in MB),
@@ -2244,8 +2245,14 @@ begin
         // E3 (2026-11-14): erschoepfter Speicher bricht den Scan in der
         // Engine ab, statt ein lueckenhaftes Ergebnis (SCA006 je Datei) zu
         // liefern - Exit 99, kein Bericht. Der Ausweg gehoert zur Meldung
-        // (ToolErrorHint, je Bitbreite).
-        var Hint := ToolErrorHint(E.ClassType);
+        // (ToolErrorHint, je Bitbreite). E4c (2026-11-14): eine gescheiterte
+        // Thread-Erzeugung ist derselbe Speicher-Abbruch - die Engine reicht
+        // sie in der Regel schon als EOutOfMemory weiter, hier nur das Netz.
+        var Hint: string;
+        if IsMemoryExhaustion(E) then
+          Hint := ToolErrorHint(EOutOfMemory)
+        else
+          Hint := ToolErrorHint(E.ClassType);
         if Hint <> '' then
           WriteLn(ErrOutput, Hint);
         Exit(Integer(cecToolError));

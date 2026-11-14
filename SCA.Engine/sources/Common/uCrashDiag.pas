@@ -96,6 +96,7 @@ const
   SCAN_FAULT_DETECTOR      = 'detector';      // je Detektor-Aufruf (RunAllDetectors)
   SCAN_FAULT_INDEX_BUILD   = 'index';         // vor jedem Pre-Index-Build (ParseLeaks)
   SCAN_FAULT_AST_CACHE_ADD = 'astcache.add';  // vor FCache.Add (TAstFileCache.Acquire)
+  SCAN_FAULT_TASK_START    = 'task.start';    // vor jedem TTask.Run (RunParallelMainLoop)
 
 var
   /// Test-Haken, s. TScanFaultHook. Nur aus Tests setzen und danach wieder
@@ -116,8 +117,33 @@ var
 ///   IsFatalScanException(E) then raise; ... end' bzw. im nackten except
 ///   'if IsFatalScanException(ExceptObject) then raise;'. EAbort ist KEIN
 ///   Fall hiervon - der Abbruch des Nutzers hat eigene Durchreichen.
+///   Seit E4c (2026-11-14) ebenso eine gescheiterte Thread-Erzeugung
+///   (IsThreadCreationFailure): ohne Speicher/Adressraum fuer den Stapel
+///   eines Parallel-Workers lief der Lauf mit Exit 4 und einem
+///   Lesefehler-Fund weiter statt mit Exit 99 abzubrechen (E4-Messung:
+///   Win32, 28 Worker x 32 MB Stapel-Reserve).
 /// </remarks>
 function IsFatalScanException(E: TObject): Boolean;
+
+/// <summary>
+///   E4c (Nico-Entscheid 2026-11-14): True fuer die EThread, die
+///   TThread.Create wirft, wenn das Betriebssystem keinen Thread anlegen
+///   kann (CreateThread scheitert - im Scan praktisch immer am Speicher
+///   bzw. Adressraum fuer die Stapel-Reserve). Erkannt an Klasse UND Text:
+///   die RTL baut ihn aus SThreadCreateError ('Thread creation error: %s',
+///   uebersetzt), verglichen wird mit DEMSELBEN Ressourcentext bis zum
+///   Platzhalter. Andere EThread (Start/Suspend-Fehlbedienung) sind
+///   Programmfehler und bleiben gewoehnliche Ausnahmen.
+/// </summary>
+function IsThreadCreationFailure(E: TObject): Boolean;
+
+/// <summary>
+///   E4c: True, wenn E erschoepften Speicher meldet - EOutOfMemory oder eine
+///   gescheiterte Thread-Erzeugung. Danach richtet sich, WELCHE Meldung der
+///   Anwender sieht (E2: Speicher-Abbruch mit Ausweg 64 Bit bzw. Eingrenzen)
+///   - IsFatalScanException entscheidet nur, OB abgebrochen wird.
+/// </summary>
+function IsMemoryExhaustion(E: TObject): Boolean;
 
 /// <summary>
 ///   Exception-Klasse und Meldung, bei EXTERNEN Exceptions zusaetzlich
@@ -237,6 +263,9 @@ procedure CrashStackReport(const AWhere, AFileName: string; E: Exception);
 implementation
 
 uses
+  // EThread und SThreadCreateError (IsThreadCreationFailure, E4c) - VOR
+  // Winapi.Windows, damit dessen Bezeichner hier weiter gewinnen.
+  System.Classes, System.RTLConsts,
   // PImageDosHeader/PImageNtHeaders + Signaturen (OwnImageSize). Die
   // Unit ist ohnehin Windows-gebunden (ExceptionRecord ist 'platform').
   Winapi.Windows;
@@ -341,7 +370,29 @@ end;
 function IsFatalScanException(E: TObject): Boolean;
 begin
   // Beide Klassen stammen von Exception ab; 'is' ist nil-sicher (nil -> False).
-  Result := (E is EStackExhausted) or (E is EOutOfMemory);
+  Result := (E is EStackExhausted) or (E is EOutOfMemory)
+    or IsThreadCreationFailure(E);   // E4c
+end;
+
+function IsThreadCreationFailure(E: TObject): Boolean;
+var
+  Fmt : string;
+  P   : Integer;
+begin
+  Result := False;
+  if not (E is EThread) then Exit;
+  // Ressourcentext zur Laufzeit lesen: dieselbe (ggf. uebersetzte) Fassung,
+  // mit der TThread.Create die Meldung baut. Nur der Teil VOR dem
+  // Platzhalter ist fest - dahinter steht SysErrorMessage(GetLastError).
+  Fmt := SThreadCreateError;
+  P := Pos('%', Fmt);
+  if P <= 1 then Exit;   // unerwartete Ressource: lieber nicht raten
+  Result := Copy(Exception(E).Message, 1, P - 1) = Copy(Fmt, 1, P - 1);
+end;
+
+function IsMemoryExhaustion(E: TObject): Boolean;
+begin
+  Result := (E is EOutOfMemory) or IsThreadCreationFailure(E);
 end;
 
 function DescribeException(E: Exception): string;

@@ -1633,7 +1633,9 @@ begin
   end
   else if IsFatalScanException(E) then
   begin
-    if E is EOutOfMemory then
+    // E4c: eine gescheiterte Thread-Erzeugung zaehlt als Speicher (der
+    // Anwender sieht die Speicher-Meldung, nicht 'Stapel erschoepft').
+    if IsMemoryExhaustion(E) then
       Result := 1
     else
       Result := 2;
@@ -1667,6 +1669,9 @@ var
   // Allokation im Fangzweig, der Speicher ist ja gerade aus); der Haupt-
   // Thread wirft danach die ECHTE Klasse, VOR dem Merge.
   FatalKind   : Integer;
+  // E4c (2026-11-14): Zahl der schon gestarteten Worker - scheitert die
+  // Erzeugung eines weiteren, wird auf genau diese gewartet.
+  Started     : Integer;
 begin
   Total := FileList.Count;
 
@@ -1689,7 +1694,14 @@ begin
     FatalKind  := 0;
 
     SetLength(Tasks, WorkerCount);
+    Started := 0;
+    // E4c: die Erzeugung jedes Workers ist geschuetzt (except unten). Der
+    // Rumpf der Schleife ist bewusst nicht neu eingerueckt.
+    try
     for t := 0 to WorkerCount - 1 do
+    begin
+      if Assigned(GScanFaultHook) then
+        GScanFaultHook(SCAN_FAULT_TASK_START);   // nur Tests (uCrashDiag)
       Tasks[t] := TTask.Run(
         procedure
         var
@@ -1750,7 +1762,8 @@ begin
                   // Fund, Bericht, Exit 3/4 statt Abbruch mit Exit 99.
                   if IsFatalScanException(E) then
                   begin
-                    if E is EOutOfMemory then
+                    // E4c: Thread-Erzeugung gescheitert = Speicher.
+                    if IsMemoryExhaustion(E) then
                       TInterlocked.CompareExchange(FatalKind, 1, 0)
                     else
                       TInterlocked.CompareExchange(FatalKind, 2, 0);
@@ -1781,6 +1794,37 @@ begin
             WParser.Free;   // E4 - nil-sicher, falls schon Create warf
           end;
         end);
+      Inc(Started);
+    end;
+    except
+      // E4c (Nico-Entscheid 2026-11-14): die Erzeugung eines Workers
+      // scheiterte - TTask.Run legt den Thread an, und unter 32 Bit reicht
+      // der Adressraum fuer viele Stapel-Reserven nicht (E4-Messung: 28
+      // Worker x 32 MB). Bis dahin lief diese Ausnahme ohne Fang aus der
+      // Routine, waehrend die schon gestarteten Worker weiter auf Slots und
+      // Kontext zugriffen, die das finally gerade freigab; danach Exit 4 und
+      // ein Lesefehler-Fund statt eines Abbruchs. Jetzt: Worker stoppen, auf
+      // die gestarteten warten, dann der Speicher-Abbruch (E2/E3: Exit 99,
+      // Speicher-Meldung) - bzw. die Ausnahme unveraendert weiter, wenn sie
+      // nichts mit Speicher zu tun hat.
+      on E: Exception do
+      begin
+        TInterlocked.Exchange(CancelFlag, 1);
+        if Started > 0 then
+        begin
+          try
+            TTask.WaitForAll(Copy(Tasks, 0, Started));
+          except
+            // Was hier noch kommt, stammt aus der Einrichtung der schon
+            // gestarteten Worker und tritt hinter den Erzeugungsfehler
+            // zurueck - die Worker sind jedenfalls fertig.
+          end;
+        end;
+        if IsMemoryExhaustion(E) then
+          OutOfMemoryError;
+        raise;
+      end;
+    end;
 
     try
       TTask.WaitForAll(Tasks);
