@@ -1049,6 +1049,10 @@ begin
   // gelesen + gehasht. Hash-Werte bleiben identisch (deterministisch).
   CtxMemo := TDictionary<string, string>.Create;
   try
+    // E4 C (2026-11-14): die Hashes VORAB Datei fuer Datei rechnen - jede
+    // Datei liegt dabei nur kurz im Text-Cache. Die Schleife unten trifft
+    // danach nur noch das Memo (kein Datei-I/O, Werte identisch).
+    TFindingFingerprint.PrefillContextHashMemo(Findings, CtxMemo, True, True);
     if Assigned(Findings) then
       for F in Findings do
       begin
@@ -1839,7 +1843,13 @@ begin
     // caller-scoped, im finally freigegeben).
     var HasCtx: Boolean := Matcher.ContextKeyCount > 0;
     if HasCtx then
+    begin
       CtxMemo := TDictionary<string, string>.Create;
+      // E4 C (2026-11-14): Datei fuer Datei vorab rechnen, danach liefert
+      // ContextHashMemo unten nur noch Memo-Treffer - kein Fund-Datei-Text
+      // bleibt im Text-Cache stehen.
+      TFindingFingerprint.PrefillContextHashMemo(Findings, CtxMemo, True, True);
+    end;
     SetLength(Fps, Findings.Count);
     SetLength(CtxKeys, Findings.Count);
     for i := 0 to Findings.Count - 1 do
@@ -2038,19 +2048,15 @@ function TBaselineSet.ComputeContextHashes(
 // Gemeinsamer Rumpf der beiden Vorab-Rechnungen. ContextHashMemo legt das
 // Ergebnis selbst in FCtxByLine ab - auch das leere, damit eine unlesbare
 // Datei nicht bei jedem Fund erneut angefasst wird.
-var
-  F : TLeakFinding;
+// E4 C (2026-11-14): Datei fuer Datei ueber PrefillContextHashMemo - bis
+// dahin legte dieser Lauf den Text JEDER Fund-Datei in den Text-Cache und
+// liess ihn dort (IDE mit 'nur neue Funde': ~0,6 GB Korpustext waehrend
+// der Uebergabe im 32-Bit-Prozess). Zaehlung und Werte unveraendert:
+// Lesefehler bekommen symmetrisch zu Write/Apply/Contains keinen Hash.
 begin
-  Result := 0;
-  if not Assigned(AFindings) then Exit;
-  for F in AFindings do
-  begin
-    // Symmetrisch zu Write/Apply/Contains: ein Lesefehler ist kein
-    // akzeptierbarer Befund und bekommt hier gar keinen Hash.
-    if F.Kind = fkFileReadError then Continue;
-    if TFindingFingerprint.ContextHashMemo(F, FCtxByLine, AForceStat) <> '' then
-      Inc(Result);
-  end;
+  // nil-sicher: PrefillContextHashMemo liefert dann 0.
+  Result := TFindingFingerprint.PrefillContextHashMemo(AFindings, FCtxByLine,
+    AForceStat, True);
 end;
 
 function TBaselineSet.PrepareContextHashes(

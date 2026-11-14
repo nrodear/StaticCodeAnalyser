@@ -861,6 +861,22 @@ begin
   end;
 end;
 
+procedure SwitchTextHost(var ACurrent: string; const ANext: string);
+// E4 C (2026-11-14): Wechsel der Datei, deren Text RemoveSuppressedFindings
+// gerade braucht - der Text der bisherigen geht aus dem Text-Cache.
+// Bis dahin blieb der Text JEDER Fund-Datei nach der Pruefung im
+// prozessweiten Cache liegen (Absicht damals: die contextHashes im Export
+// lasen ihn warm). Im Realworld-Korpus waren das rund 0,6 GB im 32-Bit-
+// Prozess und die Spitze des ganzen Laufs (E4-Messung). Die Funde einer
+// Datei stehen in der Liste beisammen (der Hauptlauf arbeitet je Datei),
+// also laedt jede Datei hier einmal; die Hash-Leser laden spaeter selbst
+// je Datei (TFindingFingerprint.PrefillContextHashMemo).
+begin
+  if SameText(ANext, ACurrent) then Exit;
+  ReleaseCachedFileText(ACurrent);
+  ACurrent := ANext;
+end;
+
 class procedure TSuppression.RemoveSuppressedFindings(
   Findings: TObjectList<TLeakFinding>;
   FileMaps: TObjectDictionary<string, TDictionary<Integer, TSuppressedKinds>>;
@@ -885,6 +901,10 @@ var
   Dropped        : Integer;
   r, w           : Integer;
   OldOwns        : Boolean;
+  // E4 C (2026-11-14): Host-Datei, deren Text BuildMap/BuildMarkers
+  // zuletzt in den Text-Cache geladen haben. Ihr Eintrag wird frei, sobald
+  // eine andere Datei an der Reihe ist (und am Ende) - s. SwitchTextHost.
+  TextHost       : string;
 begin
   // Perf (2026-07-05): P5-postfilter-compact - die Entscheidungs-Schleife
   // laeuft unveraendert rueckwaerts (Consumed-Tagging und Telemetrie-
@@ -893,6 +913,7 @@ begin
   // wird nur Drop[i] markiert und danach single-pass kompaktiert.
   SetLength(Drop, Findings.Count); // dyn array -> alles False
   Dropped := 0;
+  TextHost := '';
   for i := Findings.Count - 1 downto 0 do
   begin
     F := Findings[i];
@@ -900,6 +921,8 @@ begin
 
     if not FileMaps.TryGetValue(F.FileName, Map) then
     begin
+      // BuildMap liest den Marker-HOST (fuer .dfm/.lfm die Schwester-Unit).
+      SwitchTextHost(TextHost, ResolveMarkerHostFile(F.FileName));
       Map := BuildMap(F.FileName, AFailedFiles);
       FileMaps.Add(F.FileName, Map);
     end;
@@ -961,6 +984,7 @@ begin
       else
       begin
         Markers := TList<TSuppressionMarker>.Create;
+        SwitchTextHost(TextHost, HostFile);   // E4 C - meist derselbe Host wie BuildMap
         BuildMarkers(HostFile, Markers, AFailedFiles);
         FileMarkers.Add(HostFile, Markers);
       end;
@@ -1004,6 +1028,8 @@ begin
     Drop[i] := True;
     Inc(Dropped);
   end;
+  // E4 C: auch den Text der letzten Datei nicht stehen lassen.
+  ReleaseCachedFileText(TextHost);
 
   if Dropped = 0 then Exit; // nichts zu entfernen -> Kompaktierung sparen
 

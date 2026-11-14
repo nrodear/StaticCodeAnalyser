@@ -2664,6 +2664,13 @@ begin
     // + UTF-8-Validierungen zur Folge (gemessen +20-60s pro Real-World-
     // Scan). Per-File-Clear in der Detector-Schleife bleibt, der Cache
     // fuellt sich im Post-Scan lazy nach.
+    // E4 C (2026-11-14): die Nachlauf-Leser arbeiten jetzt DATEI FUER
+    // DATEI und geben den Text einer Datei frei, sobald sie mit ihr fertig
+    // sind (uSuppression.SwitchTextHost, TFindingFingerprint.
+    // PrefillContextHashMemo) - der Cache haeuft also nicht mehr den Text
+    // aller Fund-Dateien an (Realworld-Korpus ~0,6 GB, die Win32-Spitze
+    // des ganzen Laufs). Jede Datei wird je Leser EINMAL gelesen, nicht je
+    // Fund; ein zweiter Leser (SARIF nach der Unterdrueckung) liest neu.
   end;
 
   // Suppression-Kommentare auswerten und Befunde filtern. PreMarkers =

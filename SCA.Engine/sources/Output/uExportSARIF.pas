@@ -870,6 +870,12 @@ begin
   CtxMemo := TDictionary<string, string>.Create;
   try
     RelMemo := TDictionary<string, string>.Create;
+    // E4 C (2026-11-14): contextHashes VORAB Datei fuer Datei - jede Datei
+    // liegt dabei nur kurz im Text-Cache, statt dass der Export den Text
+    // aller Fund-Dateien aufhaeuft (Realworld-Korpus ~0,6 GB im 32-Bit-
+    // Prozess). Die Schleife trifft danach nur das Memo; Werte identisch.
+    // AForceStat=False wie unten (Perf P3).
+    TFindingFingerprint.PrefillContextHashMemo(AFindings, CtxMemo, False, False);
     if Assigned(AFindings) then
       for F in AFindings do
       begin
