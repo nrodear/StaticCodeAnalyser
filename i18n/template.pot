@@ -27,11 +27,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 
-#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:739
+#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:743
 msgid "   (no matches)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:720
+#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:724
 msgid "   ... %d more matches - refine the search"
 msgstr ""
 
@@ -1052,15 +1052,15 @@ msgstr ""
 msgid "- project"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingFilter.pas:1060
+#: SCA.SharedUI/sources/uFindingFilter.pas:1064
 msgid "--- Errors (A-Z) ---"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingFilter.pas:1060
+#: SCA.SharedUI/sources/uFindingFilter.pas:1064
 msgid "--- Hints (A-Z) ---"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingFilter.pas:1060
+#: SCA.SharedUI/sources/uFindingFilter.pas:1064
 msgid "--- Warnings (A-Z) ---"
 msgstr ""
 
