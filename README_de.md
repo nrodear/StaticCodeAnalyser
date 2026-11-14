@@ -468,9 +468,11 @@ Tooltip der Kachel.
   Auswahl wird in `[Rules] IdeProfile` persistiert und greift beim
   nächsten Analyse-Lauf.
 - **Such-Edit** (`Datei / Methode / Befund filtern`): live-Filter, unscharf wie im
-  Datei-Fund-Panel - jedes Wort muss in einer Spalte, in der Meldung oder im Pfad
-  des Befunds stehen, als Teilstring oder knapp unscharf (`sqlinj` findet
-  SQL-Injection). Gezogene Spaltenbreiten bleiben bis zur nächsten Sitzung erhalten.
+  Datei-Fund-Panel - jedes Wort muss in Pfad, Methode, Zeile, Typ, Meldung oder
+  Schweregrad des Befunds stehen oder in den Schlüsselworten seiner Regel, als
+  Teilstring oder knapp unscharf (`sqlinj` findet SQL-Injection; unscharf zählt
+  der Dateiname, ein Ordnername filtert als Teilstring). Die Regel-Spalte selbst
+  wird nicht durchsucht. Gezogene Spaltenbreiten bleiben bis zur nächsten Sitzung erhalten.
 
 ### Grid-Interaktion
 

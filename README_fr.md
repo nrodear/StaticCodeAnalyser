@@ -482,10 +482,13 @@ l'infobulle de la tuile.
   prend effet à la prochaine exécution de l'analyse.
 - **Champ de recherche** (`Filtrer fichier / méthode / résultat`) : filtre
   en direct, approximatif comme le panneau des résultats du fichier - chaque
-  mot doit figurer dans une colonne, dans le message ou dans le chemin du
-  résultat, comme sous-chaîne ou par correspondance approchée (`sqlinj`
-  trouve l'injection SQL). Les largeurs de colonnes glissées sont conservées
-  jusqu'à la session suivante.
+  mot doit figurer dans le chemin, la méthode, la ligne, le type, le message
+  ou la sévérité du résultat, ou dans les mots-clés de sa règle, comme
+  sous-chaîne ou par correspondance approchée (`sqlinj` trouve l'injection
+  SQL ; la correspondance approchée porte sur le nom du fichier, un nom de
+  dossier filtre comme sous-chaîne). La colonne Règle elle-même n'est pas
+  parcourue. Les largeurs de colonnes glissées sont conservées jusqu'à la
+  session suivante.
 
 ### Interaction avec la grille
 
