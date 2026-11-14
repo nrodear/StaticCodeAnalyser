@@ -2125,7 +2125,7 @@ begin
   Criteria.TypeFilter := FTypeFilter;
   Criteria.SearchLow  := Trim(FSearchEdit.Text).ToLower;
   // Fuzzy-Suche wie im Datei-Fund-Panel (Nico-Entscheid 2026-11-14): die
-  // Anfrage wird EINMAL zerlegt, Matches prueft je Fund ohne Allokation.
+  // Anfrage wird EINMAL zerlegt, der Vergleich allokiert je Fund nichts.
   // SearchLow bleibt fuer die Statuszeile (UpdateFilterStatus).
   Criteria.SearchTerms := FuzzySearchTerms(FSearchEdit.Text);
 
@@ -2282,7 +2282,9 @@ begin
   if Button <> mbLeft then Exit;
   FResultGrid.MouseToCell(X, Y, ACol, ARow);
   if ARow <> 0 then Exit; // Nur Header-Zeile
-  if (ACol < 0) or (ACol > 4) then Exit;
+  // Sortierbar sind Datei bis Regel; die Schweregrad-Spalte sortiert das
+  // Haupt-Grid per Kopfklick nicht (Bestand).
+  if (ACol < 0) or (ACol > FINDING_COL_RULE) then Exit;
 
   if FSortColumn = ACol then
     FSortDescending := not FSortDescending
@@ -4837,7 +4839,8 @@ var
 begin
   Path := FRepoSettings.ConfigFilePath;
   if (Path = '') or not FileExists(Path) then Exit;
-  Text := '';
+  // Text startet leer (verwalteter String) und bleibt es, wenn das Lesen
+  // wirft - ReadString weist erst nach dem Lesen zu.
   try
     Ini := TMemIniFile.Create(Path);
     try
@@ -4848,12 +4851,10 @@ begin
   except
     on EStackExhausted do raise;
     on E: Exception do
-    begin
-      // Unlesbare INI: die Vorgabe bleibt.
-      Text := '';
+      // Unlesbare INI: die Vorgabe bleibt, nur die Diagnose erfaehrt es.
+      // noinspection DebugOutput
       OutputDebugString(PChar(Format(
-        'SCA grid: column widths not read (%s)', [E.Message])));
-    end;
+        'SCA grid: column widths not read (%s: %s)', [E.ClassName, E.Message])));
   end;
   if (Text <> '') and
      TFindingGridLayout.ApplyGridWidthsText(FResultGrid, Text) then
@@ -4866,9 +4867,10 @@ procedure TAnalyserFrame.SaveGridColumnWidths;
 // die Breiten waeren dann verloren. TCommentPreservingIni wie das Panel,
 // damit die Erklaerbloecke der analyser.ini erhalten bleiben.
 var
-  Path : string;
-  Text : string;
-  Ini  : TCommentPreservingIni;
+  Path   : string;
+  Text   : string;
+  Reason : string;
+  Ini    : TCommentPreservingIni;
 begin
   if not FUserSizedCols then Exit;
   Text := TFindingGridLayout.GridWidthsText(FResultGrid);
@@ -4878,17 +4880,25 @@ begin
     Ini := TCommentPreservingIni.Create(Path);
     try
       Ini.WriteString(GRID_INI_SECTION, GRID_INI_KEY_WIDTHS, Text);
-      Ini.UpdateFile;
+      // UpdateFile wirft nicht: eine gesperrte oder nicht ladbare Datei
+      // meldet es mit False (uRepoSettings) - auch das gehoert in die
+      // Diagnose.
+      if not Ini.UpdateFile then
+        Reason := 'analyser.ini not written (locked or not loadable)';
     finally
       Ini.Free;
     end;
   except
     on EStackExhausted do raise;
     on E: Exception do
-      // Ein INI-Schreibfehler eskaliert nie ans Plugin (wie das Panel):
-      // die Breiten gelten in dieser Sitzung trotzdem.
-      OutputDebugString(PChar(Format(
-        'SCA grid: column widths not saved (%s)', [E.Message])));
+      Reason := E.ClassName + ': ' + E.Message;
+  end;
+  // Ein Schreibfehler eskaliert nie ans Plugin (wie das Panel): die Breiten
+  // gelten in dieser Sitzung trotzdem - nur die Diagnose erfaehrt es.
+  if Reason <> '' then
+  begin
+    // noinspection DebugOutput
+    OutputDebugString(PChar('SCA grid: column widths not saved - ' + Reason));
   end;
 end;
 
