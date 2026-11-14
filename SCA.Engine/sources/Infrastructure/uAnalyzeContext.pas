@@ -271,6 +271,26 @@ var
   // den Inhaltsgleichheits-Test lauffaehig; ob er spaeter entfaellt,
   // entscheidet Nico.
   GPreIndexLegacy : Boolean = False;
+  // E4-Testhaken - NUR fuer Tests: ueberschreibt DefaultAstRetainBudget.
+  // -2 = Standard je Bitbreite, -1 = unbegrenzt, >= 0 = Bytes. Damit laesst
+  // sich der 32-Bit-Weg (Hauptlauf parst neu) auf jeder Plattform und mit
+  // kleinen Fixtures pruefen.
+  GAstRetainBudgetOverride : Int64 = -2;
+
+const
+  // E4b (Nico-Entscheid 2026-11-14): 256 MB geschaetzte AST-Groesse unter
+  // 32 Bit - bei 4,2 Byte je Byte Quelltext rund 60 MB Quelltext, also
+  // jeder uebliche Projekt- und Gruppen-Scan wie bisher (das eigene Repo:
+  // 19,6 MB Quelltext ~ 82 MB AST); nur groessere parsen den Rest im
+  // Hauptlauf neu (rund +6 % Laufzeit, nur dort). Zum Vergleich die
+  // E4-Messung: 1,18 GB AST beim Realworld-Korpus, groesster freier
+  // Adressblock danach 220 MB.
+  AST_RETAIN_BUDGET_32 = Int64(256) * 1024 * 1024;
+
+// E4b: das Budget, das ParseLeaks dem Vorindex mitgibt - unter 32 Bit
+// AST_RETAIN_BUDGET_32, unter 64 Bit unbegrenzt (-1: alle Analyse-Baeume
+// bleiben, wie bis dahin). Testhaken: GAstRetainBudgetOverride.
+function DefaultAstRetainBudget: Int64;
 
 // E4: geschaetzte AST-Groesse einer Quelldatei in Byte - der in der
 // E4-Messung gefundene Faktor je Byte Quelltext (Win32 4,2; Win64 6,9;
@@ -342,6 +362,17 @@ uses
   uAstNode,         // TAstNode (BuildCrossUnitIndexes)
   uStaticFiles,     // IsUnitLikeFile - das Datei-Tor des DfmRepoIndex
   uCrashDiag;       // IsFatalScanException (E3)
+
+function DefaultAstRetainBudget: Int64;
+begin
+  if GAstRetainBudgetOverride >= -1 then
+    Exit(GAstRetainBudgetOverride);
+  {$IFDEF CPU32BITS}
+  Result := AST_RETAIN_BUDGET_32;
+  {$ELSE}
+  Result := -1;
+  {$ENDIF}
+end;
 
 function EstimatedAstBytes(AFileSize: Int64): Int64;
 begin

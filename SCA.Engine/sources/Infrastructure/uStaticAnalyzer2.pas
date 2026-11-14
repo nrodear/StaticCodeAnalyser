@@ -1944,7 +1944,9 @@ end;
 
 // E4 (Nico-Entscheid 2026-11-14, A' + M2): DfmRepo-, SymbolRef- und
 // TypeIndex in EINEM Durchgang je Datei (TAnalyzeContext.
-// BuildCrossUnitIndexes). Ein nicht-fataler Wurf INNERHALB eines Builders
+// BuildCrossUnitIndexes); behalten werden unter 32 Bit nur die Baeume der
+// ersten Analyse-Dateien bis 256 MB (E4b), unter 64 Bit alle - der
+// Hauptlauf parst den Rest neu. Ein nicht-fataler Wurf INNERHALB eines Builders
 // kostet dort nur diesen Index; ein Wurf ausserhalb (Acquire, Testhaken)
 // haette frueher jeden der drei Builds getroffen - dann fallen hier alle
 // drei weg. Stapel/Speicher erschoepft geht durch (E3).
@@ -1958,7 +1960,10 @@ begin
   try
     if Assigned(GScanFaultHook) then
       GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
-    ACtx.BuildCrossUnitIndexes(AIndexFiles, AAnalysisFiles, -1);
+    // E4b: unter 32 Bit 256 MB geschaetzte AST-Groesse fuer die ersten
+    // Analyse-Dateien, unter 64 Bit unbegrenzt (DefaultAstRetainBudget).
+    ACtx.BuildCrossUnitIndexes(AIndexFiles, AAnalysisFiles,
+      DefaultAstRetainBudget);
   except
     if IsFatalScanException(ExceptObject) then raise;
     FreeAndNil(ACtx.DfmRepoIndex);

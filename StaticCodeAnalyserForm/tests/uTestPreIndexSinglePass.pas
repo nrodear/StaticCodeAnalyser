@@ -59,6 +59,14 @@ type
     [Test] procedure Trees_KeptForAnalysisFiles_FreedForIndexOnly;
     // Ende zu Ende: dieselben Funde wie der alte Weg.
     [Test] procedure Scan_SinglePassFindingsEqualLegacy;
+    // E4b (A'): das Budget behaelt die ERSTEN Analyse-Dateien, solange sie
+    // passen - und danach keine mehr; 0 behaelt nichts.
+    [Test] procedure Budget_KeepsOnlyTheFirstFilesThatFit;
+    // Standard je Bitbreite: 256 MB unter 32 Bit, unbegrenzt unter 64 Bit.
+    [Test] procedure DefaultBudget_PerBitness;
+    // Ende zu Ende mit Budget 0 - der Hauptlauf parst JEDE Datei neu,
+    // seriell und parallel (AcquireWithParser): dieselben Funde.
+    [Test] procedure Scan_BudgetZero_FindingsEqualLegacy_SerialAndParallel;
   end;
 
 implementation
@@ -66,6 +74,7 @@ implementation
 uses
   System.IOUtils,
   uSCAConsts, uMethodd12, uEngineApi,
+  uStaticAnalyzer2,   // gParallelDeclineReason - lief der Parallelpfad wirklich?
   uAnalyzeContext, uAstFileCache,
   uDfmRepoIndex, uSymbolReferenceIndex, uTypeIndex, uInterfaceGuidIndex;
 
@@ -428,8 +437,14 @@ begin
   end;
 end;
 
+// Geschaetzte AST-Groesse einer Datei - dieselbe Rechnung wie das Budget.
+function Est(const AFile: string): Int64;
+begin
+  Result := EstimatedAstBytes(TFile.GetSize(AFile));
+end;
+
 function RunFileList(const AFiles: TArray<string>;
-  ALegacy: Boolean): TObjectList<TLeakFinding>;
+  ALegacy: Boolean; AParallel: Boolean = False): TObjectList<TLeakFinding>;
 var
   Req : TScanRequest;
   Ses : TAnalysisSession;
@@ -440,6 +455,11 @@ begin
     Req := TScanRequest.Init;
     Req.Scope := ssFileList;
     Req.Files := AFiles;
+    if AParallel then
+    begin
+      Req.Parallel        := True;
+      Req.ParallelWorkers := 2;
+    end;
     Ses := TAnalysisSession.Create;
     try
       Res := Ses.Run(Req);
@@ -474,6 +494,7 @@ end;
 procedure TTestPreIndexSinglePass.TearDown;
 begin
   GPreIndexLegacy := False;
+  GAstRetainBudgetOverride := -2;
   uSCAConsts.ResetEngineConfigDefaults;
   if FAppDataSet then
   begin
@@ -735,6 +756,144 @@ begin
         FirstDiff(FindingsText(Alt), FindingsText(Neu)));
     finally
       Neu.Free;
+    end;
+  finally
+    Alt.Free;
+  end;
+end;
+
+procedure TTestPreIndexSinglePass.Budget_KeepsOnlyTheFirstFilesThatFit;
+// A klein, B gross, C klein. Ein Budget fuer A + C behaelt NUR A: an B
+// endet das Budget, und danach wird nichts mehr behalten (die ersten
+// Dateien, nicht die kleinsten - der Hauptlauf geht in Listenreihenfolge
+// und trifft die behaltenen zuerst). Welche Baeume im Cache liegen, zeigt
+// Evict: nur ein vorhandener Eintrag senkt Count.
+var
+  Files   : TStringList;
+  Ctx     : TAnalyzeContext;
+  A, B, C : string;
+  Body    : TStringBuilder;
+  i       : Integer;
+begin
+  A := WriteFile('uLater.pas', SRC_LATER);
+  Body := TStringBuilder.Create;
+  try
+    Body.Append(SRC_BIG_HEAD);
+    for i := 1 to 400 do
+      Body.Append('  Fat;'#13#10);
+    Body.Append('end;'#13#10#13#10'end.'#13#10);
+    B := WriteFile('uBig.pas', Body.ToString);
+  finally
+    Body.Free;
+  end;
+  C := WriteFile('uStub.pas', SRC_STUB);
+  Assert.IsTrue(Est(B) > Est(C), 'Vorbedingung: B ist groesser als C');
+  Files := TStringList.Create;
+  try
+    Files.Add(A);
+    Files.Add(B);
+    Files.Add(C);
+
+    Ctx := NewSinglePassContext(MaxInt);
+    try
+      Ctx.BuildCrossUnitIndexes(Files, Files, Est(A) + Est(C));
+      Assert.AreEqual<Integer>(1, Ctx.AstFileCache.Count,
+        'an B endet das Budget - C passte noch, wird aber nicht behalten');
+      Ctx.AstFileCache.Evict(A);
+      Assert.AreEqual<Integer>(0, Ctx.AstFileCache.Count, 'behalten war A');
+    finally
+      Ctx.Free;
+    end;
+
+    Ctx := NewSinglePassContext(MaxInt);
+    try
+      Ctx.BuildCrossUnitIndexes(Files, Files, Est(A) + Est(B));
+      Assert.AreEqual<Integer>(2, Ctx.AstFileCache.Count, 'A und B passen');
+      Ctx.AstFileCache.Evict(A);
+      Ctx.AstFileCache.Evict(B);
+      Assert.AreEqual<Integer>(0, Ctx.AstFileCache.Count, 'behalten waren A und B');
+    finally
+      Ctx.Free;
+    end;
+
+    Ctx := NewSinglePassContext(MaxInt);
+    try
+      Ctx.BuildCrossUnitIndexes(Files, Files, 0);
+      Assert.AreEqual<Integer>(0, Ctx.AstFileCache.Count, 'Budget 0 behaelt nichts');
+      Assert.AreEqual<Integer>(Ord(tkiClass), Ord(Ctx.TypeIndex.TypeKindOf('tbigone')),
+        'der Index ist trotzdem vollstaendig');
+    finally
+      Ctx.Free;
+    end;
+  finally
+    Files.Free;
+  end;
+end;
+
+procedure TTestPreIndexSinglePass.DefaultBudget_PerBitness;
+begin
+  GAstRetainBudgetOverride := -2;
+  {$IFDEF CPU32BITS}
+  Assert.AreEqual<Int64>(AST_RETAIN_BUDGET_32, DefaultAstRetainBudget,
+    '32 Bit: 256 MB (E4b)');
+  Assert.AreEqual<Int64>(Int64(256) * 1024 * 1024, AST_RETAIN_BUDGET_32);
+  {$ELSE}
+  Assert.AreEqual<Int64>(-1, DefaultAstRetainBudget,
+    '64 Bit: unbegrenzt - alle Analyse-Baeume bleiben wie bisher');
+  {$ENDIF}
+  GAstRetainBudgetOverride := 0;
+  try
+    Assert.AreEqual<Int64>(0, DefaultAstRetainBudget, 'der Testhaken wirkt');
+  finally
+    GAstRetainBudgetOverride := -2;
+  end;
+end;
+
+procedure TTestPreIndexSinglePass.Scan_BudgetZero_FindingsEqualLegacy_SerialAndParallel;
+// Budget 0 = der 32-Bit-Weg fuer jede Datei: der Vorindex gibt jeden Baum
+// frei, der Hauptlauf parst neu - seriell ueber Acquire (Cache-Parser),
+// parallel ueber AcquireWithParser (Worker-Parser, ausserhalb des Locks).
+// Beides muss dieselben Funde liefern wie der alte Weg, der jeden Baum
+// behielt.
+var
+  Files : TStringList;
+  Arr   : TArray<string>;
+  Alt   : TObjectList<TLeakFinding>;
+  Neu   : TObjectList<TLeakFinding>;
+  Par   : TObjectList<TLeakFinding>;
+  i     : Integer;
+begin
+  Files := FixtureFiles;
+  try
+    SetLength(Arr, Files.Count - 1);   // ohne die fehlende Datei
+    for i := 0 to Files.Count - 2 do
+      Arr[i] := Files[i];
+  finally
+    Files.Free;
+  end;
+  Alt := RunFileList(Arr, True);
+  try
+    GAstRetainBudgetOverride := 0;
+    try
+      Neu := RunFileList(Arr, False);
+      try
+        Assert.IsTrue(Alt.Count > 0, 'Vorbedingung: die Fixtures haben Funde');
+        Assert.AreEqual(FindingsText(Alt), FindingsText(Neu),
+          'seriell, Budget 0: ' + FirstDiff(FindingsText(Alt), FindingsText(Neu)));
+      finally
+        Neu.Free;
+      end;
+      Par := RunFileList(Arr, False, True);
+      try
+        Assert.AreEqual<string>('', gParallelDeclineReason,
+          'der Parallelpfad lief: ' + gParallelDeclineReason);
+        Assert.AreEqual(FindingsText(Alt), FindingsText(Par),
+          'parallel, Budget 0: ' + FirstDiff(FindingsText(Alt), FindingsText(Par)));
+      finally
+        Par.Free;
+      end;
+    finally
+      GAstRetainBudgetOverride := -2;
     end;
   finally
     Alt.Free;
