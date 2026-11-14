@@ -237,9 +237,46 @@ type
     // beweisbar byte-identisches Verhalten.
     procedure SnapshotConfigFromGlobals;
 
+    // E4 (Nico-Entscheid 2026-11-14, A' + M2): baut DfmRepoIndex,
+    // SymbolRefIndex und TypeIndex - soweit zugewiesen - in EINEM Durchgang
+    // ueber AIndexFiles: jede Datei wird einmal geparst (AstFileCache.
+    // Acquire), alle drei Builder bekommen denselben Baum, danach wird er
+    // freigegeben (Evict) - ausser er gehoert zu einer Datei aus
+    // AAnalysisFiles (nil oder dieselbe Liste = alle) und passt noch ins
+    // Budget. Bis dahin liefen drei Builds nacheinander (SymbolRef sogar
+    // zweimal) und ALLE Baeume blieben bis zum Hauptlauf im Cache: im
+    // Realworld-Korpus 1,18 GB von 1,49 GB Win32-Spitze (E4-Messung).
+    // ARetainBudget: Bytes geschaetzter AST-Groesse (EstimatedAstBytes), die
+    // fuer die ERSTEN Analyse-Dateien behalten werden - der Hauptlauf geht in
+    // derselben Reihenfolge und trifft sie zuerst; die uebrigen parst er neu.
+    // -1 = unbegrenzt (alle Analyse-Dateien behalten, die heutige Wirkung).
+    // Groessentor (M2): Dateien ueber Config.MaxFileBytes werden nicht
+    // geparst - der Hauptlauf ueberspringt sie ohnehin; vorher konnte eine
+    // einzige Riesendatei hier den Lauf abbrechen (E3).
+    // Fehler: wirft ein Builder fuer eine Datei (nicht fatal), faellt DIESER
+    // Index weg (nil) und die anderen laufen weiter - dieselbe Wirkung wie
+    // der Fang um jedes einzelne Build in ParseLeaks. Stapel/Speicher
+    // erschoepft geht durch (E3). Voraussetzung: AstFileCache zugewiesen.
+    procedure BuildCrossUnitIndexes(AIndexFiles, AAnalysisFiles: TStringList;
+      ARetainBudget: Int64);
+
     constructor Create;
     destructor Destroy; override;
   end;
+
+var
+  // E4-Testhaken - NUR fuer Tests, kein INI-Schluessel: True = Vorindex wie
+  // bis 2026-11-14 (getrennte Builds je Index ueber den AST-Cache, alle
+  // Baeume bleiben bis zum Hauptlauf). Haelt den alten Weg als Vergleich fuer
+  // den Inhaltsgleichheits-Test lauffaehig; ob er spaeter entfaellt,
+  // entscheidet Nico.
+  GPreIndexLegacy : Boolean = False;
+
+// E4: geschaetzte AST-Groesse einer Quelldatei in Byte - der in der
+// E4-Messung gefundene Faktor je Byte Quelltext (Win32 4,2; Win64 6,9;
+// unabhaengig von der Dateigroesse). Grundlage des Budgets in
+// BuildCrossUnitIndexes; oeffentlich, damit Tests das Budget treffen.
+function EstimatedAstBytes(AFileSize: Int64): Int64;
 
 // Helfer fuer die Detektor-Migration (D.2.3): liefert den per-Scan-FileText-
 // Cache aus dem Context, oder nil wenn kein Context da ist (Tests/Single-File
@@ -299,6 +336,22 @@ function CfgAutoDiscover(AContext: TAnalyzeContext): Boolean;
 function CfgUIMaxDisplayedFindings(AContext: TAnalyzeContext): Integer;
 
 implementation
+
+uses
+  System.IOUtils,   // TFile.GetSize - Groessentor E4/M2 im Vorindex
+  uAstNode,         // TAstNode (BuildCrossUnitIndexes)
+  uStaticFiles,     // IsUnitLikeFile - das Datei-Tor des DfmRepoIndex
+  uCrashDiag;       // IsFatalScanException (E3)
+
+function EstimatedAstBytes(AFileSize: Int64): Int64;
+begin
+  if AFileSize <= 0 then Exit(0);
+  {$IFDEF CPU32BITS}
+  Result := AFileSize * 42 div 10;
+  {$ELSE}
+  Result := AFileSize * 69 div 10;
+  {$ENDIF}
+end;
 
 function CtxFileTextCache(AContext: TAnalyzeContext): TFileTextCache;
 begin
@@ -623,6 +676,141 @@ begin
   // Perf Stufe 2 (2026-07-25): Parallel-Flags in den per-Scan-Snapshot.
   Config.ParallelScan          := uSCAConsts.DetectorParallelScan;
   Config.ParallelWorkers       := uSCAConsts.DetectorParallelWorkers;
+end;
+
+procedure TAnalyzeContext.BuildCrossUnitIndexes(AIndexFiles,
+  AAnalysisFiles: TStringList; ARetainBudget: Int64);
+// Datei-Tore wie in den Einzel-Builds: DfmRepoIndex nimmt nur nicht-leere
+// IsUnitLikeFile-Namen (Build), SymbolRefIndex und TypeIndex nur
+// existierende Dateien (ScanUnitFor*). Geparst wird, wenn einer der
+// Builder die Datei will - also genau die Dateien, die frueher ein Build
+// geparst haette; eine fehlende .pas versucht Acquire wie frueher (Parse-
+// Fehler vermerkt, Stapelbericht), eine leere wird geparst wie frueher.
+// Reihenfolge der Builder-Aufrufe je Index = Dateilisten-Reihenfolge.
+var
+  i          : Integer;
+  FN         : string;
+  UnitLike   : Boolean;
+  Exists     : Boolean;
+  FileSize   : Int64;
+  SizeKnown  : Boolean;
+  Root       : TAstNode;
+  DfmOk      : Boolean;
+  SymOk      : Boolean;
+  TypOk      : Boolean;
+  Analysis   : TDictionary<string, Boolean>;
+  AllAreAnalysis : Boolean;
+  Keep       : Boolean;
+  Retained   : Int64;
+  BudgetOpen : Boolean;
+begin
+  if (AIndexFiles = nil) or (AstFileCache = nil) then Exit;
+  DfmOk := Assigned(DfmRepoIndex);
+  SymOk := Assigned(SymbolRefIndex);
+  TypOk := Assigned(TypeIndex);
+  if DfmOk then DfmRepoIndex.BeginBuild;
+  if SymOk then SymbolRefIndex.BeginBuild;
+  AllAreAnalysis := (AAnalysisFiles = nil) or (AAnalysisFiles = AIndexFiles);
+  Retained   := 0;
+  BudgetOpen := True;
+  Analysis   := nil;
+  try
+    // Analyse-Dateien nur nachschlagen, wenn die Listen verschieden sind
+    // (Einzeldatei mit Projekt-Index, Listen-Scan mit Index-Wurzel).
+    // Schluessel wie im AST-Cache: kleingeschrieben, voller Pfad.
+    if not AllAreAnalysis then
+    begin
+      Analysis := TDictionary<string, Boolean>.Create;
+      for i := 0 to AAnalysisFiles.Count - 1 do
+        Analysis.AddOrSetValue(LowerCase(ExpandFileName(AAnalysisFiles[i])), True);
+    end;
+
+    for i := 0 to AIndexFiles.Count - 1 do
+    begin
+      FN := AIndexFiles[i];
+      if FN = '' then Continue;
+      UnitLike := TStaticFiles.IsUnitLikeFile(FN);
+      Exists   := FileExists(FN);
+      if not (UnitLike or Exists) then Continue;
+
+      // M2: dasselbe Tor wie der Hauptlauf. Ist die Groesse nicht
+      // ermittelbar, entscheidet wie bisher der Parser.
+      FileSize  := 0;
+      SizeKnown := False;
+      if Exists then
+      begin
+        try
+          FileSize  := TFile.GetSize(FN);
+          SizeKnown := True;
+        except
+          if IsFatalScanException(ExceptObject) then raise;
+        end;
+      end;
+      if SizeKnown and (FileSize > Config.MaxFileBytes) then Continue;
+
+      Root := AstFileCache.Acquire(FN);
+      if Root = nil then Continue;   // Parse-Fehler: im Cache vermerkt
+
+      if DfmOk and UnitLike then
+      begin
+        try
+          DfmRepoIndex.AddUnit(FN, Root);
+        except
+          if IsFatalScanException(ExceptObject) then raise;
+          DfmOk := False;
+        end;
+      end;
+      if SymOk and Exists then
+      begin
+        try
+          SymbolRefIndex.AddUnit(FN, Root);
+        except
+          if IsFatalScanException(ExceptObject) then raise;
+          SymOk := False;
+        end;
+      end;
+      if TypOk and Exists then
+      begin
+        try
+          TypeIndex.AddUnit(Root);
+        except
+          if IsFatalScanException(ExceptObject) then raise;
+          TypOk := False;
+        end;
+      end;
+
+      // Behalten oder freigeben. Nur der Hauptlauf liest den Baum noch -
+      // und nur fuer Analyse-Dateien; eine reine Index-Datei braucht ihn
+      // nicht mehr (die DFM-Laeufe holen nur die AKTUELLE Unit des
+      // Hauptlaufs aus dem Cache). Unter einem Budget die ERSTEN Dateien,
+      // solange sie hineinpassen; danach keine mehr (der Hauptlauf trifft
+      // die behaltenen zuerst und gibt sie gleich frei).
+      Keep := AllAreAnalysis or
+              Analysis.ContainsKey(LowerCase(ExpandFileName(FN)));
+      if Keep and (ARetainBudget >= 0) then
+      begin
+        if BudgetOpen and SizeKnown and
+           (Retained + EstimatedAstBytes(FileSize) <= ARetainBudget) then
+          Inc(Retained, EstimatedAstBytes(FileSize))
+        else
+        begin
+          BudgetOpen := False;
+          Keep := False;
+        end;
+      end;
+      if not Keep then
+        AstFileCache.Evict(FN);
+    end;
+
+    if SymOk then SymbolRefIndex.EndBuild;
+    if TypOk then TypeIndex.EndBuild;
+  finally
+    Analysis.Free;
+  end;
+  // Ein Index, dessen Builder gescheitert ist, faellt weg (s. Deklaration).
+  if not DfmOk then FreeAndNil(DfmRepoIndex);
+  if not SymOk then FreeAndNil(SymbolRefIndex);
+  if not TypOk then FreeAndNil(TypeIndex);
 end;
 
 constructor TAnalyzeContext.Create;

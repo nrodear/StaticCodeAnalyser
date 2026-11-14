@@ -58,6 +58,16 @@ type
     // das Objekt - NICHT Free aufrufen.
     function Acquire(const FileName: string): TAstNode;
 
+    // E4 (2026-11-14): wie Acquire, aber ein Fehlgriff parst mit dem Parser
+    // des AUFRUFERS und AUSSERHALB von FLock. Fuer die Parallel-Worker (je
+    // Worker ein eigener TParser2): seit der Vorindex nicht mehr jeden Baum
+    // behaelt (E4a A'), ist der Fehlgriff im Hauptlauf kein Ausnahmefall
+    // mehr - unter dem Lock mit der einen FParser-Instanz liefen die Worker
+    // dann hintereinander. Treffer, Fehler-Liste, Fehlertexte und der
+    // Testhaken vor dem Eintragen sind dieselben wie in Acquire.
+    function AcquireWithParser(const FileName: string;
+      AParser: TParser2): TAstNode;
+
     // Wenn der letzte Acquire(FileName) nil zurueckgab, liefert das die
     // konkrete Parser-Exception-Message. Leer wenn kein Fehler vermerkt.
     function GetFailMessage(const FileName: string): string;
@@ -171,6 +181,70 @@ begin
     end
     else
       FFailed.AddOrSetValue(K, 'Parser lieferte kein Ergebnis');
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TAstFileCache.AcquireWithParser(const FileName: string;
+  AParser: TParser2): TAstNode;
+var
+  K        : string;
+  Existing : TAstNode;
+  Parsed   : TAstNode;
+  FailMsg  : string;
+begin
+  Result := nil;
+  K := Key(FileName);
+  FLock.Enter;
+  try
+    if FFailed.ContainsKey(K) then Exit;
+    if FCache.TryGetValue(K, Existing) then Exit(Existing);
+  finally
+    FLock.Leave;
+  end;
+
+  // Fehlgriff: ausserhalb des Locks mit dem Parser des Aufrufers. Die
+  // Ausnahme-Behandlung ist die von Acquire (Stapel/Speicher gehen durch,
+  // alles andere wird zum vermerkten Parse-Fehler mit Stapelbericht).
+  Parsed  := nil;
+  FailMsg := '';
+  try
+    Parsed := AParser.ParseFile(FileName);
+  except
+    on E: Exception do
+    begin
+      if IsFatalScanException(E) then raise;
+      CrashStackReport('Parser (Cache)', FileName, E);
+      FailMsg := DescribeException(E);
+    end;
+  end;
+
+  FLock.Enter;
+  try
+    if Parsed = nil then
+    begin
+      if FailMsg = '' then FailMsg := 'Parser lieferte kein Ergebnis';
+      FFailed.AddOrSetValue(K, FailMsg);
+      Exit(nil);
+    end;
+    // Hat ein anderer Thread dieselbe Datei inzwischen eingetragen (heute
+    // nicht: je Datei arbeitet genau ein Worker), gilt dessen Baum.
+    if FCache.TryGetValue(K, Existing) then
+    begin
+      Parsed.Free;
+      Exit(Existing);
+    end;
+    // Wirft das Add, gehoert der Baum niemandem - freigeben (wie Acquire).
+    try
+      if Assigned(GScanFaultHook) then
+        GScanFaultHook(SCAN_FAULT_AST_CACHE_ADD);
+      FCache.Add(K, Parsed);
+    except
+      FreeAndNil(Parsed);
+      raise;
+    end;
+    Result := Parsed;
   finally
     FLock.Leave;
   end;

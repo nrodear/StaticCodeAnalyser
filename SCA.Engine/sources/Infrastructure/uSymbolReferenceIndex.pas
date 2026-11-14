@@ -67,6 +67,14 @@ type
     // Per-Instanz-State, Lifecycle = Index-Lebensdauer (per Scan gebaut).
     FOwnUnitRaw  : string;
     FOwnUnitNorm : string;
+    // E4 (2026-11-14): nur waehrend eines Ein-Durchgang-Aufbaus (BeginBuild
+    // .. EndBuild) gesetzt, sonst nil. Bare Aufrufe, deren Name beim Lesen
+    // ihrer Datei noch KEIN bekannter Public-Member ist: Name (klein) ->
+    // Units, die ihn rufen (sortiert, ohne Dubletten, normalisierte Pfade
+    // als geteilte String-Instanzen). EndBuild uebernimmt die Namen, die
+    // nach ALLEN Dateien in FPublicMembers stehen - genau die Menge, die der
+    // Zwei-Durchgang-Build in Pass 2 gefiltert haette.
+    FPendingBare : TObjectDictionary<string, TStringList>;
 
     procedure ScanUnitForMembers(const PasFileName: string);
     procedure ScanUnitForRefs(const PasFileName: string);
@@ -76,12 +84,27 @@ type
     // Re-Normalisierung; FromUnitNorm MUSS bereits durch NormalizeUnitPath
     // gelaufen sein (AddRefsFromNode normalisiert einmal pro Datei).
     procedure AddReferenceNormalized(const MemberName, FromUnitNorm: string);
+    // E4: bare Aufruf mit noch unbekanntem Namen vormerken (s. FPendingBare).
+    procedure AddPendingBare(const NameLow, FromUnitNorm: string);
   public
     constructor Create;
     destructor  Destroy; override;
 
     // Repo-weiten Scan ueber alle Pas-Dateien durchfuehren.
     procedure Build(FileList: TStringList; ACache: TAstFileCache = nil);
+
+    // E4 (Nico-Entscheid 2026-11-14, A'): Ein-Durchgang-Aufbau auf einem
+    // FRISCHEN Index (wie Build). Je Datei AddUnit mit dem Baum, den der
+    // Aufrufer geparst hat und weiter besitzt (Members UND Referenzen in
+    // einem Gang, statt Pass 1 ueber alle Dateien vor Pass 2), danach
+    // EndBuild. Der Aufrufer ruft AddUnit nur fuer existierende Dateien
+    // (das FileExists-Tor von Build). Ergebnis inhaltsgleich zu Build: die
+    // einzige Abhaengigkeit von Pass 1 - bare Aufrufe zaehlen nur, wenn ihr
+    // Name IRGENDWO im Index-Scope public deklariert ist - loest EndBuild
+    // ueber FPendingBare auf.
+    procedure BeginBuild;
+    procedure AddUnit(const PasFileName: string; Root: TAstNode);
+    procedure EndBuild;
 
     // Manuelles Hinzufuegen (fuer Tests + spezielle Pipeline-Varianten).
     procedure AddReference(const MemberName, FromUnit: string);
@@ -125,6 +148,7 @@ begin
     FRefs.Free;
   end;
   FPublicMembers.Free;
+  FPendingBare.Free;   // nur nach abgebrochenem Ein-Durchgang-Aufbau belegt
   inherited;
 end;
 
@@ -174,6 +198,26 @@ begin
     L.Sorted        := True;
     L.Duplicates    := dupIgnore;
     FRefs.Add(Key, L);
+  end;
+  L.Add(FromUnitNorm);
+end;
+
+procedure TSymbolReferenceIndex.AddPendingBare(const NameLow,
+  FromUnitNorm: string);
+// Dieselbe Listen-Form wie FRefs (sortiert, ohne Dubletten): je Name nur
+// die DISTINKTEN rufenden Units, nicht jedes Vorkommen. Der Pfad ist die
+// eine Instanz je Datei aus AddRefsFromNode (refcounted, keine Kopie).
+var
+  L : TStringList;
+begin
+  if (NameLow = '') or (FromUnitNorm = '') then Exit;
+  if not FPendingBare.TryGetValue(NameLow, L) then
+  begin
+    L := TStringList.Create;
+    L.CaseSensitive := False;
+    L.Sorted        := True;
+    L.Duplicates    := dupIgnore;
+    FPendingBare.Add(NameLow, L);
   end;
   L.Add(FromUnitNorm);
 end;
@@ -382,8 +426,17 @@ begin
       else
       begin
         Target := ExtractRightOfDot(N.Name);  // strippt nur '(args)'
-        if (Target <> '') and FPublicMembers.Contains(LowerCase(Target)) then
-          AddReferenceNormalized(Target, SrcNorm);
+        if Target <> '' then
+        begin
+          if FPublicMembers.Contains(LowerCase(Target)) then
+            AddReferenceNormalized(Target, SrcNorm)
+          // E4: im Ein-Durchgang-Aufbau kennt FPublicMembers erst die
+          // Dateien BIS HIER - ein spaeter deklarierter Member wird
+          // vorgemerkt und in EndBuild gegen die volle Menge geprueft.
+          // Im Zwei-Durchgang-Build ist FPendingBare nil (alte Wirkung).
+          else if FPendingBare <> nil then
+            AddPendingBare(LowerCase(Target), SrcNorm);
+        end;
       end;
       ScanArgsOf(N.Name);
     end;
@@ -615,6 +668,46 @@ begin
     ScanUnitForMembers(FileList[i]);
   for i := 0 to FileList.Count - 1 do
     ScanUnitForRefs(FileList[i]);
+end;
+
+procedure TSymbolReferenceIndex.BeginBuild;
+begin
+  // FAstCache bleibt unbenutzt - die Baeume kommen ueber AddUnit.
+  if FPendingBare = nil then
+    FPendingBare := TObjectDictionary<string, TStringList>.Create([doOwnsValues]);
+end;
+
+procedure TSymbolReferenceIndex.AddUnit(const PasFileName: string;
+  Root: TAstNode);
+// Pass 1 und Pass 2 fuer EINE Datei. Die eigenen Members zuerst - ein bare
+// Aufruf eines Members derselben Unit zaehlt damit sofort, wie im
+// Zwei-Durchgang-Build. Alle anderen noch unbekannten bare Namen merkt
+// AddRefsFromNode vor (s. FPendingBare).
+begin
+  if Root = nil then Exit;
+  CollectPublicMembersFrom(Root);
+  AddRefsFromNode(Root, PasFileName);
+end;
+
+procedure TSymbolReferenceIndex.EndBuild;
+// Vorgemerkte bare Aufrufe gegen die VOLLE Public-Member-Menge pruefen und
+// uebernehmen. Die Reihenfolge des Uebertrags ist egal: FRefs fuehrt je
+// Name eine sortierte Liste ohne Dubletten, alle Abfragen zaehlen nur.
+var
+  Pair : TPair<string, TStringList>;
+  i    : Integer;
+begin
+  if FPendingBare = nil then Exit;
+  try
+    for Pair in FPendingBare do
+    begin
+      if not FPublicMembers.Contains(Pair.Key) then Continue;
+      for i := 0 to Pair.Value.Count - 1 do
+        AddReferenceNormalized(Pair.Key, Pair.Value[i]);
+    end;
+  finally
+    FreeAndNil(FPendingBare);
+  end;
 end;
 
 function TSymbolReferenceIndex.ExternalReferencingUnitCount(const MemberLow,

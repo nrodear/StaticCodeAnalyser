@@ -77,6 +77,16 @@ type
 
     procedure Build(FileList: TStringList; ACache: TAstFileCache = nil);
 
+    // E4 (Nico-Entscheid 2026-11-14, A'): Ein-Durchgang-Vorindex
+    // (TAnalyzeContext.BuildCrossUnitIndexes). BeginBuild leert den Index wie
+    // Build; AddUnit nimmt den Baum einer Unit, den der Aufrufer schon
+    // geparst hat und weiter besitzt - derselbe Rumpf, den ScanUnit im
+    // Mehr-Durchgang-Weg aufruft. Der Aufrufer ruft AddUnit in der
+    // Reihenfolge der Dateiliste und nur fuer IsUnitLikeFile-Dateien (das
+    // Tor von Build), damit "erster Treffer gewinnt" gleich bleibt.
+    procedure BeginBuild;
+    procedure AddUnit(const PasFileName: string; Root: TAstNode);
+
     // Lookup: liefert ClassRef und Unitname zur gegebenen Var (z.B. 'Form2'
     // -> 'TForm2' / 'C:\repo\uForm2.pas'). False wenn unbekannt.
     function TryGetVarType(const VarName: string;
@@ -136,16 +146,21 @@ begin
   inherited;
 end;
 
+procedure TDfmRepoIndex.BeginBuild;
+begin
+  FVars.Clear;
+  FClassUnit.Clear;
+  FClassAmbig.Clear;
+  FClassDeclUnits.Clear;
+end;
+
 procedure TDfmRepoIndex.Build(FileList: TStringList; ACache: TAstFileCache);
 var
   I: Integer;
   FN: string;
 begin
   FAstCache := ACache;
-  FVars.Clear;
-  FClassUnit.Clear;
-  FClassAmbig.Clear;
-  FClassDeclUnits.Clear;
+  BeginBuild;
   if FileList = nil then Exit;
 
   for I := 0 to FileList.Count - 1 do
@@ -314,7 +329,6 @@ procedure TDfmRepoIndex.ScanUnit(const PasFileName: string);
 var
   Parser  : TParser2;
   Root    : TAstNode;
-  IFace   : TAstNode;
   OwnsRoot: Boolean;
 begin
   OwnsRoot := False;
@@ -338,19 +352,27 @@ begin
   end;
 
   try
-    if Root = nil then Exit;
-    IFace := Root.FindFirst(nkInterface);
-    // Wenn die Unit keine getrennte Interface-Section hat (eigentlich
-    // ungewoehnlich, aber zur Sicherheit), nutzen wir den Root direkt.
-    if IFace = nil then IFace := Root;
-
-    CollectVarsAt(IFace, PasFileName);
-    CollectClassesAt(IFace, PasFileName);
-    if not IsHeaderStubUnit(Root, PasFileName) then
-      CollectVisibleClassDecls(IFace, PasFileName);
+    AddUnit(PasFileName, Root);
   finally
     if OwnsRoot then Root.Free;
   end;
+end;
+
+procedure TDfmRepoIndex.AddUnit(const PasFileName: string; Root: TAstNode);
+// Rumpf von ScanUnit ab dem fertigen Baum - s. Deklaration (E4).
+var
+  IFace : TAstNode;
+begin
+  if Root = nil then Exit;
+  IFace := Root.FindFirst(nkInterface);
+  // Wenn die Unit keine getrennte Interface-Section hat (eigentlich
+  // ungewoehnlich, aber zur Sicherheit), nutzen wir den Root direkt.
+  if IFace = nil then IFace := Root;
+
+  CollectVarsAt(IFace, PasFileName);
+  CollectClassesAt(IFace, PasFileName);
+  if not IsHeaderStubUnit(Root, PasFileName) then
+    CollectVisibleClassDecls(IFace, PasFileName);
 end;
 
 procedure TDfmRepoIndex.CollectVarsAt(Section: TAstNode;

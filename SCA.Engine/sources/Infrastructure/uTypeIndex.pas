@@ -80,6 +80,15 @@ type
     // Repo-weiten Scan ueber alle Pas-Dateien durchfuehren (einmal pro Scan).
     procedure Build(FileList: TStringList; ACache: TAstFileCache = nil);
 
+    // E4 (Nico-Entscheid 2026-11-14, A'): Ein-Durchgang-Aufbau auf einem
+    // FRISCHEN Index - je Datei AddUnit mit dem Baum, den der Aufrufer
+    // geparst hat und weiter besitzt (in Dateilisten-Reihenfolge und nur
+    // fuer existierende Dateien, wie Build), danach EndBuild (RTL-Vorbelegung
+    // wie am Ende von Build). Inhaltsgleich zu Build: der Index haengt nur an
+    // der Reihenfolge SEINER eigenen Eintraege.
+    procedure AddUnit(Root: TAstNode);
+    procedure EndBuild;
+
     // Kind eines Typnamens (case-insensitiv). tkiUnknown wenn unbekannt.
     function TypeKindOf(const NameLow: string): TTypeIndexKind;
 
@@ -386,6 +395,17 @@ begin
   if FileList <> nil then
     for i := 0 to FileList.Count - 1 do
       ScanUnitForTypes(FileList[i]);
+  SeedKnownTypes;
+end;
+
+procedure TTypeIndex.AddUnit(Root: TAstNode);
+begin
+  // nil-sicher wie AddTypesFromNode selbst
+  AddTypesFromNode(Root);
+end;
+
+procedure TTypeIndex.EndBuild;
+begin
   SeedKnownTypes;
 end;
 
