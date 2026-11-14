@@ -7337,3 +7337,6 @@ msgstr "Analyse en direct de %s interrompue (%s) - les résultats précédents s
 
 msgid "Not opened: %s  Line: %d"
 msgstr "Non ouvert : %s  Ligne : %d"
+
+msgid "Not opened: %s"
+msgstr "Non ouvert : %s"
