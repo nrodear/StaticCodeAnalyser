@@ -2198,10 +2198,14 @@ begin
     end;
 
     // SCA198 DuplicateInterfaceGuid: GUID -> Fundstellen, ueber ALLE
-    // Index-Dateien. Baut aus dem FileTextCache (lexikalisch - der Parser
-    // fuehrt die GUID nicht, s. uInterfaceGuidIndex), also unabhaengig vom
-    // AstFileCache. Faellt der Build aus, meldet SCA197 weiter (fehlende
-    // GUIDs sind je Datei entscheidbar) und SCA198 schweigt.
+    // Index-Dateien. Lexikalisch (der Parser fuehrt die GUID nicht, s.
+    // uInterfaceGuidIndex) und BEWUSST OHNE Text-Cache: Build liest jede
+    // Datei selbst ueber TryLoadLinesWithFallback und gibt sie sofort frei
+    // (Begruendung an uInterfaceGuidIndex.Build) - unabhaengig von
+    // AstFileCache und FileTextCache. Bis 2026-11-14 stand hier "baut aus
+    // dem FileTextCache"; das war nie so (E4-Messung). Faellt der Build aus,
+    // meldet SCA197 weiter (fehlende GUIDs sind je Datei entscheidbar) und
+    // SCA198 schweigt.
     LastPhase := 'Pre-Index: InterfaceGuidIndex.Build';
     Ctx.InterfaceGuidIndex := TInterfaceGuidIndex.Create;
     try
