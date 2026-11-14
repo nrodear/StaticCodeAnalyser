@@ -1344,13 +1344,16 @@ complet** — typiquement 200 ms à 3 s. Voir [BRANCH_CHANGES_fr.md](BRANCH_CHAN
 - **`MaxFileMB` (5 Mo par défaut)** : les fichiers trop gros sont signalés
   immédiatement comme `FileError`. Configurable dans `analyser.ini`. Ils ne
   sont pas non plus lus pour les index inter-unités : un seul énorme fichier
-  généré ne peut plus épuiser la mémoire avant que l'analyse ne l'atteigne.
+  généré ne peut plus épuiser la mémoire avant que l'analyse ne l'atteigne ;
+  ses déclarations et références manquent alors aux règles inter-unités.
 - **Mémoire sur les grandes analyses de dossier** : les index inter-unités
   analysent chaque fichier une fois et libèrent aussitôt son arbre
-  syntaxique ; les builds 32 bits (plugin IDE, CLI 32 bits) gardent les
-  arbres des premiers fichiers, jusqu'à environ 256 Mo, pour la passe
-  principale et réanalysent le reste, la CLI 64 bits les garde tous. Les
-  textes de fichiers lus après l'analyse sont libérés fichier par fichier.
+  syntaxique ; les builds 32 bits gardent les arbres des premiers fichiers
+  analysés, jusqu'à environ 256 Mo, pour la passe principale et réanalysent
+  le reste, les builds 64 bits ceux de tous les fichiers analysés. Les
+  fichiers lus seulement pour les index (par exemple avec `--index-root`)
+  n'en gardent aucun. Les textes de fichiers lus après l'analyse sont
+  libérés fichier par fichier.
 - **MAX_DEPTH = 32** : protection contre les boucles de liens symboliques.
 - **Annulation à tout moment** : `EAbort` se propage proprement à travers
   chaque couche.
