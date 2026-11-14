@@ -89,6 +89,10 @@ type
     procedure AddUnit(Root: TAstNode);
     procedure EndBuild;
 
+    // E4: deterministischer Textauszug des ganzen Index (Kinds und
+    // Elternkanten, sortiert) - nur fuer Tests (uTestPreIndexSinglePass).
+    function DumpForTest: string;
+
     // Kind eines Typnamens (case-insensitiv). tkiUnknown wenn unbekannt.
     function TypeKindOf(const NameLow: string): TTypeIndexKind;
 
@@ -407,6 +411,28 @@ end;
 procedure TTypeIndex.EndBuild;
 begin
   SeedKnownTypes;
+end;
+
+function TTypeIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Keys : TArray<string>;
+  K    : string;
+begin
+  SL := TStringList.Create;
+  try
+    Keys := FKinds.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add(Format('kind %s=%d', [K, Ord(FKinds[K])]));
+    Keys := FParents.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('parent ' + K + '=' + FParents[K]);
+    Result := SL.Text;
+  finally
+    SL.Free;
+  end;
 end;
 
 function TTypeIndex.TypeKindOf(const NameLow: string): TTypeIndexKind;

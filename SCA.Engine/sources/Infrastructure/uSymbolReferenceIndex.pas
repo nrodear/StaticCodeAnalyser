@@ -106,6 +106,10 @@ type
     procedure AddUnit(const PasFileName: string; Root: TAstNode);
     procedure EndBuild;
 
+    // E4: deterministischer Textauszug des ganzen Index (Referenzen und
+    // Public-Member, sortiert) - nur fuer Tests (uTestPreIndexSinglePass).
+    function DumpForTest: string;
+
     // Manuelles Hinzufuegen (fuer Tests + spezielle Pipeline-Varianten).
     procedure AddReference(const MemberName, FromUnit: string);
 
@@ -707,6 +711,32 @@ begin
     end;
   finally
     FreeAndNil(FPendingBare);
+  end;
+end;
+
+function TSymbolReferenceIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Pub  : TList<string>;
+  Keys : TArray<string>;
+  K    : string;
+begin
+  SL  := TStringList.Create;
+  Pub := TList<string>.Create;
+  try
+    Keys := FRefs.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('ref ' + K + '=' + FRefs[K].DelimitedText);
+    for K in FPublicMembers do
+      Pub.Add(K);
+    Pub.Sort;
+    for K in Pub do
+      SL.Add('pub ' + K);
+    Result := SL.Text;
+  finally
+    Pub.Free;
+    SL.Free;
   end;
 end;
 

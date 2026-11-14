@@ -87,6 +87,11 @@ type
     procedure BeginBuild;
     procedure AddUnit(const PasFileName: string; Root: TAstNode);
 
+    // E4: deterministischer Textauszug des GANZEN Index (sortierte
+    // Schluessel, Listen in Einfuegereihenfolge) - nur fuer Tests: der
+    // Vergleich Mehr-Durchgang gegen Ein-Durchgang (uTestPreIndexSinglePass).
+    function DumpForTest: string;
+
     // Lookup: liefert ClassRef und Unitname zur gegebenen Var (z.B. 'Form2'
     // -> 'TForm2' / 'C:\repo\uForm2.pas'). False wenn unbekannt.
     function TryGetVarType(const VarName: string;
@@ -533,6 +538,41 @@ begin
     end;
   finally
     Classes.Free;
+  end;
+end;
+
+function TDfmRepoIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Keys : TArray<string>;
+  K    : string;
+  Info : TFormVarInfo;
+begin
+  SL := TStringList.Create;
+  try
+    Keys := FVars.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+    begin
+      Info := FVars[K];
+      SL.Add(Format('var %s=%s|%s|%s|%d',
+        [K, Info.VarName, Info.ClassRef, Info.Unitname, Info.Line]));
+    end;
+    Keys := FClassUnit.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('class ' + K + '=' + FClassUnit[K]);
+    Keys := FClassAmbig.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('ambig ' + K);
+    Keys := FClassDeclUnits.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('decl ' + K + '=' + FClassDeclUnits[K].DelimitedText);
+    Result := SL.Text;
+  finally
+    SL.Free;
   end;
 end;
 

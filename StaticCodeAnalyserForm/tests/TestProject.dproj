@@ -397,6 +397,7 @@
         <DCCReference Include="uTestHintTextLayout.pas"/>
         <DCCReference Include="uTestHitCacheRepair.pas"/>
         <DCCReference Include="uTestIniComments.pas"/>
+        <DCCReference Include="uTestPreIndexSinglePass.pas"/>
         <None Include="TestProject.dpr"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

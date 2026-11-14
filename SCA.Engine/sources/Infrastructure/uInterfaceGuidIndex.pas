@@ -103,6 +103,11 @@ type
     /// mehrfach vergebene GUID zaehlt so oft, wie sie vorkommt.</summary>
     property Count: Integer read FCount;
 
+    /// <summary>E4: deterministischer Textauszug des ganzen Index
+    /// (GUIDs sortiert, Fundstellen in Einfuegereihenfolge) - nur fuer
+    /// Tests (uTestPreIndexSinglePass).</summary>
+    function DumpForTest: string;
+
     /// <summary>Die Interface-Deklarationen EINER Datei. Auch der Detektor
     /// benutzt das - damit gibt es genau eine Stelle, die entscheidet, was
     /// als Interface-Deklaration gilt.</summary>
@@ -448,6 +453,28 @@ begin
       Liste.Add(D);
       Inc(FCount);
     end;
+  end;
+end;
+
+function TInterfaceGuidIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Keys : TArray<string>;
+  K    : string;
+  D    : TInterfaceDecl;
+begin
+  SL := TStringList.Create;
+  try
+    Keys := FByGuid.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      for D in FByGuid[K] do
+        SL.Add(Format('guid %s=%s|%d|%s|%s',
+          [K, D.FileName, D.Line, D.Name, BoolToStr(D.GuidUnparsed, True)]));
+    SL.Add(Format('count=%d', [FCount]));
+    Result := SL.Text;
+  finally
+    SL.Free;
   end;
 end;
 
