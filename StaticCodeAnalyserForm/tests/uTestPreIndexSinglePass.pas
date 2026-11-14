@@ -62,6 +62,10 @@ type
     // E4b (A'): das Budget behaelt die ERSTEN Analyse-Dateien, solange sie
     // passen - und danach keine mehr; 0 behaelt nichts.
     [Test] procedure Budget_KeepsOnlyTheFirstFilesThatFit;
+    // Review m7: Budget und verschiedene Index-/Analyse-Listen zusammen -
+    // reine Index-Dateien zaehlen nicht und bleiben nie, das Budget gilt
+    // fuer die Analyse-Dateien in INDEX-Reihenfolge.
+    [Test] procedure Budget_WithIndexOnlyFiles_CountsOnlyAnalysisFiles;
     // Standard je Bitbreite: 256 MB unter 32 Bit, unbegrenzt unter 64 Bit.
     [Test] procedure DefaultBudget_PerBitness;
     // Ende zu Ende mit Budget 0 - der Hauptlauf parst JEDE Datei neu,
@@ -229,7 +233,10 @@ const
     #13#10 +
     'end.'#13#10;
 
-  // Deklariert LaterHelper public - NACH der Datei, die ihn bare aufruft.
+  // Deklariert LaterHelper public - NACH der Datei, die ihn bare aufruft
+  // (uFormA ist sein EINZIGER Aufrufer). NeverCalled ruft niemand: SCA052
+  // meldet es, LaterHelper nur dann, wenn der Index den bare Aufruf aus der
+  // fruehen Datei verloren hat (Ende-zu-Ende-Vorbedingung).
   SRC_LATER =
     'unit uLater;'#13#10 +
     #13#10 +
@@ -239,6 +246,7 @@ const
     '  TLater = class'#13#10 +
     '  public'#13#10 +
     '    procedure LaterHelper;'#13#10 +
+    '    procedure NeverCalled;'#13#10 +
     '  end;'#13#10 +
     #13#10 +
     'implementation'#13#10 +
@@ -247,10 +255,15 @@ const
     'begin'#13#10 +
     'end;'#13#10 +
     #13#10 +
+    'procedure TLater.NeverCalled;'#13#10 +
+    'begin'#13#10 +
+    'end;'#13#10 +
+    #13#10 +
     'end.'#13#10;
 
   // Programmdatei: KEINE Unit (DfmRepo-Tor), existiert aber (SymbolRef-/
-  // TypeIndex-Tor).
+  // TypeIndex-Tor). Ruft LaterHelper bewusst NICHT - sonst haette die
+  // Vorbedingung oben einen zweiten Aufrufer nach uLater.
   SRC_PROG =
     'program Prog;'#13#10 +
     #13#10 +
@@ -265,7 +278,6 @@ const
     #13#10 +
     'procedure TProgThing.Go;'#13#10 +
     'begin'#13#10 +
-    '  LaterHelper;'#13#10 +
     '  FormA.DoIt;'#13#10 +
     'end;'#13#10 +
     #13#10 +
@@ -437,6 +449,36 @@ begin
   end;
 end;
 
+// Gibt es einen Fund der Art AKind, dessen Meldung ASubText enthaelt?
+function HasFinding(AList: TObjectList<TLeakFinding>; AKind: TFindingKind;
+  const ASubText: string): Boolean;
+var
+  F : TLeakFinding;
+begin
+  Result := False;
+  for F in AList do
+    if (F.Kind = AKind) and (Pos(ASubText, F.MissingVar) > 0) then
+      Exit(True);
+end;
+
+// Ende-zu-Ende-Vorbedingungen (Review m7): das Ergebnis haengt nachweislich
+// an den Cross-Unit-Indizes - sonst faenge der Vergleich eine falsche
+// Verdrahtung in ParseLeaks nicht.
+//   * SCA198: IBar (uObjB) und IDup (uDupe) teilen eine GUID - GUID-Index.
+//   * SCA052: TLater.NeverCalled ist tot, TLater.LaterHelper NICHT - sein
+//     einziger Aufrufer ist der bare Aufruf in uFormA, VOR uLater gelesen.
+//     Faellt der SymbolRef-Index oder seine Vormerkung aus, meldet SCA052
+//     auch LaterHelper.
+procedure AssertCrossUnitPreconditions(AList: TObjectList<TLeakFinding>);
+begin
+  Assert.IsTrue(HasFinding(AList, fkDuplicateInterfaceGuid, 'IBar'),
+    'Vorbedingung: SCA198 fuer die geteilte GUID (GUID-Index)');
+  Assert.IsTrue(HasFinding(AList, fkUnusedPublicMember, 'TLater.NeverCalled'),
+    'Vorbedingung: SCA052 laeuft und meldet den toten Member');
+  Assert.IsFalse(HasFinding(AList, fkUnusedPublicMember, 'TLater.LaterHelper'),
+    'Vorbedingung: LaterHelper gilt dank SymbolRef-Index als benutzt');
+end;
+
 // Geschaetzte AST-Groesse einer Datei - dieselbe Rechnung wie das Budget.
 function Est(const AFile: string): Int64;
 begin
@@ -455,6 +497,9 @@ begin
     Req := TScanRequest.Init;
     Req.Scope := ssFileList;
     Req.Files := AFiles;
+    // SCA052 (UnusedPublicMember) ist fcLow - erst mit dieser Schwelle steht
+    // der Cross-Unit-Fund der Vorbedingungen im Ergebnis.
+    Req.MinConfidence := fcLow;
     if AParallel then
     begin
       Req.Parallel        := True;
@@ -509,9 +554,9 @@ begin
       TDirectory.Delete(FDir, True);
     if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
       TDirectory.Delete(FAppDataDir, True);
+  // noinspection EmptyExcept
+  // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht kippen.
   except
-    // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht
-    // rot machen.
   end;
 end;
 
@@ -565,7 +610,11 @@ begin
   try
     AssertSameDumps(Files, 'Fixtures');
     // Vorbedingungen: die Fixtures treffen, was sie treffen sollen -
-    // sonst waere die Gleichheit billig.
+    // sonst waere die Gleichheit billig. Nachgerechnet an den Quelltexten
+    // (Review M2): uDupe deklariert TObjB OHNE Elternliste NACH uObjB - der
+    // TypeIndex entfernt die Kante tobjb=tbase dort ("letzte gewinnt"),
+    // alt wie neu. Erhalten bleibt tforma=tform (nur uFormA). TRecB ist in
+    // uObjB ein Record, in uDupe eine Klasse -> tkiUnknown (0).
     Alt := LegacyDumps(Files);
     Assert.IsTrue(Pos('ref laterhelper=', Alt.Sym) > 0,
       'Vorbedingung: der spaet deklarierte bare Aufruf ist im alten Index');
@@ -573,8 +622,16 @@ begin
       'Vorbedingung: TObjB ist mehrdeutig');
     Assert.IsTrue(Pos('var forma=', Alt.Dfm) > 0,
       'Vorbedingung: die Form-Variable ist erfasst');
-    Assert.IsTrue(Pos('parent tobjb=tbase', Alt.Typ) > 0,
-      'Vorbedingung: die Elternkante ist erfasst');
+    Assert.IsTrue(Pos('parent tforma=tform', Alt.Typ) > 0,
+      'Vorbedingung: die Elternkante TFormA -> TForm ist erfasst');
+    Assert.IsFalse(Pos('parent tobjb=', Alt.Typ) > 0,
+      'Vorbedingung: die Kante von TObjB hat uDupe entfernt (letzte gewinnt)');
+    Assert.IsTrue(Pos('kind trecb=0', Alt.Typ) > 0,
+      'Vorbedingung: die Kind-Kollision Record/Klasse ergibt tkiUnknown');
+    Assert.IsTrue(Pos('class tstubbed=', Alt.Dfm) > 0,
+      'Vorbedingung: der Header-Stub ist als Klasse bekannt');
+    Assert.IsFalse(Pos('decl tstubbed=', Alt.Dfm) > 0,
+      'Vorbedingung: ... zaehlt aber nicht als sichtbare Deklaration (S4)');
     Assert.IsTrue(Pos('guid 11111111-2222-3333-4444-555555555555=', Alt.Guid) > 0,
       'Vorbedingung: die doppelte GUID ist erfasst');
   finally
@@ -751,6 +808,7 @@ begin
     Neu := RunFileList(Arr, False);
     try
       Assert.IsTrue(Alt.Count > 0, 'Vorbedingung: die Fixtures haben Funde');
+      AssertCrossUnitPreconditions(Alt);
       Assert.AreEqual(FindingsText(Alt), FindingsText(Neu),
         'dieselben Funde in derselben Reihenfolge: ' +
         FirstDiff(FindingsText(Alt), FindingsText(Neu)));
@@ -830,6 +888,69 @@ begin
   end;
 end;
 
+procedure TTestPreIndexSinglePass.Budget_WithIndexOnlyFiles_CountsOnlyAnalysisFiles;
+// Index A (klein, nur Index), B (gross), C (klein); analysiert werden B und C
+// - eine EIGENE Liste, wie beim Einzeldatei-/Index-Wurzel-Scan.
+//   * Budget = Est(B): B passt genau, an C endet das Budget, A bleibt nie
+//     (niemand liest den Baum einer reinen Index-Datei).
+//   * Budget knapp unter Est(B): schon B passt nicht - nichts bleibt, auch
+//     nicht das kleine A.
+var
+  IndexFiles    : TStringList;
+  AnalysisFiles : TStringList;
+  Ctx           : TAnalyzeContext;
+  A, B, C       : string;
+  Body          : TStringBuilder;
+  i             : Integer;
+begin
+  A := WriteFile('uLater.pas', SRC_LATER);
+  Body := TStringBuilder.Create;
+  try
+    Body.Append(SRC_BIG_HEAD);
+    for i := 1 to 400 do
+      Body.Append('  Fat;'#13#10);
+    Body.Append('end;'#13#10#13#10'end.'#13#10);
+    B := WriteFile('uBig.pas', Body.ToString);
+  finally
+    Body.Free;
+  end;
+  C := WriteFile('uStub.pas', SRC_STUB);
+  IndexFiles    := TStringList.Create;
+  AnalysisFiles := TStringList.Create;
+  try
+    IndexFiles.Add(A);
+    IndexFiles.Add(B);
+    IndexFiles.Add(C);
+    AnalysisFiles.Add(B);
+    AnalysisFiles.Add(C);
+
+    Ctx := NewSinglePassContext(MaxInt);
+    try
+      Ctx.BuildCrossUnitIndexes(IndexFiles, AnalysisFiles, Est(B));
+      Assert.AreEqual<Integer>(1, Ctx.AstFileCache.Count,
+        'nur B: A ist reine Index-Datei, an C endet das Budget');
+      Ctx.AstFileCache.Evict(B);
+      Assert.AreEqual<Integer>(0, Ctx.AstFileCache.Count, 'behalten war B');
+      Assert.AreEqual<Integer>(Ord(tkiClass), Ord(Ctx.TypeIndex.TypeKindOf('tlater')),
+        'die reine Index-Datei ist trotzdem im Index');
+    finally
+      Ctx.Free;
+    end;
+
+    Ctx := NewSinglePassContext(MaxInt);
+    try
+      Ctx.BuildCrossUnitIndexes(IndexFiles, AnalysisFiles, Est(B) - 1);
+      Assert.AreEqual<Integer>(0, Ctx.AstFileCache.Count,
+        'B passt nicht mehr - nichts bleibt, auch nicht das kleine A');
+    finally
+      Ctx.Free;
+    end;
+  finally
+    AnalysisFiles.Free;
+    IndexFiles.Free;
+  end;
+end;
+
 procedure TTestPreIndexSinglePass.DefaultBudget_PerBitness;
 begin
   GAstRetainBudgetOverride := -2;
@@ -878,6 +999,7 @@ begin
       Neu := RunFileList(Arr, False);
       try
         Assert.IsTrue(Alt.Count > 0, 'Vorbedingung: die Fixtures haben Funde');
+        AssertCrossUnitPreconditions(Alt);
         Assert.AreEqual(FindingsText(Alt), FindingsText(Neu),
           'seriell, Budget 0: ' + FirstDiff(FindingsText(Alt), FindingsText(Neu)));
       finally

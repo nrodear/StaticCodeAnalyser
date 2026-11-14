@@ -122,9 +122,9 @@ begin
   try
     if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
       TDirectory.Delete(FAppDataDir, True);
+  // noinspection EmptyExcept
+  // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht kippen.
   except
-    // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht
-    // rot machen.
   end;
 end;
 
