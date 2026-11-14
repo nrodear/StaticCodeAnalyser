@@ -392,6 +392,16 @@ begin
   end;
 end;
 
+function GuidIndexWants(const AFileName: string; AMaxFileBytes: Int64): Boolean;
+// Die Datei-Tore von Build. Lazarus A3: dieselbe Endungsfrage wie im
+// DfmRepoIndex - siehe Kommentar dort. E4/M2: Groessentor wie im Hauptlauf
+// (s. Deklaration); ist die Groesse nicht ermittelbar (-1), entscheidet wie
+// bisher das Lesen selbst.
+begin
+  Result := TStaticFiles.IsUnitLikeFile(AFileName) and
+    ((AMaxFileBytes < 0) or (FileSizeOrMinus1(AFileName) <= AMaxFileBytes));
+end;
+
 procedure TInterfaceGuidIndex.Build(AFiles: TStringList; AMaxFileBytes: Int64);
 // BEWUSST OHNE TEXT-CACHE (Review 2026-08-25, Blocker).
 //
@@ -417,13 +427,7 @@ begin
   if AFiles = nil then Exit;
   for i := 0 to AFiles.Count - 1 do
   begin
-    // Lazarus A3: dieselbe Endungsfrage wie im DfmRepoIndex - siehe
-    // Kommentar dort.
-    if not TStaticFiles.IsUnitLikeFile(AFiles[i]) then Continue;
-    // E4/M2: Groessentor wie im Hauptlauf (s. Deklaration). Ist die Groesse
-    // nicht ermittelbar, entscheidet wie bisher das Lesen selbst.
-    if (AMaxFileBytes >= 0) and (FileSizeOrMinus1(AFiles[i]) > AMaxFileBytes) then
-      Continue;
+    if not GuidIndexWants(AFiles[i], AMaxFileBytes) then Continue;
     Decls := nil;
     Lines := TStringList.Create;
     try

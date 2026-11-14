@@ -10,9 +10,12 @@ unit uTypeIndex;
 //     z.B. um "erbt von TThread / TComponent" cross-unit aufzuloesen.
 //
 // Aufbau-Modell (1:1 analog uSymbolReferenceIndex), single-Pass:
-//   * Aufrufer (TStaticAnalyzer2) ruft Build(FileList, AstFileCache) einmal
-//     pro Scan - aus DEMSELBEN AstFileCache wie SymbolRefIndex/DfmRepoIndex,
-//     also KEIN Doppel-Parse (nur ein zusaetzlicher AST-Walk pro Datei).
+//   * Im Scan (seit E4, 2026-11-14): TAnalyzeContext.BuildCrossUnitIndexes
+//     ruft je Datei AddUnit mit dem Baum, den es fuer alle Cross-Unit-Indizes
+//     einmal geparst hat, und am Ende EndBuild (RTL-Vorbelegung).
+//   * Build(FileList, AstFileCache) - der eigene Durchgang ueber denselben
+//     AstFileCache - bleibt fuer Tests und den Vergleichsweg
+//     (GPreIndexLegacy).
 //   * Pro Datei: FindAll(nkClass/nkRecord/nkEnumType/nkTypeAlias) und
 //     Name->Kind + Klassenname->Parent in interne Dictionaries eintragen
 //     (Keys durchgaengig lowercased).
@@ -87,6 +90,7 @@ type
     // wie am Ende von Build). Inhaltsgleich zu Build: der Index haengt nur an
     // der Reihenfolge SEINER eigenen Eintraege.
     procedure AddUnit(Root: TAstNode);
+    // Abschluss: RTL-Vorbelegung, wie am Ende von Build.
     procedure EndBuild;
 
     // E4: deterministischer Textauszug des ganzen Index (Kinds und

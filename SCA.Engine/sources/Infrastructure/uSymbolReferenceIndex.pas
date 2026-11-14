@@ -5,8 +5,14 @@
 // HasExternalRefs-Aufrufe dort) - wenn ein Member extern referenziert
 // ist, unterdrueckt der Detektor das Finding.
 //
-// Aufbau-Modell (analog uDfmRepoIndex), 2-Pass:
-//   * Aufrufer (TStaticAnalyzer2) ruft Build(FileList) einmal pro Scan.
+// Aufbau-Modell (analog uDfmRepoIndex):
+//   * Im Scan (seit E4, 2026-11-14): EIN Durchgang - TAnalyzeContext.
+//     BuildCrossUnitIndexes ruft BeginBuild, je Datei AddUnit (Members UND
+//     Referenzen derselben Datei) und am Ende EndBuild. Die einzige
+//     Abhaengigkeit von "allen Dateien" - bare Aufrufe zaehlen nur, wenn ihr
+//     Name irgendwo public ist - loest EndBuild ueber FPendingBare auf.
+//   * Build(FileList) - der alte Weg mit zwei Durchgaengen - bleibt fuer
+//     Tests und den Vergleichsweg (GPreIndexLegacy):
 //   * Pass 1: alle Public-/Published-Member-Namen aus Klassen-
 //     Deklarationen sammeln in FPublicMembers (Set).
 //   * Pass 2: pro File AddRefsFromNode - sammelt:
@@ -86,6 +92,9 @@ type
     procedure AddReferenceNormalized(const MemberName, FromUnitNorm: string);
     // E4: bare Aufruf mit noch unbekanntem Namen vormerken (s. FPendingBare).
     procedure AddPendingBare(const NameLow, FromUnitNorm: string);
+    // Ein bare Aufruf 'X;' (A.3+ Punkt 3): zaehlt nur, wenn X irgendwo im
+    // Index-Scope public ist; im Ein-Durchgang-Aufbau sonst vormerken.
+    procedure AddBareCall(const Target, FromUnitNorm: string);
   public
     constructor Create;
     destructor  Destroy; override;
@@ -103,7 +112,9 @@ type
     // Name IRGENDWO im Index-Scope public deklariert ist - loest EndBuild
     // ueber FPendingBare auf.
     procedure BeginBuild;
+    // Eine Datei: ihre Public-Member und Referenzen; Root bleibt beim Aufrufer.
     procedure AddUnit(const PasFileName: string; Root: TAstNode);
+    // Abschluss: loest die vorgemerkten bare Aufrufe (FPendingBare) auf.
     procedure EndBuild;
 
     // E4: deterministischer Textauszug des ganzen Index (Referenzen und
@@ -224,6 +235,23 @@ begin
     FPendingBare.Add(NameLow, L);
   end;
   L.Add(FromUnitNorm);
+end;
+
+procedure TSymbolReferenceIndex.AddBareCall(const Target,
+  FromUnitNorm: string);
+var
+  NameLow : string;
+begin
+  if Target = '' then Exit;
+  NameLow := LowerCase(Target);
+  if FPublicMembers.Contains(NameLow) then
+    AddReferenceNormalized(Target, FromUnitNorm)
+  // E4: im Ein-Durchgang-Aufbau kennt FPublicMembers erst die Dateien BIS
+  // HIER - ein spaeter deklarierter Member wird vorgemerkt und in EndBuild
+  // gegen die volle Menge geprueft. Im Zwei-Durchgang-Build ist
+  // FPendingBare nil (alte Wirkung).
+  else if Assigned(FPendingBare) then
+    AddPendingBare(NameLow, FromUnitNorm);
 end;
 
 procedure TSymbolReferenceIndex.AddRefsFromNode(RootNode: TAstNode;
@@ -430,17 +458,7 @@ begin
       else
       begin
         Target := ExtractRightOfDot(N.Name);  // strippt nur '(args)'
-        if Target <> '' then
-        begin
-          if FPublicMembers.Contains(LowerCase(Target)) then
-            AddReferenceNormalized(Target, SrcNorm)
-          // E4: im Ein-Durchgang-Aufbau kennt FPublicMembers erst die
-          // Dateien BIS HIER - ein spaeter deklarierter Member wird
-          // vorgemerkt und in EndBuild gegen die volle Menge geprueft.
-          // Im Zwei-Durchgang-Build ist FPendingBare nil (alte Wirkung).
-          else if FPendingBare <> nil then
-            AddPendingBare(LowerCase(Target), SrcNorm);
-        end;
+        AddBareCall(Target, SrcNorm);
       end;
       ScanArgsOf(N.Name);
     end;
@@ -677,7 +695,7 @@ end;
 procedure TSymbolReferenceIndex.BeginBuild;
 begin
   // FAstCache bleibt unbenutzt - die Baeume kommen ueber AddUnit.
-  if FPendingBare = nil then
+  if not Assigned(FPendingBare) then
     FPendingBare := TObjectDictionary<string, TStringList>.Create([doOwnsValues]);
 end;
 
@@ -688,7 +706,7 @@ procedure TSymbolReferenceIndex.AddUnit(const PasFileName: string;
 // Zwei-Durchgang-Build. Alle anderen noch unbekannten bare Namen merkt
 // AddRefsFromNode vor (s. FPendingBare).
 begin
-  if Root = nil then Exit;
+  if not Assigned(Root) then Exit;
   CollectPublicMembersFrom(Root);
   AddRefsFromNode(Root, PasFileName);
 end;
@@ -701,7 +719,7 @@ var
   Pair : TPair<string, TStringList>;
   i    : Integer;
 begin
-  if FPendingBare = nil then Exit;
+  if not Assigned(FPendingBare) then Exit;
   try
     for Pair in FPendingBare do
     begin

@@ -5,11 +5,13 @@
 // (z.B. fkDfmCrossFormCoupling: 'Form1.Edit1.Text' in Form2-Code).
 //
 // Aufbau-Modell:
-//   * Aufrufer (typisch TStaticAnalyzer2.ParseLeaks) ruft Build(FileList)
-//     einmal pro Scan.
-//   * Build geht ueber alle .pas-Dateien, parst sie mit TParser2 und
-//     sammelt aus den interface-/unit-level Var-Sections globale Variablen
-//     mit T-Praefix-Typ. Das deckt das Delphi-Standard-Pattern
+//   * Im Scan (seit E4, 2026-11-14): TAnalyzeContext.BuildCrossUnitIndexes
+//     ruft BeginBuild und je Unit AddUnit mit dem Baum, den es fuer ALLE
+//     Cross-Unit-Indizes einmal geparst hat. Build(FileList) - der eigene
+//     Durchgang ueber den AST-Cache - bleibt fuer Tests und den
+//     Vergleichsweg (GPreIndexLegacy).
+//   * Je Unit werden aus den interface-/unit-level Var-Sections globale
+//     Variablen mit T-Praefix-Typ gesammelt. Das deckt das Delphi-Standard-Pattern
 //       var Form2: TForm2;
 //     ab, in dem die IDE Auto-Created-Form-Variablen anlegt.
 //   * Pro Form-Klasse wird zusaetzlich die zugehoerige Unit gemerkt -
