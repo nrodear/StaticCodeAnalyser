@@ -485,9 +485,11 @@ end;
 //
 // Fuzzy (C.SearchTerms, IDE-Haupt-Grid): dieselben Felder, jeder Begriff
 // muss in einem davon stehen - als Teilstring oder unscharf mit der
-// Guete-Schwelle des Datei-Fund-Panels. Der volle Pfad bleibt drin, damit
-// ein Ordnername wie bisher filtert; FuzzyMatchTerms allokiert je Fund
-// nichts.
+// Guete-Schwelle des Datei-Fund-Panels. Im Pfad (Zelle 0) zaehlt der
+// Teilstring im ganzen Pfad - ein Ordnername filtert wie bisher -, der
+// unscharfe Treffer nur im Dateinamen, den die Datei-Spalte zeigt.
+// FuzzyMatchTerms selbst allokiert je Fund nichts; was je Fund bleibt
+// (Schluesselworte, DisplayMessage), kostete die Teilstring-Suche ebenso.
 //
 // Teilstring (C.SearchLow, die EXE) - Perf (2026-07-05): P11b - vorher 8
 // ToLower/ExtractFileName-String-Allokationen PRO Finding PRO Filterlauf
@@ -510,7 +512,7 @@ begin
     Exit(FuzzyMatchTerms(C.SearchTerms,
       [F.FileName, F.MethodName, F.LineNumber, F.TypeText,
        F.MissingVar, F.DisplayMessage, F.SeverityText,
-       KindSearchKeywords(F.Kind)]));
+       KindSearchKeywords(F.Kind)], {APathCell=}0));
   if C.SearchLow = '' then
     Exit(True);
   Result := ContainsLoweredNoAlloc(C.SearchLow, F.FileName)     or

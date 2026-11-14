@@ -172,17 +172,27 @@ function FuzzyMatchRow(const AQuery: string;
 function FuzzySearchTerms(const AQuery: string): TArray<string>;
 
 // FuzzyMatchRow mit vorab zerlegter Anfrage (FuzzySearchTerms): dieselbe
-// Treffer-Regel, aber ohne eine einzige Allokation je Zeile - das
+// Treffer-Regel, und der Vergleich selbst allokiert je Zeile nichts - das
 // Haupt-Grid filtert damit bis zu 500.000 Funde je Lauf (Nico-Entscheid
 // 2026-11-14: dieselbe Fuzzy-Suche wie das Datei-Fund-Panel). Ohne
 // Begriffe True.
+// APathCell: Index einer Zelle, die einen Dateipfad traegt (-1 = keine).
+// Dort zaehlt der Teilstring im GANZEN Pfad (ein Ordnername filtert), der
+// unscharfe Treffer aber nur im Dateinamen - wie ihn die Datei-Spalte zeigt.
+// Ueber den ganzen Pfad traefe ein kurzer Begriff verstreut jeden Fund
+// unter einem passenden Ordner ('fm' unter 'FooModule').
 function FuzzyMatchTerms(const ATermsLow: TArray<string>;
-  const ACells: array of string): Boolean;
+  const ACells: array of string; APathCell: Integer = -1): Boolean;
 
 implementation
 
 uses
-  System.Character,  // Char.ToLower in FoldLower (Zeichen jenseits von ASCII)
+  // System.Character traegt TCharHelper - Char.ToLower in FoldLower fuer
+  // Zeichen jenseits von ASCII. Der Detektor fuer ungenutzte uses zaehlt
+  // Helper-Methoden nicht als Nutzung (derselbe Fehlalarm wie bei
+  // uFindingFilter); ohne die Unit bricht der Bau mit E2018 ab.
+  // noinspection UnusedUses
+  System.Character,
   uLocalization;   // _() - die beiden Dropdown-Hinweise sprachen hart deutsch
 
 const
@@ -291,12 +301,19 @@ begin
   end;
 end;
 
-function FuzzyScoreFolded(const APatternLow, AText: string;
+function FuzzyScoreFolded(const APatternLow, AText: string; AStart: Integer;
   var AScore: Integer): Boolean;
 // Der Kern von FuzzyMatch fuer ein schon gefaltetes Muster: AText wird
 // nicht kopiert, verglichen wird je Zeichen ueber FoldLower. Treffer und
 // Score wie FuzzyMatch (die Boni lesen den Originaltext - CamelCase braucht
 // die Grossbuchstaben).
+//
+// AStart: erstes Zeichen, das zaehlt (1 = ganzer Text). Ab AStart rechnet
+// der Score genau so, als stuende dort ein eigener String: der erste Treffer
+// AM Start schliesst an (wie Position 1), vor dem ersten Treffer gibt es
+// keinen Lueckenabzug, und der Wortanfang erkennt das Zeichen hinter dem
+// Pfadtrenner. So ist "unscharf im Dateinamen eines Pfads" dasselbe wie
+// unscharf in ExtractFileName - ohne die Kopie.
 var
   PatPos, TxtPos, LastHit, PatLen : Integer;
 begin
@@ -307,15 +324,15 @@ begin
     Result := True;
     Exit;
   end;
-  if AText = '' then
+  if AStart > Length(AText) then
   begin
     Result := False;
     Exit;
   end;
 
   PatPos  := 1;
-  LastHit := 0;
-  for TxtPos := 1 to Length(AText) do
+  LastHit := AStart - 1;
+  for TxtPos := AStart to Length(AText) do
   begin
     if PatPos > PatLen then Break;
     if FoldLower(AText[TxtPos]) <> APatternLow[PatPos] then Continue;
@@ -324,7 +341,7 @@ begin
     begin
       Inc(AScore, SCORE_CONSECUTIVE);
     end
-    else if LastHit > 0 then
+    else if LastHit >= AStart then
     begin
       Dec(AScore, (TxtPos - LastHit - 1) * PENALTY_GAP);
     end;
@@ -347,7 +364,7 @@ end;
 
 function FuzzyMatch(const APattern, AText: string; var AScore: Integer): Boolean;
 begin
-  Result := FuzzyScoreFolded(FoldLowerStr(APattern), AText, AScore);
+  Result := FuzzyScoreFolded(FoldLowerStr(APattern), AText, 1, AScore);
 end;
 
 const
@@ -386,25 +403,36 @@ begin
   end;
 end;
 
-function FuzzyHitsCell(const ATermLow, ACell: string): Boolean;
-// Ein Fuzzy-Treffer mit ausreichender Guete (der Teilstring-Fall ist
-// vorher geprueft).
+function FuzzyHitsCell(const ATermLow, ACell: string;
+  AStart: Integer): Boolean;
+// Ein Fuzzy-Treffer mit ausreichender Guete ab AStart (der Teilstring-Fall
+// ist vorher geprueft).
 var
   Score : Integer;
 begin
   Score := 0;
-  Result := FuzzyScoreFolded(ATermLow, ACell, Score)
+  Result := FuzzyScoreFolded(ATermLow, ACell, AStart, Score)
         and (Score >= FUZZY_ROW_MIN_PER_CHAR * Length(ATermLow));
 end;
 
+function FileNameStart(const APath: string): Integer;
+// Erstes Zeichen des Dateinamens in APath - dieselben Trenner wie
+// ExtractFileName (PathDelim, DriveDelim), also das, was die Datei-Spalte
+// zeigt. Ohne Trenner 1.
+begin
+  Result := LastDelimiter(PathDelim + DriveDelim, APath) + 1;
+end;
+
 function TermHitsAnyCell(const ATermLow: string;
-  const ACells: array of string): Boolean;
+  const ACells: array of string; APathCell: Integer): Boolean;
 // ODER ueber die Zellen. Erst der billige Teilstring-Test in ALLEN Zellen,
 // dann die Fuzzy-Laeufe: die Antwort ist dieselbe wie je Zelle "Teilstring
 // oder Fuzzy" (bis 2026-11-14 so geprueft), ein Teilstring-Treffer in einer
-// spaeteren Zelle erspart nur die Fuzzy-Laeufe davor.
+// spaeteren Zelle erspart nur die Fuzzy-Laeufe davor. Die Pfad-Zelle
+// (APathCell) prueft unscharf nur ihren Dateinamen.
 var
-  i : Integer;
+  i     : Integer;
+  Start : Integer;
 begin
   Result := True;
   for i := Low(ACells) to High(ACells) do
@@ -413,7 +441,12 @@ begin
   end;
   for i := Low(ACells) to High(ACells) do
   begin
-    if FuzzyHitsCell(ATermLow, ACells[i]) then Exit;
+    Start := 1;
+    if i = APathCell then
+    begin
+      Start := FileNameStart(ACells[i]);
+    end;
+    if FuzzyHitsCell(ATermLow, ACells[i], Start) then Exit;
   end;
   Result := False;
 end;
@@ -425,14 +458,14 @@ begin
 end;
 
 function FuzzyMatchTerms(const ATermsLow: TArray<string>;
-  const ACells: array of string): Boolean;
+  const ACells: array of string; APathCell: Integer): Boolean;
 var
   i : Integer;
 begin
   Result := True;
   for i := 0 to High(ATermsLow) do
   begin
-    if not TermHitsAnyCell(ATermsLow[i], ACells) then
+    if not TermHitsAnyCell(ATermsLow[i], ACells, APathCell) then
     begin
       Result := False;
       Exit;
