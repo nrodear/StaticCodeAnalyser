@@ -247,6 +247,9 @@ type
     [Test] procedure SearchTerms_TrimmedSplitLowered;
     [Test] procedure SearchTerms_OnlyBlanks_MatchesEverything;
     [Test] procedure Umlauts_FoldBothWays;
+    // $HIGHCHARUNICODE-Falle (2026-11-15): "AChar < #128" verglich mit U+20AC.
+    [Test] procedure Fold_BelowEuroSign_Lowered;
+    [Test] procedure SubstringSearch_FoldsUmlauts;
     [Test] procedure Fuzzy_AcrossFields_Matches;
     [Test] procedure Fuzzy_TermNowhere_NoMatch;
     [Test] procedure FullPath_StillFiltersByFolder;
@@ -1797,6 +1800,31 @@ begin
     [UE_LOWER + 'bergabe']), 'gross findet klein');
   Assert.IsTrue(FuzzyMatchRow(UE_LOWER + 'brg', [UE_UPPER + 'bergabe']),
     'auch der unscharfe Zweig');
+end;
+
+procedure TTestMainGridFuzzySearch.Fold_BelowEuroSign_Lowered;
+// Faengt die $HIGHCHARUNICODE-Falle: unter $HIGHCHARUNICODE OFF ist #128 ein
+// AnsiChar, cp1252 macht daraus U+20AC - "AChar < #128" liess deshalb jedes
+// Zeichen unter dem Euro-Zeichen ungefaltet (rot im ersten Bau 2026-11-14).
+// Alle Zeichen hier liegen ueber ASCII und UNTER U+20AC: u-Umlaut, A mit
+// Makron, Omega, kyrillisches A. Das Euro-Zeichen hat keine Kleinform.
+var
+  T : TArray<string>;
+begin
+  T := FuzzySearchTerms(#$00DC#$0100#$03A9#$0410#$20AC);
+  Assert.AreEqual<Integer>(1, Length(T));
+  Assert.AreEqual<string>(#$00FC#$0101#$03C9#$0430#$20AC, T[0]);
+end;
+
+procedure TTestMainGridFuzzySearch.SubstringSearch_FoldsUmlauts;
+// Dieselbe Falle in uFindingFilter.LowerCharBmp (seit 2026-07-05): die
+// Teilstring-Suche von Haupt-Grid UND EXE fand ein kleines u-Umlaut nicht
+// in einer Meldung mit grossem.
+begin
+  FFinding.MissingVar := UE_UPPER + 'bergabe an den Aufrufer';
+  Assert.IsTrue(SubstringHits(UE_LOWER + 'bergabe'), 'EXE: klein findet gross');
+  Assert.IsTrue(SubstringHits(UE_UPPER + 'BERGABE'), 'EXE: gross findet gross');
+  Assert.IsTrue(Hits(UE_LOWER + 'bergabe'), 'Haupt-Grid: klein findet gross');
 end;
 
 procedure TTestMainGridFuzzySearch.Fuzzy_AcrossFields_Matches;

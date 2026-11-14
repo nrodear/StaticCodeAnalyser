@@ -272,12 +272,16 @@ function FoldLower(const AChar: Char): Char; inline;
 // Mapping wie LowerCharBmp in uFindingFilter, auf dem die Teilstring-Suche
 // des Haupt-Grids steht. Bis 2026-11-14 faltete der Fuzzy-Matcher mit
 // LowerCase nur A..Z - ein kleines u-Umlaut traf das grosse nicht.
+// ASCII-Grenze als Ord-Vergleich, NIE als "AChar < #128": unter
+// $HIGHCHARUNICODE OFF (Vorgabe) ist #128 (ebenso #$80..#$FF) ein AnsiChar,
+// den der Compiler ueber cp1252 nach U+20AC wandelt - dann blieben alle
+// Zeichen unter dem Euro-Zeichen ungefaltet (gemessen 2026-11-15).
 begin
   if (AChar >= 'A') and (AChar <= 'Z') then
   begin
     Result := Char(Word(AChar) + 32);
   end
-  else if AChar < #128 then
+  else if Ord(AChar) < $80 then
   begin
     Result := AChar;
   end

@@ -438,11 +438,15 @@ end;
 // die Filter-Treffermenge soll nicht von der Windows-Locale abhaengen
 // (Review 2026-07-05; Abweichung nur auf Sonder-Locales wie tr/az -
 // auf de/en ist das Mapping fuer alle BMP-Zeichen identisch).
+// ASCII-Grenze als Ord-Vergleich: "AChar < #128" verglich seit 2026-07-05
+// in Wahrheit mit U+20AC ($HIGHCHARUNICODE OFF: #128 ist ein AnsiChar,
+// cp1252 macht daraus das Euro-Zeichen) - Umlaute und alle Zeichen unter
+// U+20AC blieben ungefaltet, "uebergabe" fand das grosse U-Umlaut nicht.
 function LowerCharBmp(const AChar: Char): Char; inline;
 begin
   if (AChar >= 'A') and (AChar <= 'Z') then
     Result := Char(Word(AChar) + 32)
-  else if AChar < #128 then
+  else if Ord(AChar) < $80 then
     Result := AChar
   else
     Result := AChar.ToLower;
