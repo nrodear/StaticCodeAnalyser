@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7340 Zeilen, 354196 Bytes
-  CPoLines_de: array[0..7339] of string = (
+  // i18n\de.po - 7343 Zeilen, 354270 Bytes
+  CPoLines_de: array[0..7342] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7354,7 +7354,10 @@ const
     'msgstr "Live-Analyse von %s: die Funde konnten nicht angezeigt werden (%s)."',
     '',
     'msgid "Live analysis of %s aborted (%s) - previous findings kept."',
-    'msgstr "Live-Analyse von %s abgebrochen (%s) - die bisherigen Funde bleiben."'
+    'msgstr "Live-Analyse von %s abgebrochen (%s) - die bisherigen Funde bleiben."',
+    '',
+    'msgid "Not opened: %s  Line: %d"',
+    'msgstr "Nicht ge'#$00F6'ffnet: %s  Zeile: %d"'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -7629,8 +7632,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7336 Zeilen, 368364 Bytes
-  CPoLines_fr: array[0..7335] of string = (
+  // i18n\fr.po - 7339 Zeilen, 368435 Bytes
+  CPoLines_fr: array[0..7338] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -14966,7 +14969,10 @@ const
     'msgstr "Analyse en direct de %s : les r'#$00E9'sultats n''ont pas pu '#$00EA'tre affich'#$00E9's (%s)."',
     '',
     'msgid "Live analysis of %s aborted (%s) - previous findings kept."',
-    'msgstr "Analyse en direct de %s interrompue (%s) - les r'#$00E9'sultats pr'#$00E9'c'#$00E9'dents sont conserv'#$00E9's."'
+    'msgstr "Analyse en direct de %s interrompue (%s) - les r'#$00E9'sultats pr'#$00E9'c'#$00E9'dents sont conserv'#$00E9's."',
+    '',
+    'msgid "Not opened: %s  Line: %d"',
+    'msgstr "Non ouvert : %s  Ligne : %d"'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

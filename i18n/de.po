@@ -7338,3 +7338,6 @@ msgstr "Live-Analyse von %s: die Funde konnten nicht angezeigt werden (%s)."
 
 msgid "Live analysis of %s aborted (%s) - previous findings kept."
 msgstr "Live-Analyse von %s abgebrochen (%s) - die bisherigen Funde bleiben."
+
+msgid "Not opened: %s  Line: %d"
+msgstr "Nicht geöffnet: %s  Zeile: %d"
