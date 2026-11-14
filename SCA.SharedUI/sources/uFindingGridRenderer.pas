@@ -130,10 +130,14 @@ type
     class function TryTextToWidths(const AText: string; ACount: Integer;
       out AWidths: TArray<Integer>): Boolean; static;
     // Alle Spaltenbreiten eines Grids als INI-Text, auf 96 DPI normiert -
-    // ein Eintrag gilt so auf jedem Monitor. ApplyGridWidthsText setzt sie
-    // fuer die DPI des Grids zurueck; False und das Grid bleibt, wie es
-    // ist, wenn der Text nicht GENAU ColCount gueltige Werte traegt
-    // (TryTextToWidths). Haupt-Grid und Datei-Fund-Panel teilen das.
+    // ein Eintrag gilt so auf jedem Monitor. Jeder Wert wird dabei auf
+    // MIN_COL_WIDTH..MAX_COL_WIDTH geklemmt: das Grid nimmt beim Ziehen
+    // jede Breite ab 2 px an, TryTextToWidths verwarf eine zugeschobene
+    // Spalte und damit beim naechsten Start ALLE gespeicherten Breiten.
+    // ApplyGridWidthsText setzt sie fuer die DPI des Grids zurueck; False
+    // und das Grid bleibt, wie es ist, wenn der Text nicht GENAU ColCount
+    // gueltige Werte traegt (TryTextToWidths, streng fuer von Hand
+    // verdorbene Werte). Haupt-Grid und Datei-Fund-Panel teilen das.
     class function GridWidthsText(AGrid: TStringGrid): string; static;
     class function ApplyGridWidthsText(AGrid: TStringGrid;
       const AText: string): Boolean; static;
@@ -196,6 +200,7 @@ uses
   // uAnalyserTypes ist bereits in der interface-uses (fuer TFindingSeverity
   // im Config-Record); doppelte Listung wuerde Delphi 12 mit E2004
   // "Bezeichner redeklariert" abbrechen.
+  System.Math,     // EnsureRange, Min - Breiten klemmen, Titel je Spalte
   uAnalyserPalette, uAnalyserTheme,
   uLocalization;   // _() - Spaltentitel und Statustext eines Sprungs
 
@@ -221,7 +226,7 @@ end;
 class function TFindingGridRenderer.IDEConfig(ASortColumn: Integer;
   ASortDescending: Boolean): TFindingGridConfig;
 begin
-  Result.SeverityColumn    := 5;
+  Result.SeverityColumn    := FINDING_COL_SEVERITY;
   Result.UseTheme          := True;
   Result.ShowSortIndicator := True;
   Result.SortColumn        := ASortColumn;
@@ -370,8 +375,8 @@ begin
   grid.Canvas.FillRect(Rect);
   grid.Canvas.Brush.Style := bsClear;
 
-  // 4px Severity-Akzent-Streifen am linken Rand der Spalte 0.
-  if Config.ShowAccentBar and (ACol = 0) and (SevEnum <> fsUnknown) then
+  // 4px Severity-Akzent-Streifen am linken Rand der Spalte 0 (Datei).
+  if Config.ShowAccentBar and (ACol = FINDING_COL_FILE) and (SevEnum <> fsUnknown) then
   begin
     Accent := SeverityAccent(SevEnum);
     if Accent <> clNone then
@@ -403,8 +408,8 @@ begin
       grid.Canvas.Font.Color := clWindowText;
   end;
 
-  // Datei-Spalte (Spalte 0) fett, ausser bei Selektion.
-  if Config.BoldFileColumn and (ACol = 0) and (not (gdSelected in State)) then
+  // Datei-Spalte (Spalte 0 - in EXE und Plugin) fett, ausser bei Selektion.
+  if Config.BoldFileColumn and (ACol = FINDING_COL_FILE) and (not (gdSelected in State)) then
     grid.Canvas.Font.Style := [fsBold]
   else
     grid.Canvas.Font.Style := [];
@@ -475,6 +480,16 @@ begin
   Result := True;
 end;
 
+function GridPPI(AGrid: TStringGrid): Integer;
+// DPI, in der das Grid gerade misst; 96, solange es keine hat.
+begin
+  Result := AGrid.CurrentPPI;
+  if Result <= 0 then
+  begin
+    Result := 96;
+  end;
+end;
+
 class function TFindingGridLayout.GridWidthsText(AGrid: TStringGrid): string;
 var
   W   : TArray<Integer>;
@@ -483,12 +498,12 @@ var
 begin
   Result := '';
   if not Assigned(AGrid) then Exit;
-  PPI := AGrid.CurrentPPI;
-  if PPI <= 0 then PPI := 96;
+  PPI := GridPPI(AGrid);
   SetLength(W, AGrid.ColCount);
   for i := 0 to AGrid.ColCount - 1 do
   begin
-    W[i] := MulDiv(AGrid.ColWidths[i], 96, PPI);
+    W[i] := EnsureRange(MulDiv(AGrid.ColWidths[i], 96, PPI),
+      MIN_COL_WIDTH, MAX_COL_WIDTH);
   end;
   Result := WidthsToText(W);
 end;
@@ -503,8 +518,7 @@ begin
   Result := False;
   if not Assigned(AGrid) then Exit;
   if not TryTextToWidths(AText, AGrid.ColCount, W) then Exit;
-  PPI := AGrid.CurrentPPI;
-  if PPI <= 0 then PPI := 96;
+  PPI := GridPPI(AGrid);
   for i := 0 to AGrid.ColCount - 1 do
   begin
     AGrid.ColWidths[i] := MulDiv(W[i], PPI, 96);
@@ -522,7 +536,9 @@ begin
     FINDING_COL_RULE     : Result := _('Rule');
     FINDING_COL_SEVERITY : Result := _('Severity');
   else
-    Result := '';
+    begin
+      Result := '';
+    end;
   end;
 end;
 
@@ -531,10 +547,9 @@ var
   i : Integer;
 begin
   if not Assigned(AGrid) then Exit;
-  for i := 0 to FINDING_COL_COUNT - 1 do
+  for i := 0 to Min(FINDING_COL_COUNT, AGrid.ColCount) - 1 do
   begin
-    if i < AGrid.ColCount then
-      AGrid.Cells[i, 0] := ColumnTitle(i);
+    AGrid.Cells[i, 0] := ColumnTitle(i);
   end;
 end;
 
@@ -544,7 +559,9 @@ procedure TColumnSizingGrid.ColWidthsChanged;
 begin
   inherited;
   if (FGridState = gsColSizing) and Assigned(FOnUserColSized) then
+  begin
     FOnUserColSized(Self);
+  end;
 end;
 
 function FindingJumpStatusText(AOutcome: TFindingJumpOutcome;
@@ -557,7 +574,18 @@ begin
     fjoOpened    : Result := Format(_('Opened: %s  Line: %d'), [Name, ALine]);
     fjoDfmAsText : Result := Format(_('DFM as text: %s  Line: %d'), [Name, ALine]);
   else
-    Result := Format(_('Not opened: %s  Line: %d'), [Name, ALine]);
+    begin
+      // Ein Fund ohne Zeile meldet keine "Line: 0" - die liest sich wie
+      // ein Fehler; gesprungen wird ohne Zeile ohnehin nicht.
+      if ALine > 0 then
+      begin
+        Result := Format(_('Not opened: %s  Line: %d'), [Name, ALine]);
+      end
+      else
+      begin
+        Result := Format(_('Not opened: %s'), [Name]);
+      end;
+    end;
   end;
 end;
 
