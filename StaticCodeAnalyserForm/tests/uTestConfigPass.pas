@@ -13,11 +13,19 @@ unit uTestConfigPass;
 // rekursive Pfad nach seiner Sammlung. Der Fehlerpfad von
 // ScanConfigFileGuarded (Ausnahme im Detektor) ist ohne Injektion nicht
 // erreichbar und bleibt der CLI-A/B ueberlassen.
+//
+// SCAN-LOG (2026-11-15): jeder Engine-Lauf schreibt (ParseLeaks) bzw. kappt
+// (CapScanLog) %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log.
+// Setup lenkt APPDATA des Prozesses je Test in ein eigenes Temp-Verzeichnis
+// um, TearDown stellt sie wieder her - wie uTestStaticFiles.
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung) - VOR
+                    // System.SysUtils, damit dessen gleichnamige Routinen
+                    // (GetEnvironmentVariable u. a.) gewinnen
   System.SysUtils, System.Generics.Collections,
   uSCAConsts, uMethodd12;
 
@@ -29,6 +37,11 @@ type
     FAltKinds : TFindingKinds;
     FAltSev   : TLeakSeverity;
     FAltMax   : Integer;
+    // APPDATA-Umleitung (s. Unit-Kopf): Ziel, alter Wert, und ob Setup sie
+    // gesetzt hat - nur dann stellt TearDown zurueck.
+    FAppDataDir : string;
+    FAppDataAlt : string;
+    FAppDataSet : Boolean;
     function Schreibe(const AName, AText: string): string;
     function Zaehle(L: TObjectList<TLeakFinding>; K: TFindingKind): Integer;
   public
@@ -49,6 +62,8 @@ uses
 
 const
   INI_MIT_IP = '[Database]'#13#10'Server=10.20.30.40'#13#10;
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs bildet.
+  APPDATA_VAR = 'APPDATA';
 
 function TTestConfigPass.Schreibe(const AName, AText: string): string;
 begin
@@ -78,6 +93,12 @@ begin
   FDir := TPath.Combine(TPath.GetTempPath, 'sca_cfgpass_' +
     TGuid.NewGuid.ToString.Replace('{', '').Replace('}', ''));
   TDirectory.CreateDirectory(FDir);
+  // Scan-Log umlenken (s. Unit-Kopf) - NEBEN FDir, nicht darin: die
+  // Listen-Tests geben FDir als IndexRoot mit.
+  FAppDataDir := FDir + '_appdata';
+  TDirectory.CreateDirectory(FAppDataDir);
+  FAppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  FAppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataDir));
 end;
 
 procedure TTestConfigPass.TearDown;
@@ -85,8 +106,23 @@ begin
   uSCAConsts.DetectorEnabledKinds := FAltKinds;
   uSCAConsts.DetectorMinSeverity  := FAltSev;
   uSCAConsts.DetectorMaxFileBytes := FAltMax;
+  if FAppDataSet then
+  begin
+    if FAppDataAlt <> '' then
+      SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataAlt))
+    else
+      SetEnvironmentVariable(APPDATA_VAR, nil);
+    FAppDataSet := False;
+  end;
   if TDirectory.Exists(FDir) then
     TDirectory.Delete(FDir, True);
+  try
+    if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
+      TDirectory.Delete(FAppDataDir, True);
+  except
+    // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht
+    // rot machen.
+  end;
 end;
 
 procedure TTestConfigPass.ConfigPassActive_FollowsProfileAndSeverity;

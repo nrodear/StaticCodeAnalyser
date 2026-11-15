@@ -4,11 +4,24 @@ unit uTestCustomRuleDetector;
 // registrieren, Source-String an AnalyzeFile geben, Findings pruefen.
 // Spart YAML-Parser-Roundtrip in den meisten Tests (separat in
 // uTestYamlSubsetParser abgedeckt).
+//
+// SCAN-LOG (2026-11-15): PipelineWithRepoIni_RulesSurviveConfig faehrt die
+// Facade im INI-Modus - der Lauf schreibt und kappt
+// %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log und liest die
+// analyser.ini daneben (TRepoSettings.Load legt sie an bzw. ergaenzt
+// fehlende Abschnitte). Setup lenkt APPDATA des Prozesses je Test in ein
+// eigenes Temp-Verzeichnis um, TearDown stellt sie wieder her - wie
+// uTestStaticFiles. Der Test laeuft damit gegen die Vorlage der analyser.ini
+// statt gegen die des Entwicklers (Profil default, Schwelle hint - dieselben
+// Werte, mit denen er bisher gruen war).
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung) - VOR
+                    // System.SysUtils, damit dessen gleichnamige Routinen
+                    // (GetEnvironmentVariable u. a.) gewinnen
   System.SysUtils, System.IOUtils, System.Classes,
   System.RegularExpressions, System.Generics.Collections,
   uMethodd12, uSCAConsts, uCustomRuleDetector, uEngineApi;
@@ -17,6 +30,11 @@ type
   [TestFixture]
   TTestCustomRuleDetector = class
   strict private
+    // APPDATA-Umleitung (s. Unit-Kopf): Ziel, alter Wert, und ob Setup sie
+    // gesetzt hat - nur dann stellt TearDown zurueck.
+    FAppDataDir : string;
+    FAppDataAlt : string;
+    FAppDataSet : Boolean;
     function MakeRule(const ID: string; const Pattern: string;
       PatternType: TPatternType = ptSubstring;
       Severity: TLeakSeverity = lsWarning): TCustomRule;
@@ -62,16 +80,42 @@ type
 
 implementation
 
+const
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs und der
+  // analyser.ini bildet.
+  APPDATA_VAR = 'APPDATA';
+
 { ---- Helpers ---- }
 
 procedure TTestCustomRuleDetector.Setup;
 begin
   TCustomRuleDetector.ClearRules;
+  // Scan-Log und analyser.ini umlenken (s. Unit-Kopf).
+  FAppDataDir := TPath.Combine(TPath.GetTempPath, 'sca_customrule_appdata_' +
+    TGuid.NewGuid.ToString.Replace('{', '').Replace('}', ''));
+  TDirectory.CreateDirectory(FAppDataDir);
+  FAppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  FAppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataDir));
 end;
 
 procedure TTestCustomRuleDetector.TearDown;
 begin
   TCustomRuleDetector.ClearRules;
+  if FAppDataSet then
+  begin
+    if FAppDataAlt <> '' then
+      SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataAlt))
+    else
+      SetEnvironmentVariable(APPDATA_VAR, nil);
+    FAppDataSet := False;
+  end;
+  try
+    if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
+      TDirectory.Delete(FAppDataDir, True);
+  except
+    // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht
+    // rot machen.
+  end;
 end;
 
 function TTestCustomRuleDetector.MakeRule(const ID, Pattern: string;

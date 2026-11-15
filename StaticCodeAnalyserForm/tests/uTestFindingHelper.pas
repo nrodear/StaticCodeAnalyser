@@ -7,6 +7,9 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung in
+                    // FindingsViaPipeline) - VOR System.SysUtils, damit
+                    // dessen gleichnamige Routinen gewinnen
   System.SysUtils, System.Classes, System.Generics.Collections,
   uAstNode, uParser2, uMethodd12, uSCAConsts,
   uLeakDetector2, uCodeSmells2, uSQLInjection, uHardcodedSecret,
@@ -137,6 +140,9 @@ implementation
 // nicht zur Secret-Stufe - sonst waeren alle Secret-Tests hier stumm.
 const
   SAMPLE_FILENAME = 'sample.pas';
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs bildet
+  // (FindingsViaPipeline lenkt sie je Lauf um).
+  APPDATA_VAR = 'APPDATA';
 
 { TFindingHelper }
 
@@ -433,6 +439,9 @@ var
   OldIfdefOn      : Boolean;
   OldIfdefDefines : TArray<string>;
   DefName  : string;
+  AppDataDir : string;
+  AppDataAlt : string;
+  AppDataSet : Boolean;
 begin
   // Globalen Filter-State sichern: ApplyConfig (in Run) schreibt ihn aus dem
   // Request und laesst ihn stehen - andere Tests (uTestConfidenceFilter,
@@ -458,6 +467,17 @@ begin
     OldIfdefDefines := gLexerIfdefDefines.ToStringArray
   else
     OldIfdefDefines := nil;
+  // Scan-Log umlenken (2026-11-15): der Lauf beschreibt (ParseLeaks) und
+  // kappt (CapScanLog) %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log.
+  // APPDATA zeigt fuer die Dauer des Laufs auf ein eigenes Temp-Verzeichnis -
+  // das Muster aus Setup/TearDown von uTestStaticFiles, hier je Aufruf, weil
+  // sechzehn Fixtures diesen Einstieg nutzen. Bis dahin stand jeder Aufruf
+  // als sca_src_*.pas im Scan-Log des Entwicklers.
+  AppDataDir := TPath.Combine(TPath.GetTempPath, 'sca_pipeline_appdata_' +
+    TGuid.NewGuid.ToString.Replace('{', '').Replace('}', ''));
+  TDirectory.CreateDirectory(AppDataDir);
+  AppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  AppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(AppDataDir));
   try
     Req := TScanRequest.Init;         // Direkt-Modus: alle Detektoren, lsHint
     // Doppelzweig-Sicht PINNEN (05.09.2026): Init traegt seit dem
@@ -490,6 +510,20 @@ begin
     for DefName in OldIfdefDefines do
       LexerIfdefAddDefine(DefName);
     gLexerIfdefSkipEnabled := OldIfdefOn;
+    if AppDataSet then
+    begin
+      if AppDataAlt <> '' then
+        SetEnvironmentVariable(APPDATA_VAR, PChar(AppDataAlt))
+      else
+        SetEnvironmentVariable(APPDATA_VAR, nil);
+    end;
+    try
+      if TDirectory.Exists(AppDataDir) then
+        TDirectory.Delete(AppDataDir, True);
+    except
+      // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht
+      // rot machen.
+    end;
   end;
 end;
 

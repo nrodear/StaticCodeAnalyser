@@ -12,11 +12,24 @@
 // Der Single-File-Pfad ist suite-erprobt (uTestComboChecks ruft AnalyzeLeaks
 // auf Temp-Dateien). Die Facade leitet ssRecursive nur 1:1 an die Engine weiter;
 // Produktiv (CLI/IDE) ist der rekursive Pfad bereits massiv abgedeckt.
+//
+// SCAN-LOG (2026-11-15): jeder Engine-Lauf schreibt (ParseLeaks), kappt
+// (CapScanLog) oder rotiert (Index-Walk) das Scan-Log
+// %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log. Setup lenkt
+// APPDATA des Prozesses je Test in ein eigenes Temp-Verzeichnis um,
+// TearDown stellt sie wieder her - wie uTestStaticFiles. Bis dahin standen
+// nach jedem TestProject-Lauf die sca_engineapi_*- und sca_hook_*-Laeufe
+// dieser Fixture (samt den ABBRUCH-Zeilen der Fehlerinjektion) im Scan-Log
+// des Entwicklers.
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung) - VOR
+                    // System.SysUtils (implementation-uses), damit dessen
+                    // gleichnamige Routinen (GetEnvironmentVariable u. a.)
+                    // gewinnen
   uEngineApi, uIgnoreList;
 
 type
@@ -24,6 +37,11 @@ type
   TTestEngineApi = class
   private
     FDir: string;
+    // APPDATA-Umleitung (s. Unit-Kopf): Ziel, alter Wert, und ob Setup sie
+    // gesetzt hat - nur dann stellt TearDown zurueck.
+    FAppDataDir : string;
+    FAppDataAlt : string;
+    FAppDataSet : Boolean;
     function RunSingle(const ASrc, AProfile: string): TScanResult;
     // IgnoreList-Facade-Tests (ssProject): 2 Bug-Units + minimale .dproj.
     function BuildIgnoreFixture: string;
@@ -336,6 +354,10 @@ begin
   end;
 end;
 
+const
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs bildet.
+  APPDATA_VAR = 'APPDATA';
+
 procedure TTestEngineApi.Setup;
 begin
   ResetEngineGlobals;
@@ -350,13 +372,31 @@ begin
   FDir := TPath.Combine(TPath.GetTempPath,
     'sca_engineapi_' + TGuid.NewGuid.ToString);
   TDirectory.CreateDirectory(FDir);
+  // Scan-Log umlenken (s. Unit-Kopf) - NEBEN FDir, nicht darin: die
+  // ssProject-Tests sammeln unterhalb ihrer Wurzel (Index-Walk, SCA194).
+  FAppDataDir := FDir + '_appdata';
+  TDirectory.CreateDirectory(FAppDataDir);
+  FAppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  FAppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataDir));
 end;
 
 procedure TTestEngineApi.TearDown;
 begin
   ResetEngineGlobals;
+  if FAppDataSet then
+  begin
+    if FAppDataAlt <> '' then
+      SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataAlt))
+    else
+      SetEnvironmentVariable(APPDATA_VAR, nil);
+    FAppDataSet := False;
+  end;
   if (FDir <> '') and TDirectory.Exists(FDir) then
     try TDirectory.Delete(FDir, True); except end;
+  // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht rot
+  // machen.
+  if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
+    try TDirectory.Delete(FAppDataDir, True); except end;
 end;
 
 { Tests }
