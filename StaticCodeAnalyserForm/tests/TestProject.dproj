@@ -183,6 +183,7 @@
         <DCCReference Include="uTestDuplicate.pas"/>
         <DCCReference Include="uTestFuzzyComboSearch.pas"/>
         <DCCReference Include="uTestFilterComboReduce.pas"/>
+        <DCCReference Include="uTestFindingSorter.pas"/>
         <DCCReference Include="uTestDetectorInfoExport.pas"/>
         <DCCReference Include="uTestFindingsWorkbenchExport.pas"/>
         <DCCReference Include="uTestExport.pas"/>

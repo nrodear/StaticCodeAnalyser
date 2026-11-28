@@ -92,6 +92,7 @@ uses
   uTestDuplicate in 'uTestDuplicate.pas',
   uTestFuzzyComboSearch in 'uTestFuzzyComboSearch.pas',
   uTestFilterComboReduce in 'uTestFilterComboReduce.pas',
+  uTestFindingSorter in 'uTestFindingSorter.pas',
   uTestDetectorInfoExport in 'uTestDetectorInfoExport.pas',
   uTestFindingsWorkbenchExport in 'uTestFindingsWorkbenchExport.pas',
   uTestExport in 'uTestExport.pas',

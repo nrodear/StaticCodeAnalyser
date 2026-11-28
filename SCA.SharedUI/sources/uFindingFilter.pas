@@ -229,7 +229,20 @@ type
 
   TFindingSorter = class
   public
-    // In-place Sort. Bei Column < 0 keine Aenderung.
+    // Sortier-Schluessel (TFindingSortConfig.Column) in der Spalten-
+    // Reihenfolge des Plugin-Grids - deckungsgleich mit FINDING_COL_*
+    // (uFindingGridRenderer; der Test TTestFindingSorter haelt das fest,
+    // die Unit hier bleibt dafuer VCL-frei). Andere Grids (die EXE mit
+    // 5 Spalten) bilden ihre Spalten auf diese Schluessel ab.
+    const
+      COL_FILE     = 0;   // Dateipfad wie angezeigt (relativ zu BaseDir)
+      COL_METHOD   = 1;
+      COL_LINE     = 2;   // numerisch
+      COL_TYPE     = 3;
+      COL_RULE     = 4;   // DisplayMessage (was die Spalte zeigt)
+      COL_SEVERITY = 5;   // Rang Error < Warning < Hint < Read Error
+    // In-place Sort. Bei Column < 0 keine Aenderung. Bei Gleichstand im
+    // Schluessel immer AUFSTEIGEND nach Datei, dann Zeile.
     class procedure Sort(List: TList<TLeakFinding>;
       const Config: TFindingSortConfig); static;
   end;
@@ -703,9 +716,15 @@ end;
 
 // Severity-Rang fuer die Sortierung der "Schweregrad"-Spalte.
 // Reihenfolge: Error < Warning < Hint < FileError < Unknown.
-function SeverityRank(const Sev: string): Integer;
+// Aus dem ENUM (Kind + Severity), nicht aus dem Anzeigetext: bis
+// 2026-11-28 lief das ueber SeverityFromText(F.SeverityText), das nur
+// Deutsch und Englisch kennt - unter Franzoesisch ('Erreur',
+// 'Avertissement', 'Conseil') fiel jeder Fund auf Unknown, und die Spalte
+// sortierte nur noch nach Datei/Zeile. Nebenbei entfaellt je Vergleich
+// eine uebersetzte String-Kopie (SeverityText ruft _()).
+function SeverityRank(const F: TLeakFinding): Integer;
 begin
-  case SeverityFromText(Sev) of
+  case SeverityFromKindLevel(F.Kind, F.Severity) of
     fsError:     Result := 0;
     fsWarning:   Result := 1;
     fsHint:      Result := 2;
@@ -762,17 +781,16 @@ begin
         SA, SB: string;
       begin
         case CapturedCfg.Column of
-          0: Result := CompareText(Keys[A], Keys[B]);
-          1: Result := CompareText(A.MethodName, B.MethodName);
-          2: Result := StrToIntDef(A.LineNumber, 0)
-                     - StrToIntDef(B.LineNumber, 0);
-          3: Result := CompareText(A.TypeText, B.TypeText);
+          COL_FILE:   Result := CompareText(Keys[A], Keys[B]);
+          COL_METHOD: Result := CompareText(A.MethodName, B.MethodName);
+          COL_LINE:   Result := StrToIntDef(A.LineNumber, 0)
+                              - StrToIntDef(B.LineNumber, 0);
+          COL_TYPE:   Result := CompareText(A.TypeText, B.TypeText);
           // Sortiert nach dem, was die Spalte ZEIGT (DisplayMessage,
           // feste Meldungen in der UI-Sprache) - sonst stuende eine
           // uebersetzte Zeile an ihrer englischen Position.
-          4: Result := CompareText(A.DisplayMessage, B.DisplayMessage);
-          5: Result := SeverityRank(A.SeverityText)
-                     - SeverityRank(B.SeverityText);
+          COL_RULE:   Result := CompareText(A.DisplayMessage, B.DisplayMessage);
+          COL_SEVERITY: Result := SeverityRank(A) - SeverityRank(B);
         else
           Result := 0;
         end;

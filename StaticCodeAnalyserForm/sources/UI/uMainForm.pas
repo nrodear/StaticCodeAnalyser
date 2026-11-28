@@ -2106,8 +2106,8 @@ begin
     // Sortier-Pfeil; die Rang-Sortierung Error>Warning>Hint war aus
     // der EXE heraus gar nicht erreichbar.
     case FSortColumn of
-      3:   SortCfg.Column := 4;   // Detail  -> MissingVar-Text
-      4:   SortCfg.Column := 5;   // Schwere -> SeverityRank
+      3:   SortCfg.Column := TFindingSorter.COL_RULE;      // Detail  -> DisplayMessage
+      4:   SortCfg.Column := TFindingSorter.COL_SEVERITY;  // Schwere -> Rang
     else
       SortCfg.Column := FSortColumn;  // Datei/Methode/Zeile sind gleich
     end;
