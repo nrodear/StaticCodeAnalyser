@@ -27,11 +27,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 
-#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:605
+#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:743
 msgid "   (no matches)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:586
+#: SCA.SharedUI/sources/uFuzzyComboSearch.pas:724
 msgid "   ... %d more matches - refine the search"
 msgstr ""
 
@@ -40,8 +40,8 @@ msgstr ""
 msgid " - no changed .pas files"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4641
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5268
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4666
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5381
 msgid " · "
 msgstr ""
 
@@ -314,8 +314,8 @@ msgstr ""
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2155
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2161
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2180
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2067
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2739
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2088
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2766
 msgid "%d / %d findings"
 msgstr ""
 
@@ -350,7 +350,7 @@ msgid "%d classes named %s in this file"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2063
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2058
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2079
 msgid "%d context hashes"
 msgstr ""
 
@@ -393,7 +393,7 @@ msgid "%d headers of a free routine \"%s\" - overload or conditional twin?"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2053
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2048
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2069
 msgid "%d hidden by baseline"
 msgstr ""
 
@@ -497,11 +497,11 @@ msgstr ""
 msgid "%d times %s.Create"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1206
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1180
 msgid "%s (%d findings)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1209
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1183
 msgid "%s (%d of %d findings)"
 msgstr ""
 
@@ -509,7 +509,7 @@ msgstr ""
 msgid "%s (included from %s)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1204
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1178
 msgid "%s (no findings)"
 msgstr ""
 
@@ -1032,11 +1032,11 @@ msgstr ""
 msgid "(changes behavior)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1199
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1173
 msgid "(no file selected)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:574
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:553
 msgid "(no file)"
 msgstr ""
 
@@ -1052,15 +1052,15 @@ msgstr ""
 msgid "- project"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingFilter.pas:1033
+#: SCA.SharedUI/sources/uFindingFilter.pas:1064
 msgid "--- Errors (A-Z) ---"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingFilter.pas:1033
+#: SCA.SharedUI/sources/uFindingFilter.pas:1064
 msgid "--- Hints (A-Z) ---"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingFilter.pas:1033
+#: SCA.SharedUI/sources/uFindingFilter.pas:1064
 msgid "--- Warnings (A-Z) ---"
 msgstr ""
 
@@ -1111,7 +1111,7 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2600
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3509
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3309
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3336
 msgid "AI prompt copied to clipboard: %s, line %s (%s)"
 msgstr ""
 
@@ -1119,7 +1119,7 @@ msgstr ""
 msgid "ANSI source (no BOM, not UTF-8) - code-page-dependent, non-portable"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1278
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1294
 msgid "Actions menu: Branch-Changes, Cancel, Export, Settings, Ignore"
 msgstr ""
 
@@ -1188,8 +1188,8 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:555
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:594
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1510
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1553
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1526
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1569
 msgid "All"
 msgstr ""
 
@@ -1198,15 +1198,15 @@ msgstr ""
 msgid "All files"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3823
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3850
 msgid "All findings reset."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3746
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3773
 msgid "All markers cleared."
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1020
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:994
 msgid "All severities"
 msgstr ""
 
@@ -1227,11 +1227,11 @@ msgstr ""
 msgid "An analysis is already running."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4047
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4074
 msgid "Analyse Branch-Changes"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6053
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6166
 msgid "Analyse current file (silent)"
 msgstr ""
 
@@ -1382,7 +1382,7 @@ msgstr ""
 msgid "Baseline (show only new findings)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4395
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4422
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:657
 msgid "Baseline JSON"
 msgstr ""
@@ -1396,14 +1396,14 @@ msgid "Baseline file:"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3213
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4277
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4304
 msgid "Baseline is enabled but no baseline file was found."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3238
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3328
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4302
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4422
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4329
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4449
 msgid "Baseline written: %s (%d findings)"
 msgstr ""
 
@@ -1444,7 +1444,7 @@ msgstr ""
 msgid "Branch body without begin..end - add explicit block"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3700
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3727
 msgid "Branch changes: please provide a valid project path (for repo detection)."
 msgstr ""
 
@@ -1459,13 +1459,13 @@ msgstr ""
 #: SCA.Engine/sources/Common/uMethodd12.pas:525
 #: SCA.SharedUI/sources/uRuleListBox.pas:140
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:595
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1554
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1570
 msgid "Bug"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:462
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3575
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1832
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1853
 msgid "Bugs"
 msgstr ""
 
@@ -1517,11 +1517,11 @@ msgid "Cancel"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2948
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4057
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4084
 msgid "Cancel Analysis"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3728
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3755
 msgid "Cancelling analysis..."
 msgstr ""
 
@@ -1579,58 +1579,58 @@ msgstr ""
 msgid "Clean - minor smells only"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:637
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1248
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:616
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1264
 msgid "Clear all editor markers in all files (grids stay)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4063
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4090
 msgid "Clear all markers"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3578
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1835
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1856
 msgid "Click: filter grid to Bug type"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3571
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1827
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1848
 msgid "Click: filter grid to Cyclomatic"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3586
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1845
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1866
 msgid "Click: filter grid to Duplicate type"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3551
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1799
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1820
 msgid "Click: filter grid to Errors"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3559
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1809
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1830
 msgid "Click: filter grid to Hints"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3582
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1840
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1861
 msgid "Click: filter grid to Vulnerability type"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3555
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1804
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1825
 msgid "Click: filter grid to Warnings"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3566
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1819
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1840
 msgid "Click: filter grid to read errors"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:514
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3595
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1853
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1874
 msgid "Click: reset filters (show everything)"
 msgstr ""
 
@@ -1658,7 +1658,7 @@ msgstr ""
 #: SCA.Engine/sources/Common/uMethodd12.pas:529
 #: SCA.SharedUI/sources/uRuleListBox.pas:144
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:599
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1558
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1574
 msgid "Code Duplication"
 msgstr ""
 
@@ -1669,11 +1669,11 @@ msgstr ""
 #: SCA.Engine/sources/Common/uMethodd12.pas:526
 #: SCA.SharedUI/sources/uRuleListBox.pas:141
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:596
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1555
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1571
 msgid "Code Smell"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6138
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6251
 msgid "Code actions"
 msgstr ""
 
@@ -1690,7 +1690,7 @@ msgid "Code review request - Delphi static analysis finding"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3558
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1808
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1829
 msgid "Code smells / style. Refactoring candidates."
 msgstr ""
 
@@ -1743,17 +1743,17 @@ msgid "Constructor invoked on instance - no allocation, fields re-initialised ov
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3585
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1844
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1865
 msgid "Copied code (strings, blocks). Extract Method/Constant candidates."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3380
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1746
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1767
 msgid "Copy AI prompt"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3385
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1750
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1771
 msgid "Copy Jira issue"
 msgstr ""
 
@@ -1779,8 +1779,8 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4044
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4127
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3875
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3902
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3929
 msgid "Could not open editor. File: "
 msgstr ""
 
@@ -1790,8 +1790,8 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3246
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3336
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4310
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4426
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4337
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4453
 msgid "Could not write baseline: %s"
 msgstr ""
 
@@ -1809,11 +1809,11 @@ msgid "CreateGUID returned no GUID"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3577
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1834
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1855
 msgid "Crosses severities - Bugs can be Errors OR Warnings."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3673
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3700
 msgid "Current file is not a Pascal file."
 msgstr ""
 
@@ -1826,7 +1826,7 @@ msgid "Cyclomatic"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3568
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1824
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1845
 msgid "Cyclomatic Complexity"
 msgstr ""
 
@@ -1846,7 +1846,7 @@ msgstr ""
 msgid "DFM Viewer"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4588
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:575
 msgid "DFM as text: %s  Line: %d"
 msgstr ""
 
@@ -1964,7 +1964,7 @@ msgid "Detail"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:567
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1518
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1534
 msgid "Detector Review (1 per detector, random)"
 msgstr ""
 
@@ -2008,7 +2008,7 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2776
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2803
 msgid "Display reset after an error: %s"
 msgstr ""
 
@@ -2030,7 +2030,7 @@ msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:464
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3584
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1843
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1864
 msgid "Duplicates"
 msgstr ""
 
@@ -2104,20 +2104,20 @@ msgstr ""
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:383
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:458
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3549
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1797
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1818
 msgid "Errors"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:574
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1520
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1536
 msgid "Errors (all)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1022
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:996
 msgid "Errors + Warnings"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1021
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:995
 msgid "Errors only"
 msgstr ""
 
@@ -2163,7 +2163,7 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:650
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2953
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4082
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4109
 msgid "Export"
 msgstr ""
 
@@ -2193,10 +2193,8 @@ msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:332
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:270
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:713
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1326
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:532
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2897
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1718
 msgid "File"
 msgstr ""
 
@@ -2210,7 +2208,7 @@ msgid "File %d / %d (%d%%)"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3565
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1818
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1839
 msgid "File could not be read / parsed. Check path/encoding."
 msgstr ""
 
@@ -2221,8 +2219,8 @@ msgstr ""
 #: StaticCodeAnalyserForm/sources/UI/uDfmTextViewer.pas:42
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1499
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2439
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3679
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4557
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3706
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4584
 msgid "File not found: "
 msgstr ""
 
@@ -2230,13 +2228,13 @@ msgstr ""
 msgid "File not found: %s"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:665
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:644
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2894
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1313
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1329
 msgid "Filter file / method / finding..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2069
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2090
 msgid "Filter: %s%s"
 msgstr ""
 
@@ -2244,14 +2242,14 @@ msgstr ""
 msgid "Finding"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3245
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6173
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3272
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6286
 #: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1261
 msgid "Finding action failed: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3211
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3367
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3238
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3394
 msgid "Finding actions: provider failed - %s"
 msgstr ""
 
@@ -2260,7 +2258,7 @@ msgid "Findings in detail"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3576
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1833
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1854
 msgid "Findings of type Bug (wrong behaviour, crash, wrong result)."
 msgstr ""
 
@@ -2398,7 +2396,7 @@ msgid "HTML report saved: %s"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3570
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1826
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1847
 msgid "Hard to test - refactor into smaller methods."
 msgstr ""
 
@@ -2421,12 +2419,12 @@ msgstr ""
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:386
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:460
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3557
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1807
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1828
 msgid "Hints"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:576
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1522
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1538
 msgid "Hints (all)"
 msgstr ""
 
@@ -2438,7 +2436,7 @@ msgstr ""
 msgid "IDE Profile:"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3669
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3696
 msgid "IDE editor service not available."
 msgstr ""
 
@@ -2488,12 +2486,12 @@ msgstr ""
 msgid "Ignore list opened: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3883
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3910
 msgid "Ignore list reloaded (%d patterns). Path: %s"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2964
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4109
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4136
 msgid "Ignore list..."
 msgstr ""
 
@@ -2611,7 +2609,7 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2596
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3536
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3285
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3312
 msgid "Jira mini issue copied to clipboard: %s, line %s (%s)"
 msgstr ""
 
@@ -2702,17 +2700,15 @@ msgid "Like Windows"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3554
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1803
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1824
 msgid "Likely bugs / risky patterns. Review before merge."
 msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:333
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:424
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:715
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1328
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:534
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2899
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1720
 msgid "Line"
 msgstr ""
 
@@ -2765,7 +2761,7 @@ msgid "Long string concatenation - prefer Format() for readability"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3214
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4278
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4305
 msgid "Looked for:"
 msgstr ""
 
@@ -2808,10 +2804,8 @@ msgstr ""
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:335
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:273
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:714
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1327
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:533
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2898
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1719
 msgid "Method"
 msgstr ""
 
@@ -2844,7 +2838,7 @@ msgid "Method too long - splitting it improves readability and testability"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3569
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1825
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1846
 msgid "Methods with McCabe complexity > threshold (default 10)."
 msgstr ""
 
@@ -2944,11 +2938,11 @@ msgstr ""
 msgid "No actions for this line"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2023
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2044
 msgid "No entries for this filter."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3671
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3698
 msgid "No file opened."
 msgstr ""
 
@@ -2958,8 +2952,8 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3221
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3299
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4284
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4385
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4311
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4412
 msgid "No findings to write. Run an analysis first."
 msgstr ""
 
@@ -2985,7 +2979,7 @@ msgid "No rule catalogue found - profiles unavailable."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3228
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4292
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4319
 msgid "No scan target selected - pick a path or project first."
 msgstr ""
 
@@ -3006,6 +3000,14 @@ msgstr ""
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1688
 #: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:755
 msgid "Not enough memory: the scan was aborted and its partial results discarded. Narrow the folder or use the 64-bit command line (StaticCodeAnalyser.d12.exe --path ...)."
+msgstr ""
+
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:586
+msgid "Not opened: %s"
+msgstr ""
+
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:582
+msgid "Not opened: %s  Line: %d"
 msgstr ""
 
 #: SCA.SharedUI/sources/uExportMenu.pas:285
@@ -3049,8 +3051,7 @@ msgstr ""
 msgid "Opened in external editor: %s  Line: %d"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4572
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4591
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:574
 msgid "Opened: %s  Line: %d"
 msgstr ""
 
@@ -3095,7 +3096,7 @@ msgid "Password / token literal in source code"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2892
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1158
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1174
 msgid "Path:"
 msgstr ""
 
@@ -3108,7 +3109,7 @@ msgid "Plaintext HTTP URL - prefer https:// for remote endpoints"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1202
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3606
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3633
 msgid "Please provide a valid project path."
 msgstr ""
 
@@ -3116,7 +3117,7 @@ msgstr ""
 msgid "Please respond with three sections"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6657
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6770
 #: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1086
 msgid "Plugin Open Error"
 msgstr ""
@@ -3142,7 +3143,7 @@ msgid "Private method has no caller in the unit - dead code"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2709
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1973
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1994
 msgid "Profile \"%s\" - active on next analysis run"
 msgstr ""
 
@@ -3171,7 +3172,7 @@ msgid "Profile files (*.json)|*.json|All files (*.*)|*.*"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2886
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1257
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1273
 msgid "Profile:"
 msgstr ""
 
@@ -3180,7 +3181,7 @@ msgid "Project path is empty."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2690
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1969
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1990
 msgid "Project profile \"%s\" - active on next analysis run, not saved (it belongs to this project)"
 msgstr ""
 
@@ -3238,20 +3239,20 @@ msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:474
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3592
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1850
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1871
 msgid "Quality"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3411
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3438
 msgid "Quick-Fix applied: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3412
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3422
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3439
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3449
 msgid "Quick-Fix not available: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3410
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3437
 msgid "Quick-Fix: the reDelphix package is not loaded"
 msgstr ""
 
@@ -3299,7 +3300,7 @@ msgstr ""
 msgid "Re-raise of bound variable loses the original stack trace"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:617
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:596
 msgid "Re-run analysis for current file"
 msgstr ""
 
@@ -3311,16 +3312,16 @@ msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:461
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3564
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1817
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1838
 msgid "Read errors"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1117
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1133
 msgid "Ready."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3550
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1798
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1819
 msgid "Real bugs / security holes (severity Error). Fix immediately."
 msgstr ""
 
@@ -3511,11 +3512,11 @@ msgstr ""
 msgid "Required field is bound only to invisible controls"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4072
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4099
 msgid "Reset all findings (clear panels + markers)"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:602
+#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:581
 msgid "Reset panel + clear editor markers (main grid stays)"
 msgstr ""
 
@@ -3550,10 +3551,8 @@ msgstr ""
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:338
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:267
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:717
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1330
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:536
 #: SCA.SharedUI/sources/uRuleListBox.pas:215
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1722
 msgid "Rule"
 msgstr ""
 
@@ -3565,7 +3564,7 @@ msgstr ""
 msgid "Rule-Set (analyser.ini [Rules])"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1259
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1275
 msgid "Rule-set profile (ide-fast / default / strict). Takes effect at the next analysis run."
 msgstr ""
 
@@ -3578,7 +3577,7 @@ msgid "Rule-set profiles"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2965
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4117
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4144
 msgid "Rule-set profiles..."
 msgstr ""
 
@@ -3644,7 +3643,7 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1644
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2148
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2019
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2040
 msgid "Scan aborted"
 msgstr ""
 
@@ -3665,7 +3664,7 @@ msgstr ""
 msgid "Search ID, kind, rule text, severity or type..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2071
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2092
 msgid "Search: "
 msgstr ""
 
@@ -3675,19 +3674,19 @@ msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:463
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3580
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1838
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1859
 msgid "Security"
 msgstr ""
 
 #: SCA.Engine/sources/Common/uMethodd12.pas:528
 #: SCA.SharedUI/sources/uRuleListBox.pas:143
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:598
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1557
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1573
 msgid "Security Hotspot"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3581
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1839
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1860
 msgid "Security holes (SQL injection, hardcoded secrets ...)."
 msgstr ""
 
@@ -3720,7 +3719,7 @@ msgstr ""
 msgid "SetLength growing by 1 inside a loop - O(n^2) reallocation; grow once before the loop"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4367
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4394
 msgid "Settings could not be reloaded - baseline filter unchanged."
 msgstr ""
 
@@ -3732,27 +3731,25 @@ msgid "Settings could not be reloaded - nothing was saved."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2963
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4104
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4131
 msgid "Settings..."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4047
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3906
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3933
 msgid "Settings: %s - changes take effect on the next analysis run."
 msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:336
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:718
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1331
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:537
 #: SCA.SharedUI/sources/uRuleListBox.pas:216
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2901
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1723
 msgid "Severity"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2883
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1197
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1213
 msgid "Severity:"
 msgstr ""
 
@@ -3774,12 +3771,12 @@ msgid "Show only findings new since the baseline (hide the legacy backlog)"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2955
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4094
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4121
 msgid "Show only new findings (baseline)"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2176
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2063
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2084
 msgid "Showing first %d of %d findings - refine the filter to see more"
 msgstr ""
 
@@ -3857,12 +3854,12 @@ msgstr ""
 msgid "Static Code Analyser: actions for this line"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6054
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6167
 msgid "Static Code Analyser: analyse this file, no dock opens"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5062
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6522
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5175
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6635
 msgid "Static Code Analysis"
 msgstr ""
 
@@ -3909,27 +3906,27 @@ msgid "Suppress in this file"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2515
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3506
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3533
 msgid "Suppress inserted in %s: %s"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2512
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3456
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3503
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3483
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3530
 msgid "Suppress inserted: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3457
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3484
 msgid "Suppress not available: %s"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2495
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3468
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3495
 msgid "Suppress: cannot locate source line"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2501
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3491
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3518
 msgid "Suppress: cannot place the marker: %s"
 msgstr ""
 
@@ -3937,7 +3934,7 @@ msgstr ""
 msgid "Suppress: could not write file: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3511
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3538
 msgid "Suppress: editor write failed (file not in IDE?)"
 msgstr ""
 
@@ -4046,10 +4043,8 @@ msgid "Two visibility sections with the same keyword - merge them"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:337
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:716
-#: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:1329
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:535
 #: SCA.SharedUI/sources/uRuleListBox.pas:217
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1721
 msgid "Type"
 msgstr ""
 
@@ -4058,7 +4053,7 @@ msgid "Type-cast before Free / Destroy has no effect (Destroy is virtual)"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2884
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1214
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1230
 msgid "Type:"
 msgstr ""
 
@@ -4189,7 +4184,7 @@ msgstr ""
 #: SCA.Engine/sources/Common/uMethodd12.pas:527
 #: SCA.SharedUI/sources/uRuleListBox.pas:142
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:597
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1556
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1572
 msgid "Vulnerability"
 msgstr ""
 
@@ -4209,12 +4204,12 @@ msgstr ""
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:384
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:459
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3553
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1802
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1823
 msgid "Warnings"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:575
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1521
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1537
 msgid "Warnings (all)"
 msgstr ""
 
@@ -4231,7 +4226,7 @@ msgid "Weak/deprecated crypto algorithm in use"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3593
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1851
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1872
 msgid "Weighted quality score (lower = better)."
 msgstr ""
 
@@ -4240,7 +4235,7 @@ msgid "Weights: Vuln 10, Error 7, Hotspot 5, Warning 3, Hint 1, FileErr 2"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3594
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1852
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1873
 msgid "Weights: Vulnerability 10, Error 7, Hotspot 5, Warning 3, Hint 1, FileErr 2."
 msgstr ""
 
@@ -4269,7 +4264,7 @@ msgid "Write Result instead of %s"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3215
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4279
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4306
 msgid "Write a new baseline with the current findings now?"
 msgstr ""
 
@@ -4279,7 +4274,7 @@ msgid "Write baseline"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2954
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4088
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4115
 msgid "Write baseline from current scan..."
 msgstr ""
 
@@ -4327,11 +4322,11 @@ msgstr ""
 msgid "[TestFixture] class has no [Test] method (zombie fixture). TestInsight sees the class but executes nothing."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2401
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2428
 msgid "[watch] %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2492
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2519
 msgid "[watch] updated %s (%d findings)"
 msgstr ""
 
@@ -5229,7 +5224,7 @@ msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4066
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4076
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1584
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1600
 msgid "default"
 msgstr ""
 
@@ -6708,7 +6703,7 @@ msgstr ""
 msgid "only for ParamByName with a name the SQL does not have - a placeholder that is never set needs a value"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3324
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3351
 msgid "only from the menu or the light bulb"
 msgstr ""
 
@@ -9660,11 +9655,11 @@ msgid "{$mode objfpc/fpc} in line %d, and from %s on the inherited method is not
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1349
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1235
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1251
 msgid "▶ Analyse"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2893
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1239
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1255
 msgid "📄 File"
 msgstr ""

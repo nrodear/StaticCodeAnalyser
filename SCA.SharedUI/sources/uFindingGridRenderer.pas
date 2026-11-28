@@ -7,6 +7,13 @@
 //
 // Ausserdem: TFindingGridLayout.SetColumnWidths fuer das Resize-Verhalten
 // (Severity- und Typ-Spalten haben fixe Breite, "Regel"-Spalte fuellt den Rest).
+//
+// Und seit 2026-11-14 (Nico-Entscheid: das Haupt-Grid des Plugins bekommt
+// gespeicherte Breiten wie das Datei-Fund-Panel) die gemeinsame
+// Spaltendefinition beider Plugin-Grids (FINDING_COL_*, ColumnTitle), die
+// Breiten-Persistenz fuer ein beliebiges Grid (GridWidthsText), das Grid mit
+// Zieh-Ereignis (TColumnSizingGrid) und der Statustext eines Sprungs aus dem
+// Grid (FindingJumpStatusText).
 
 interface
 
@@ -14,6 +21,21 @@ uses
   Winapi.Windows, System.SysUtils, System.Classes,
   Vcl.Graphics, Vcl.Grids, Vcl.Themes,
   uAnalyserTypes;  // TFindingSeverity (fuer GetCellSeverity-Callback)
+
+const
+  // Spalten des Fund-Grids im IDE-Plugin. Haupt-Grid (uIDEAnalyserForm) und
+  // Datei-Fund-Panel (uFindingsPropertiesFrame) zeigen dieselben sechs
+  // Spalten in dieser Reihenfolge und mit denselben Titeln (ColumnTitle);
+  // bis 2026-11-14 stand die Definition doppelt - das Haupt-Grid mit festen
+  // Indizes, das Panel mit eigenen Konstanten. IDEConfig (Schweregrad =
+  // Spalte 5) zaehlt genauso. Die EXE hat fuenf Spalten und eigene Indizes.
+  FINDING_COL_FILE     = 0;
+  FINDING_COL_METHOD   = 1;
+  FINDING_COL_LINE     = 2;
+  FINDING_COL_TYPE     = 3;
+  FINDING_COL_RULE     = 4;
+  FINDING_COL_SEVERITY = 5;
+  FINDING_COL_COUNT    = 6;
 
 type
   // Virtual-Mode-Callback: liefert den Zell-Inhalt fuer (ACol, ARow). Wird
@@ -107,7 +129,67 @@ type
     class function WidthsToText(const AWidths: array of Integer): string; static;
     class function TryTextToWidths(const AText: string; ACount: Integer;
       out AWidths: TArray<Integer>): Boolean; static;
+    // Alle Spaltenbreiten eines Grids als INI-Text, auf 96 DPI normiert -
+    // ein Eintrag gilt so auf jedem Monitor. Jeder Wert wird dabei auf
+    // MIN_COL_WIDTH..MAX_COL_WIDTH geklemmt: das Grid nimmt beim Ziehen
+    // jede Breite ab 2 px an, TryTextToWidths verwarf eine zugeschobene
+    // Spalte und damit beim naechsten Start ALLE gespeicherten Breiten.
+    // ApplyGridWidthsText setzt sie fuer die DPI des Grids zurueck; False
+    // und das Grid bleibt, wie es ist, wenn der Text nicht GENAU ColCount
+    // gueltige Werte traegt (TryTextToWidths, streng fuer von Hand
+    // verdorbene Werte). Haupt-Grid und Datei-Fund-Panel teilen das.
+    class function GridWidthsText(AGrid: TStringGrid): string; static;
+    class function ApplyGridWidthsText(AGrid: TStringGrid;
+      const AText: string): Boolean; static;
+    // Ueberschrift einer Spalte (FINDING_COL_*), uebersetzt; leer fuer
+    // einen unbekannten Index. Die EINE Quelle der Titel beider Grids.
+    class function ColumnTitle(ACol: Integer): string; static;
+    // Kopfzeile eines Fund-Grids: Cells[i, 0] := ColumnTitle(i).
+    class procedure SetColumnTitles(AGrid: TStringGrid); static;
   end;
+
+  // TStringGrid, das meldet, wenn der NUTZER eine Spalte mit der Maus
+  // gezogen hat (OnUserColSized). ColWidthsChanged feuert auch bei jeder
+  // programmatischen Breite (Aufbau, Strecken der Regel-Spalte,
+  // DPI-Wechsel) - nur waehrend gsColSizing ist es die Maus:
+  // TCustomGrid.MouseUp setzt die Breite, BEVOR es den Zustand
+  // zuruecknimmt, und waehrend des Ziehens wandert nur die XOR-Linie
+  // (Vcl.Grids, Delphi 13) - also EIN Ereignis je Ziehen. Haupt-Grid und
+  // Datei-Fund-Panel behandeln gezogene Breiten damit gleich.
+  TColumnSizingGrid = class(TStringGrid)
+  strict private
+    FOnUserColSized : TNotifyEvent;
+  protected
+    procedure ColWidthsChanged; override;
+  public
+    // Je abgeschlossenem Ziehen einer Spalte durch den Nutzer EIN Aufruf;
+    // nie fuer programmatisch gesetzte Breiten.
+    property OnUserColSized: TNotifyEvent
+      read FOnUserColSized write FOnUserColSized;
+  end;
+
+  // Ergebnis eines Sprungs aus dem Fund-Grid in den Editor.
+  TFindingJumpOutcome = (
+    fjoOpened,      // .pas: Datei vorn, Caret auf der Fundzeile
+    fjoDfmAsText,   // .dfm: als Text vorn, Caret auf der Fundzeile
+    fjoNotOpened);  // kein Sprung - der Editor zeigt, was er vorher zeigte
+
+const
+  // Ergebnis eines Sprungs je Erfolgsmeldung des Editors (Index True =
+  // gesprungen): .pas ueber TIDEEditor.ShowFileCenteredAtLine, .dfm ueber
+  // OpenFileAtLine = ofmDfmAsText. Ohne Erfolg ist nichts geoeffnet, egal
+  // welche Datei.
+  PAS_JUMP_OUTCOME : array[Boolean] of TFindingJumpOutcome =
+    (fjoNotOpened, fjoOpened);
+  DFM_JUMP_OUTCOME : array[Boolean] of TFindingJumpOutcome =
+    (fjoNotOpened, fjoDfmAsText);
+
+// Die Statuszeile zu einem Sprung. Bis 2026-11-14 meldete das Haupt-Grid
+// "Opened" auch, wenn der Sprung nicht zustande kam - etwa wenn der Nutzer
+// die Rueckfrage der IDE beim Schliessen des Form-Moduls abbrach oder der
+// Fund keine Zeile hat.
+function FindingJumpStatusText(AOutcome: TFindingJumpOutcome;
+  const AFileName: string; ALine: Integer): string;
 
 implementation
 
@@ -118,7 +200,9 @@ uses
   // uAnalyserTypes ist bereits in der interface-uses (fuer TFindingSeverity
   // im Config-Record); doppelte Listung wuerde Delphi 12 mit E2004
   // "Bezeichner redeklariert" abbrechen.
-  uAnalyserPalette, uAnalyserTheme;
+  System.Math,     // EnsureRange, Min - Breiten klemmen, Titel je Spalte
+  uAnalyserPalette, uAnalyserTheme,
+  uLocalization;   // _() - Spaltentitel und Statustext eines Sprungs
 
 const
   // Hardcoded Pastell-Hintergrund fuer Standalone (UseTheme=False).
@@ -142,7 +226,7 @@ end;
 class function TFindingGridRenderer.IDEConfig(ASortColumn: Integer;
   ASortDescending: Boolean): TFindingGridConfig;
 begin
-  Result.SeverityColumn    := 5;
+  Result.SeverityColumn    := FINDING_COL_SEVERITY;
   Result.UseTheme          := True;
   Result.ShowSortIndicator := True;
   Result.SortColumn        := ASortColumn;
@@ -291,8 +375,8 @@ begin
   grid.Canvas.FillRect(Rect);
   grid.Canvas.Brush.Style := bsClear;
 
-  // 4px Severity-Akzent-Streifen am linken Rand der Spalte 0.
-  if Config.ShowAccentBar and (ACol = 0) and (SevEnum <> fsUnknown) then
+  // 4px Severity-Akzent-Streifen am linken Rand der Spalte 0 (Datei).
+  if Config.ShowAccentBar and (ACol = FINDING_COL_FILE) and (SevEnum <> fsUnknown) then
   begin
     Accent := SeverityAccent(SevEnum);
     if Accent <> clNone then
@@ -324,8 +408,8 @@ begin
       grid.Canvas.Font.Color := clWindowText;
   end;
 
-  // Datei-Spalte (Spalte 0) fett, ausser bei Selektion.
-  if Config.BoldFileColumn and (ACol = 0) and (not (gdSelected in State)) then
+  // Datei-Spalte (Spalte 0 - in EXE und Plugin) fett, ausser bei Selektion.
+  if Config.BoldFileColumn and (ACol = FINDING_COL_FILE) and (not (gdSelected in State)) then
     grid.Canvas.Font.Style := [fsBold]
   else
     grid.Canvas.Font.Style := [];
@@ -348,14 +432,14 @@ var
   used, regelW: Integer;
 begin
   if not Assigned(AGrid) then Exit;
-  AGrid.ColWidths[3] := COL_TYPE_W;
-  AGrid.ColWidths[5] := COL_SEV_W;
-  used := AGrid.ColWidths[0] + AGrid.ColWidths[1] +
-          AGrid.ColWidths[2] + COL_TYPE_W + COL_SEV_W +
+  AGrid.ColWidths[FINDING_COL_TYPE]     := COL_TYPE_W;
+  AGrid.ColWidths[FINDING_COL_SEVERITY] := COL_SEV_W;
+  used := AGrid.ColWidths[FINDING_COL_FILE] + AGrid.ColWidths[FINDING_COL_METHOD] +
+          AGrid.ColWidths[FINDING_COL_LINE] + COL_TYPE_W + COL_SEV_W +
           GetSystemMetrics(SM_CXVSCROLL);
   regelW := AGrid.ClientWidth - used;
   if regelW > 80 then
-    AGrid.ColWidths[4] := regelW;
+    AGrid.ColWidths[FINDING_COL_RULE] := regelW;
 end;
 
 class function TFindingGridLayout.WidthsToText(
@@ -394,6 +478,115 @@ begin
     AWidths[i] := W;
   end;
   Result := True;
+end;
+
+function GridPPI(AGrid: TStringGrid): Integer;
+// DPI, in der das Grid gerade misst; 96, solange es keine hat.
+begin
+  Result := AGrid.CurrentPPI;
+  if Result <= 0 then
+  begin
+    Result := 96;
+  end;
+end;
+
+class function TFindingGridLayout.GridWidthsText(AGrid: TStringGrid): string;
+var
+  W   : TArray<Integer>;
+  i   : Integer;
+  PPI : Integer;
+begin
+  Result := '';
+  if not Assigned(AGrid) then Exit;
+  PPI := GridPPI(AGrid);
+  SetLength(W, AGrid.ColCount);
+  for i := 0 to AGrid.ColCount - 1 do
+  begin
+    W[i] := EnsureRange(MulDiv(AGrid.ColWidths[i], 96, PPI),
+      MIN_COL_WIDTH, MAX_COL_WIDTH);
+  end;
+  Result := WidthsToText(W);
+end;
+
+class function TFindingGridLayout.ApplyGridWidthsText(AGrid: TStringGrid;
+  const AText: string): Boolean;
+var
+  W   : TArray<Integer>;
+  i   : Integer;
+  PPI : Integer;
+begin
+  Result := False;
+  if not Assigned(AGrid) then Exit;
+  if not TryTextToWidths(AText, AGrid.ColCount, W) then Exit;
+  PPI := GridPPI(AGrid);
+  for i := 0 to AGrid.ColCount - 1 do
+  begin
+    AGrid.ColWidths[i] := MulDiv(W[i], PPI, 96);
+  end;
+  Result := True;
+end;
+
+class function TFindingGridLayout.ColumnTitle(ACol: Integer): string;
+begin
+  case ACol of
+    FINDING_COL_FILE     : Result := _('File');
+    FINDING_COL_METHOD   : Result := _('Method');
+    FINDING_COL_LINE     : Result := _('Line');
+    FINDING_COL_TYPE     : Result := _('Type');
+    FINDING_COL_RULE     : Result := _('Rule');
+    FINDING_COL_SEVERITY : Result := _('Severity');
+  else
+    begin
+      Result := '';
+    end;
+  end;
+end;
+
+class procedure TFindingGridLayout.SetColumnTitles(AGrid: TStringGrid);
+var
+  i : Integer;
+begin
+  if not Assigned(AGrid) then Exit;
+  for i := 0 to Min(FINDING_COL_COUNT, AGrid.ColCount) - 1 do
+  begin
+    AGrid.Cells[i, 0] := ColumnTitle(i);
+  end;
+end;
+
+{ TColumnSizingGrid }
+
+procedure TColumnSizingGrid.ColWidthsChanged;
+begin
+  inherited;
+  if (FGridState = gsColSizing) and Assigned(FOnUserColSized) then
+  begin
+    FOnUserColSized(Self);
+  end;
+end;
+
+function FindingJumpStatusText(AOutcome: TFindingJumpOutcome;
+  const AFileName: string; ALine: Integer): string;
+var
+  Name : string;
+begin
+  Name := ExtractFileName(AFileName);
+  case AOutcome of
+    fjoOpened    : Result := Format(_('Opened: %s  Line: %d'), [Name, ALine]);
+    fjoDfmAsText : Result := Format(_('DFM as text: %s  Line: %d'), [Name, ALine]);
+  else
+    begin
+      // Ein Fund ohne Zeile meldet keine "Line: 0" - die liest sich wie
+      // ein Fehler; gesprungen wird ohne Zeile ohnehin nicht.
+      if ALine > 0 then
+      begin
+        Result := Format(_('Not opened: %s  Line: %d'), [Name, ALine]);
+      end
+      else
+      begin
+        Result := Format(_('Not opened: %s'), [Name]);
+      end;
+    end;
+  end;
 end;
 
 end.

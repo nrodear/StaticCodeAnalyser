@@ -460,8 +460,13 @@ the tile's tooltip.
   populated from there — drop your own profile in the JSON and it
   shows up. Selection is persisted to `[Rules] IdeProfile` and takes
   effect at the next analysis run.
-- **Search box** (`Filter file / method / finding`): live filter across
-  every column.
+- **Search box** (`Filter file / method / finding`): live filter, fuzzy
+  like the file findings panel - every word must appear in the file path,
+  method, line, type, message or severity of a finding, or in the keywords
+  of its rule, as a substring or a close fuzzy match (`sqlinj` finds SQL
+  injection; fuzzy matching looks at the file name, a folder name filters
+  as a substring). The Rule column itself is not searched. Column widths
+  you drag are kept for the next session.
 
 ### Grid interaction
 

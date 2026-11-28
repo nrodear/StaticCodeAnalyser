@@ -218,6 +218,11 @@ type
     FSearchEdit        : TEdit;
     FSortColumn        : Integer;     // -1 = unsortiert
     FSortDescending    : Boolean;
+    // True, sobald der Nutzer eine Spalte gezogen hat ODER gespeicherte
+    // Breiten geladen wurden ([AnalyserGrid] GridColWidths). Ab dann fasst
+    // GridResize keine Breite mehr an - wie FUserSizedCols im Datei-Fund-
+    // Panel (Nico-Entscheid 2026-11-14).
+    FUserSizedCols     : Boolean;
     // UsesCheck und IncludeTests sind aus der UI rausgewandert -
     // werden jetzt aus analyser.ini [Detectors] gelesen
     // (FRepoSettings.UsesCheck / .IncludeTests).
@@ -357,6 +362,12 @@ type
     procedure ClipCopyFire(Sender: TObject);
     procedure PreviewFindingAtRow(ARow: Integer);
     procedure GridResize(Sender: TObject);
+    // Gezogene Spaltenbreiten ([AnalyserGrid] GridColWidths):
+    // GridUserColSized kommt vom Grid (TColumnSizingGrid) je
+    // abgeschlossenem Ziehen.
+    procedure GridUserColSized(Sender: TObject);
+    procedure LoadGridColumnWidths;
+    procedure SaveGridColumnWidths;
     procedure SearchChange(Sender: TObject);
     // Export-Click-Handler sind nach uIDEExportMenu ausgelagert.
     // Diese zwei Getter werden vom Helper aufgerufen (Live-Werte statt
@@ -864,6 +875,11 @@ const
   PROGRESS_HEIGHT    = 14;
   GRID_MIN_HEIGHT    = 120;
   GRID_MIN_WIDTH     = 300;
+  // Gespeicherte Spaltenbreiten des Haupt-Grids - reiner Sitzungszustand
+  // wie [FindingsPropertiesPanel] GridColWidths (tools/config_doc_gate.py,
+  // NUR_ZUSTAND). Eigene Sektion: das Panel hat andere Vorgaben.
+  GRID_INI_SECTION    = 'AnalyserGrid';
+  GRID_INI_KEY_WIDTHS = 'GridColWidths';
   // Floated: SearchEdit hat genug Platz, MinWidth grosszuegig.
   // Docked: nur SearchEdit + Profile + Filter-Combos sichtbar -
   // SearchEdit darf weiter schrumpfen damit auch 300-px-Docks passen.
@@ -1676,7 +1692,12 @@ procedure TAnalyserFrame.BuildResultGrid(AParent: TWinControl);
 // FixedCols/FixedRows = Header. ColWidths sind 96-DPI-Defaults; GridResize
 // passt die Befund-Spalte (4) dynamisch der verbleibenden Breite an.
 begin
-  FResultGrid := TStringGrid.Create(Self);
+  // TColumnSizingGrid meldet, wenn der Nutzer eine Spalte zieht - die
+  // Breiten bleiben dann erhalten (GridUserColSized), wie im Datei-Fund-
+  // Panel.
+  var SizingGrid := TColumnSizingGrid.Create(Self);
+  SizingGrid.OnUserColSized := GridUserColSized;
+  FResultGrid := SizingGrid;
   FResultGrid.Parent := AParent;
   FResultGrid.Align  := alClient;
   // MinWidth=300 verhindert dass der Help-Splitter den Grid-Bereich
@@ -1684,7 +1705,7 @@ begin
   FResultGrid.Constraints.MinHeight := ScaleW(GRID_MIN_HEIGHT);
   FResultGrid.Constraints.MinWidth  := ScaleW(GRID_MIN_WIDTH);
   FResultGrid.FixedCols        := 0;
-  FResultGrid.ColCount         := 6;
+  FResultGrid.ColCount         := FINDING_COL_COUNT;
   FResultGrid.RowCount         := 2;
   FResultGrid.DefaultColWidth  := ScaleW(100);
   FResultGrid.DefaultRowHeight := ScaleW(20);
@@ -1708,19 +1729,19 @@ begin
                           goVertLine, goHorzLine,
                           goColSizing, goRowSelect, goThumbTracking];
   // Spaltenbreiten (DPI-skaliert): 130+85+38+110+240+90 = 693 px @ 100% DPI.
-  // Befund-Spalte (4) faellt der GridResize-Handler den Rest zu.
-  FResultGrid.ColWidths[0] := ScaleW(130);  // Datei
-  FResultGrid.ColWidths[1] := ScaleW( 85);  // Methode
-  FResultGrid.ColWidths[2] := ScaleW( 38);  // Zeile
-  FResultGrid.ColWidths[3] := ScaleW(110);  // Typ (fix)
-  FResultGrid.ColWidths[4] := ScaleW(240);  // Regel/Befund (fuellt Rest per GridResize)
-  FResultGrid.ColWidths[5] := ScaleW( 90);  // Schweregrad (fix)
-  FResultGrid.Cells[0, 0] := _('File');
-  FResultGrid.Cells[1, 0] := _('Method');
-  FResultGrid.Cells[2, 0] := _('Line');
-  FResultGrid.Cells[3, 0] := _('Type');
-  FResultGrid.Cells[4, 0] := _('Rule');
-  FResultGrid.Cells[5, 0] := _('Severity');
+  // Befund-Spalte (4) faellt der GridResize-Handler den Rest zu - bis der
+  // Nutzer eine Spalte zieht oder gespeicherte Breiten geladen sind.
+  // Spalten und Titel: die gemeinsame Definition mit dem Datei-Fund-Panel
+  // (uFindingGridRenderer); die Vorgaben bleiben je Grid (das Panel ist
+  // meist schmal angedockt).
+  FResultGrid.ColWidths[FINDING_COL_FILE]     := ScaleW(130);
+  FResultGrid.ColWidths[FINDING_COL_METHOD]   := ScaleW( 85);
+  FResultGrid.ColWidths[FINDING_COL_LINE]     := ScaleW( 38);
+  FResultGrid.ColWidths[FINDING_COL_TYPE]     := ScaleW(110);  // fix
+  FResultGrid.ColWidths[FINDING_COL_RULE]     := ScaleW(240);  // fuellt den Rest per GridResize
+  FResultGrid.ColWidths[FINDING_COL_SEVERITY] := ScaleW( 90);  // fix
+  TFindingGridLayout.SetColumnTitles(FResultGrid);
+  LoadGridColumnWidths;
   InitGridConfig;
   // WindowProc-Subclassing fuer WM_MOUSEWHEEL-Coalescing. Muss NACH der
   // Grid-Erzeugung (FResultGrid existiert) und vor dem ersten Paint sein.
@@ -2103,6 +2124,10 @@ begin
   Criteria.SingleKind := FFilterKind;
   Criteria.TypeFilter := FTypeFilter;
   Criteria.SearchLow  := Trim(FSearchEdit.Text).ToLower;
+  // Fuzzy-Suche wie im Datei-Fund-Panel (Nico-Entscheid 2026-11-14): die
+  // Anfrage wird EINMAL zerlegt, der Vergleich allokiert je Fund nichts.
+  // SearchLow bleibt fuer die Statuszeile (UpdateFilterStatus).
+  Criteria.SearchTerms := FuzzySearchTerms(FSearchEdit.Text);
 
   BaselineActive := BaselineFilterActive;
   BaselineHidden := 0;
@@ -2257,7 +2282,9 @@ begin
   if Button <> mbLeft then Exit;
   FResultGrid.MouseToCell(X, Y, ACol, ARow);
   if ARow <> 0 then Exit; // Nur Header-Zeile
-  if (ACol < 0) or (ACol > 4) then Exit;
+  // Sortierbar sind Datei bis Regel; die Schweregrad-Spalte sortiert das
+  // Haupt-Grid per Kopfklick nicht (Bestand).
+  if (ACol < 0) or (ACol > FINDING_COL_RULE) then Exit;
 
   if FSortColumn = ACol then
     FSortDescending := not FSortDescending
@@ -4564,13 +4591,17 @@ begin
   // crashte die IDE einmal mit "Der Referenzzaehler von Instanz von Klasse
   // TEditSource zeigt die Anzahl 1"). Zentriert wird nur nach Erfolg - lehnt
   // der Nutzer das Schliessen ab, liegt oben noch die DFM.
+  // Die Statuszeile meldet, was WIRKLICH geschah (FindingJumpStatusText):
+  // bis 2026-11-14 stand dort "Opened" auch nach einem gescheiterten
+  // Sprung - etwa wenn der Nutzer die Rueckfrage der IDE beim Schliessen
+  // des Form-Moduls abbrach, ein Sprung schon lief oder der Fund keine
+  // Zeile hat.
   if not SameText(ExtractFileExt(absPath), '.dfm') then
   begin
     if GLiveAnalyserFrame <> Pointer(Self) then Exit;   // Lifecycle-Sentinel
-    TIDEEditor.ShowFileCenteredAtLine(absPath, lineNo);
+    var Shown: Boolean := TIDEEditor.ShowFileCenteredAtLine(absPath, lineNo);
     ScheduleHighlightRefresh(absPath);
-    StatusMode(Format(_('Opened: %s  Line: %d'),
-      [ExtractFileName(absPath), lineNo]));
+    StatusMode(FindingJumpStatusText(PAS_JUMP_OUTCOME[Shown], absPath, lineNo));
     Exit;
   end;
 
@@ -4583,14 +4614,8 @@ begin
   // Editor-Line-Highlights setzen — Datei ist jetzt offen, alle Befunde
   // der Datei werden mit Stripe markiert (Multi-Marker-Modell).
   ScheduleHighlightRefresh(absPath);
-  case Mode of
-    ofmDfmAsText:
-      StatusMode(Format(_('DFM as text: %s  Line: %d'),
-        [ExtractFileName(absPath), lineNo]));
-  else
-    StatusMode(Format(_('Opened: %s  Line: %d'),
-      [ExtractFileName(absPath), lineNo]));
-  end;
+  StatusMode(FindingJumpStatusText(
+    DFM_JUMP_OUTCOME[Mode = ofmDfmAsText], absPath, lineNo));
 end;
 
 procedure TAnalyserFrame.HighlightAllFindingsInFile(const AFileName: string);
@@ -4786,9 +4811,97 @@ end;
 procedure TAnalyserFrame.GridResize(Sender: TObject);
 // Thin Delegate - Logik in uFindingGridRenderer.TFindingGridLayout.
 // Wrapper bleibt bestehen weil das OnResize-Event ein method-of-object
-// erwartet. Standalone uMainForm nutzt denselben Helper.
+// erwartet. (Die EXE ruft den Helper nicht - sie hat fuenf Spalten.)
 begin
+  // Hat der Nutzer Breiten gezogen (oder wurden gespeicherte geladen),
+  // gehoeren sie ihm: kein Resize darf sie ueberschreiben - wie im
+  // Datei-Fund-Panel. Bis 2026-11-14 setzte jeder Resize Typ-, Regel- und
+  // Schweregrad-Spalte zurueck.
+  if FUserSizedCols then Exit;
   TFindingGridLayout.SetColumnWidths(FResultGrid);
+end;
+
+procedure TAnalyserFrame.GridUserColSized(Sender: TObject);
+// Ein abgeschlossenes Ziehen einer Spalte (TColumnSizingGrid): die Breiten
+// gehoeren ab jetzt dem Nutzer und werden sofort gespeichert.
+begin
+  FUserSizedCols := True;
+  SaveGridColumnWidths;
+end;
+
+procedure TAnalyserFrame.LoadGridColumnWidths;
+// Gespeicherte Breiten aus analyser.ini. Fehlt der Schluessel oder ist er
+// unlesbar (andere Spaltenzahl, von Hand verdorben), bleibt die Vorgabe,
+// und GridResize streckt die Regel-Spalte wie bisher. Laeuft im Aufbau des
+// Fensters - eine gesperrte oder kaputte INI darf ihn nicht abbrechen.
+var
+  Path : string;
+  Text : string;
+  Ini  : TMemIniFile;
+begin
+  Path := FRepoSettings.ConfigFilePath;
+  if (Path = '') or not FileExists(Path) then Exit;
+  // Text startet leer (verwalteter String) und bleibt es, wenn das Lesen
+  // wirft - ReadString weist erst nach dem Lesen zu.
+  try
+    Ini := TMemIniFile.Create(Path);
+    try
+      Text := Ini.ReadString(GRID_INI_SECTION, GRID_INI_KEY_WIDTHS, '');
+    finally
+      Ini.Free;
+    end;
+  except
+    on EStackExhausted do raise;
+    on E: Exception do
+      // Unlesbare INI: die Vorgabe bleibt, nur die Diagnose erfaehrt es.
+      // noinspection DebugOutput
+      OutputDebugString(PChar(Format(
+        'SCA grid: column widths not read (%s: %s)', [E.ClassName, E.Message])));
+  end;
+  if (Text <> '') and
+     TFindingGridLayout.ApplyGridWidthsText(FResultGrid, Text) then
+    FUserSizedCols := True;
+end;
+
+procedure TAnalyserFrame.SaveGridColumnWidths;
+// Sofort je Ziehen, nicht erst beim Schliessen: beim Beenden der IDE
+// stuerzt Embarcadero-Code regelmaessig ab (WER-Muster seit Juli 2026) -
+// die Breiten waeren dann verloren. TCommentPreservingIni wie das Panel,
+// damit die Erklaerbloecke der analyser.ini erhalten bleiben.
+var
+  Path   : string;
+  Text   : string;
+  Reason : string;
+  Ini    : TCommentPreservingIni;
+begin
+  if not FUserSizedCols then Exit;
+  Text := TFindingGridLayout.GridWidthsText(FResultGrid);
+  Path := FRepoSettings.ConfigFilePath;
+  if (Text = '') or (Path = '') then Exit;
+  try
+    Ini := TCommentPreservingIni.Create(Path);
+    try
+      Ini.WriteString(GRID_INI_SECTION, GRID_INI_KEY_WIDTHS, Text);
+      // UpdateFile wirft nicht: eine gesperrte oder nicht ladbare Datei
+      // meldet es mit False (uRepoSettings) - auch das gehoert in die
+      // Diagnose.
+      if not Ini.UpdateFile then
+        Reason := 'analyser.ini not written (locked or not loadable)';
+    finally
+      Ini.Free;
+    end;
+  except
+    on EStackExhausted do raise;
+    on E: Exception do
+      Reason := E.ClassName + ': ' + E.Message;
+  end;
+  // Ein Schreibfehler eskaliert nie ans Plugin (wie das Panel): die Breiten
+  // gelten in dieser Sitzung trotzdem - nur die Diagnose erfaehrt es.
+  if Reason <> '' then
+  begin
+    // noinspection DebugOutput
+    OutputDebugString(PChar('SCA grid: column widths not saved - ' + Reason));
+  end;
 end;
 
 procedure TAnalyserFrame.InitGridConfig;
@@ -4827,15 +4940,15 @@ begin
       begin
         f := FDisplayedFindings[ACellRow - 1];
         case ACellCol of
-          0: Result := ExtractFileName(f.FileName);
-          1: Result := f.MethodName;
-          2: Result := f.LineNumber;
-          3: Result := f.TypeText;
-          4: begin
+          FINDING_COL_FILE:     Result := ExtractFileName(f.FileName);
+          FINDING_COL_METHOD:   Result := f.MethodName;
+          FINDING_COL_LINE:     Result := f.LineNumber;
+          FINDING_COL_TYPE:     Result := f.TypeText;
+          FINDING_COL_RULE: begin
                var Dummy: string;
                Result := BuildFindingTitle(f, Dummy);
              end;
-          5: Result := f.SeverityText;
+          FINDING_COL_SEVERITY: Result := f.SeverityText;
         else
           Result := '';
         end;

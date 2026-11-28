@@ -7334,3 +7334,9 @@ msgstr "Analyse en direct de %s : les résultats n'ont pas pu être affichés (%
 
 msgid "Live analysis of %s aborted (%s) - previous findings kept."
 msgstr "Analyse en direct de %s interrompue (%s) - les résultats précédents sont conservés."
+
+msgid "Not opened: %s  Line: %d"
+msgstr "Non ouvert : %s  Ligne : %d"
+
+msgid "Not opened: %s"
+msgstr "Non ouvert : %s"

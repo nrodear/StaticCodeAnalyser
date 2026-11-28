@@ -113,6 +113,9 @@ NUR_ZUSTAND = {
     ('FindingsPropertiesPanel', 'Width'),
     ('FindingsPropertiesPanel', 'Height'),
     ('FindingsPropertiesPanel', 'GridColWidths'),
+    # Spaltenbreiten des Haupt-Grids im IDE-Plugin (2026-11-14), wie die
+    # des Panels: gezogen, gespeichert, beim naechsten Start gelesen.
+    ('AnalyserGrid', 'GridColWidths'),
     ('Grid', 'W'),
 }
 

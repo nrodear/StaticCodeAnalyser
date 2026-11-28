@@ -229,6 +229,78 @@ type
     [Test] procedure EscapeClosedList_DoesNotPoisonNextClick;
   end;
 
+  // ---- Haupt-Grid: dieselbe Fuzzy-Suche wie das Panel -----------------
+  // Nico-Entscheid 2026-11-14: das Haupt-Grid des Plugins filtert mit der
+  // Treffer-Regel des Datei-Fund-Panels. Geprueft werden die vorab
+  // zerlegte Anfrage (FuzzySearchTerms), die Faltung jenseits von ASCII
+  // und der Fuzzy-Zweig von TFindingFilter.Matches - samt der
+  // Teilstring-Suche, die der EXE bleibt (ohne SearchTerms).
+  [TestFixture]
+  TTestMainGridFuzzySearch = class
+  strict private
+    FFinding : TLeakFinding;
+    function Hits(const AQuery: string): Boolean;
+    function SubstringHits(const AQuery: string): Boolean;
+  public
+    [Setup]    procedure Setup;
+    [TearDown] procedure TearDown;
+    [Test] procedure SearchTerms_TrimmedSplitLowered;
+    [Test] procedure SearchTerms_OnlyBlanks_MatchesEverything;
+    [Test] procedure Umlauts_FoldBothWays;
+    // $HIGHCHARUNICODE-Falle (2026-11-15): "AChar < #128" verglich mit U+20AC.
+    [Test] procedure Fold_BelowEuroSign_Lowered;
+    [Test] procedure SubstringSearch_FoldsUmlauts;
+    [Test] procedure Fuzzy_AcrossFields_Matches;
+    [Test] procedure Fuzzy_TermNowhere_NoMatch;
+    [Test] procedure FullPath_StillFiltersByFolder;
+    [Test] procedure KindKeywords_StillSearched;
+    [Test] procedure WithoutTerms_SubstringSearchUnchanged;
+    [Test] procedure Terms_WinOverSearchLow;
+    // Obermengen-Zusage des CHANGELOG: was die alte Teilstring-Suche fand,
+    // findet die neue Suche auch - mit den Phrasen von damals.
+    [Test] procedure OldSubstringQueries_StillMatch;
+    // Review m9: unscharf zaehlt im Pfad nur der Dateiname - 'fm' traefe
+    // sonst jeden Fund unter einem Ordner 'FooModule'.
+    [Test] procedure Fuzzy_InPath_OnlyTheFileName;
+  end;
+
+  // ---- Gemeinsame Spalten und gezogene Breiten beider Plugin-Grids ----
+  // Haupt-Grid und Datei-Fund-Panel teilen seit 2026-11-14 Spalten, Titel,
+  // das Zieh-Ereignis (TColumnSizingGrid) und den Breiten-Text je Grid.
+  [TestFixture]
+  TTestFindingGridColumns = class
+  strict private
+    FUserSized : Integer;
+    procedure CountUserSized(Sender: TObject);
+  public
+    [Test] procedure Titles_ForAllColumns_DistinctAndEmptyOutside;
+    // Die Zuordnung Spalte -> msgid ist der Vertrag "die msgids bleiben".
+    [Test] procedure Titles_KeepTheirMsgids;
+    [Test] procedure SetColumnTitles_FillsHeaderRow;
+    [Test] procedure ProgrammaticWidth_IsNoUserSizing;
+    [Test] procedure FinishedDrag_FiresOnce;
+    [Test] procedure GridWidthsText_RoundTrip;
+    // Die 96-DPI-Normierung wirklich gerechnet: Grids mit 144 und 120 DPI.
+    [Test] procedure GridWidthsText_NormalisesTo96Dpi;
+    // Review m2: eine fast zugeschobene Spalte darf beim naechsten Start
+    // nicht den ganzen Satz verwerfen.
+    [Test] procedure GridWidthsText_ClampsToTheReadableRange;
+    [Test] procedure ApplyGridWidthsText_Invalid_GridUnchanged;
+  end;
+
+  // ---- Statuszeile nach einem Sprung aus dem Haupt-Grid ----------------
+  // Projekt-Punkt 7 (2026-11-13): nach einem gescheiterten Sprung meldete
+  // die Statuszeile "Opened: ...".
+  [TestFixture]
+  TTestFindingJumpStatus = class
+  public
+    [Test] procedure Outcome_FromKindAndSuccess;
+    [Test] procedure NotOpened_DiffersFromOpened_NamesFileAndLine;
+    [Test] procedure Texts_ShowFileNameNotPath;
+    // Ein Fund ohne Zeile meldet keine "Line: 0".
+    [Test] procedure NotOpened_WithoutLine_HasNoLineNumber;
+  end;
+
 implementation
 
 // noinspection-file ClassPerFile, EmptyVisibilitySection, DuplicateString, GodClass, HardcodedString
@@ -248,7 +320,9 @@ implementation
 uses
   System.Types,                  // Point
   System.Generics.Collections,   // TObjectList - Funde fuer das Panel
-  uSCAConsts;                    // fkConcatToFormat - Fundart der Testfunde
+  uSCAConsts,                    // fkConcatToFormat - Fundart der Testfunde
+  uFindingFilter,                // TFindingFilter.Matches - Suche des Haupt-Grids
+  uLocalization;                 // _() - die msgids der Spaltentitel
 
 const
   SEPARATOR_TAG = -1;
@@ -1645,6 +1719,466 @@ begin
   SendNotify(CBN_CLOSEUP);             // echter Maus-Weg
   Assert.AreEqual<Integer>(1, FChangeCount,
     'der naechste Klick-Commit darf vom frueheren Escape nichts spueren');
+end;
+
+{ TTestMainGridFuzzySearch }
+
+const
+  // u-Umlaut klein und gross - als Zeichencode, damit die Unit ASCII bleibt.
+  UE_LOWER = #$00FC;
+  UE_UPPER = #$00DC;
+
+procedure TTestMainGridFuzzySearch.Setup;
+begin
+  // Ein Fund, wie das Haupt-Grid ihn zeigt: voller Pfad (die Datei-Spalte
+  // zeigt nur den Namen, gesucht wird im Pfad), Methode, Zeile, Meldung,
+  // Fundart mit Schluesselworten ('sql injection einschleusung').
+  FFinding := TLeakFinding.Create;
+  FFinding.FileName   := 'proj\Core\uOrderForm.pas';
+  FFinding.MethodName := 'TOrderForm.SaveClick';
+  FFinding.LineNumber := '142';
+  FFinding.MissingVar := 'query text is concatenated from user input';
+  FFinding.SetKind(fkSQLInjection);
+end;
+
+procedure TTestMainGridFuzzySearch.TearDown;
+begin
+  FreeAndNil(FFinding);
+end;
+
+function TTestMainGridFuzzySearch.Hits(const AQuery: string): Boolean;
+// So ruft das Haupt-Grid (TAnalyserFrame.ApplyFilter).
+var
+  C : TFindingFilterCriteria;
+begin
+  C := Default(TFindingFilterCriteria);
+  C.Mode        := fmAll;
+  C.TypeFilter  := tfAll;
+  C.SearchLow   := Trim(AQuery).ToLower;
+  C.SearchTerms := FuzzySearchTerms(AQuery);
+  Result := TFindingFilter.Matches(FFinding, C);
+end;
+
+function TTestMainGridFuzzySearch.SubstringHits(const AQuery: string): Boolean;
+// So ruft die EXE: nur SearchLow, keine Begriffe.
+var
+  C : TFindingFilterCriteria;
+begin
+  C := Default(TFindingFilterCriteria);
+  C.Mode       := fmAll;
+  C.TypeFilter := tfAll;
+  C.SearchLow  := Trim(AQuery).ToLower;
+  Result := TFindingFilter.Matches(FFinding, C);
+end;
+
+procedure TTestMainGridFuzzySearch.SearchTerms_TrimmedSplitLowered;
+var
+  T : TArray<string>;
+begin
+  T := FuzzySearchTerms('  SQL   Inj'#9'Order ');
+  Assert.AreEqual<Integer>(3, Length(T));
+  Assert.AreEqual<string>('sql', T[0]);
+  Assert.AreEqual<string>('inj', T[1]);
+  Assert.AreEqual<string>('order', T[2]);
+end;
+
+procedure TTestMainGridFuzzySearch.SearchTerms_OnlyBlanks_MatchesEverything;
+begin
+  Assert.AreEqual<Integer>(0, Length(FuzzySearchTerms('   '#9' ')));
+  Assert.IsTrue(FuzzyMatchTerms(nil, ['x']), 'ohne Begriffe filtert nichts');
+  Assert.IsTrue(Hits('   '), 'leeres Suchfeld zeigt den Fund');
+end;
+
+procedure TTestMainGridFuzzySearch.Umlauts_FoldBothWays;
+begin
+  // Bis 2026-11-14 faltete der Fuzzy-Matcher mit LowerCase nur A..Z: die
+  // kleine Eingabe traf die grosse Meldung nicht. Jetzt je Zeichen wie die
+  // Teilstring-Suche des Haupt-Grids - fuer Teilstring UND Fuzzy.
+  Assert.IsTrue(FuzzyMatchRow(UE_LOWER + 'bergabe',
+    [UE_UPPER + 'bergabe an den Aufrufer']), 'klein findet gross');
+  Assert.IsTrue(FuzzyMatchRow(UE_UPPER + 'BERGABE',
+    [UE_LOWER + 'bergabe']), 'gross findet klein');
+  Assert.IsTrue(FuzzyMatchRow(UE_LOWER + 'brg', [UE_UPPER + 'bergabe']),
+    'auch der unscharfe Zweig');
+end;
+
+procedure TTestMainGridFuzzySearch.Fold_BelowEuroSign_Lowered;
+// Faengt die $HIGHCHARUNICODE-Falle: unter $HIGHCHARUNICODE OFF ist #128 ein
+// AnsiChar, cp1252 macht daraus U+20AC - "AChar < #128" liess deshalb jedes
+// Zeichen unter dem Euro-Zeichen ungefaltet (rot im ersten Bau 2026-11-14).
+// Alle Zeichen hier liegen ueber ASCII und UNTER U+20AC: u-Umlaut, A mit
+// Makron, Omega, kyrillisches A. Das Euro-Zeichen hat keine Kleinform.
+var
+  T : TArray<string>;
+begin
+  T := FuzzySearchTerms(#$00DC#$0100#$03A9#$0410#$20AC);
+  Assert.AreEqual<Integer>(1, Length(T));
+  Assert.AreEqual<string>(#$00FC#$0101#$03C9#$0430#$20AC, T[0]);
+end;
+
+procedure TTestMainGridFuzzySearch.SubstringSearch_FoldsUmlauts;
+// Dieselbe Falle in uFindingFilter.LowerCharBmp (seit 2026-07-05): die
+// Teilstring-Suche von Haupt-Grid UND EXE fand ein kleines u-Umlaut nicht
+// in einer Meldung mit grossem.
+begin
+  FFinding.MissingVar := UE_UPPER + 'bergabe an den Aufrufer';
+  Assert.IsTrue(SubstringHits(UE_LOWER + 'bergabe'), 'EXE: klein findet gross');
+  Assert.IsTrue(SubstringHits(UE_UPPER + 'BERGABE'), 'EXE: gross findet gross');
+  Assert.IsTrue(Hits(UE_LOWER + 'bergabe'), 'Haupt-Grid: klein findet gross');
+end;
+
+procedure TTestMainGridFuzzySearch.Fuzzy_AcrossFields_Matches;
+begin
+  // 'sqlinj' steht nirgends als Teilstring - es trifft unscharf die
+  // Schluesselworte der Fundart; 'savclk' den Methodennamen. Jeder Begriff
+  // darf ein anderes Feld treffen.
+  Assert.IsTrue(Hits('sqlinj'));
+  Assert.IsTrue(Hits('savclk'));
+  Assert.IsTrue(Hits('order 142'), 'zwei Begriffe, zwei Felder');
+  Assert.IsTrue(Hits('sqlinj savclk 142'));
+end;
+
+procedure TTestMainGridFuzzySearch.Fuzzy_TermNowhere_NoMatch;
+begin
+  Assert.IsFalse(Hits('zzqx'));
+  Assert.IsFalse(Hits('order zzqx'), 'jeder Begriff muss treffen');
+end;
+
+procedure TTestMainGridFuzzySearch.FullPath_StillFiltersByFolder;
+begin
+  // Die Datei-Spalte zeigt nur 'uOrderForm.pas' - der Ordnername filtert
+  // trotzdem, wie vor der Umstellung.
+  Assert.IsTrue(Hits('core'));
+  Assert.IsTrue(SubstringHits('core'));
+end;
+
+procedure TTestMainGridFuzzySearch.KindKeywords_StillSearched;
+begin
+  Assert.IsTrue(Hits('einschleusung'), 'deutsches Schluesselwort der Fundart');
+end;
+
+procedure TTestMainGridFuzzySearch.WithoutTerms_SubstringSearchUnchanged;
+begin
+  Assert.IsTrue(SubstringHits('orderform'));
+  Assert.IsFalse(SubstringHits('sqlinj'), 'ohne Begriffe kein Fuzzy');
+  Assert.IsFalse(SubstringHits('order 142'),
+    'ohne Begriffe ist die Anfrage EIN Teilstring');
+end;
+
+procedure TTestMainGridFuzzySearch.Terms_WinOverSearchLow;
+var
+  C : TFindingFilterCriteria;
+begin
+  C := Default(TFindingFilterCriteria);
+  C.Mode        := fmAll;
+  C.TypeFilter  := tfAll;
+  C.SearchLow   := 'zzqx';                      // traefe nichts
+  C.SearchTerms := FuzzySearchTerms('order');   // trifft
+  Assert.IsTrue(TFindingFilter.Matches(FFinding, C), 'die Begriffe entscheiden');
+end;
+
+procedure TTestMainGridFuzzySearch.OldSubstringQueries_StillMatch;
+const
+  // Phrasen, die die alte Suche als EINEN Teilstring fand - mit
+  // Leerzeichen, ueber Wortgrenzen, mit Pfadtrenner.
+  OLD_QUERIES : array[0..4] of string = ('query text', 'sql injection',
+    'is concatenated from user', 'orderform.pas', 'core\uorder');
+var
+  Q : string;
+begin
+  for Q in OLD_QUERIES do
+  begin
+    Assert.IsTrue(SubstringHits(Q), 'Vorbedingung, alte Suche: ' + Q);
+    Assert.IsTrue(Hits(Q), 'neue Suche: ' + Q);
+  end;
+end;
+
+procedure TTestMainGridFuzzySearch.Fuzzy_InPath_OnlyTheFileName;
+begin
+  FFinding.FileName := 'proj\FooModule\uOrderForm.pas';
+  // 'fm' steht nirgends als Teilstring. Unscharf traefe es im vollen Pfad
+  // den Ordner (F am Wortanfang, M an der CamelCase-Grenze) - im
+  // Dateinamen nicht.
+  Assert.IsFalse(Hits('fm'), 'kein Rauschen ueber Ordnernamen');
+  Assert.IsTrue(Hits('foomodule'), 'der Ordnername filtert als Teilstring');
+  Assert.IsTrue(Hits('uordfrm'), 'unscharf im Dateinamen');
+  // Dieselbe Regel direkt am Matcher, ohne und mit Pfad-Zelle:
+  Assert.IsTrue(FuzzyMatchTerms(FuzzySearchTerms('fm'), ['proj\FooModule\uX.pas']),
+    'ohne Pfad-Zelle zaehlt der ganze Text');
+  Assert.IsFalse(FuzzyMatchTerms(FuzzySearchTerms('fm'),
+    ['proj\FooModule\uX.pas'], {APathCell=}0), 'mit Pfad-Zelle nur der Dateiname');
+end;
+
+{ TTestFindingGridColumns }
+
+type
+  // Bildet nach, was TCustomGrid.MouseUp am Ende eines Spalten-Ziehens tut:
+  // die Breite setzen, WAEHREND gsColSizing gilt (Vcl.Grids, Delphi 13).
+  TSizingProbeGrid = class(TColumnSizingGrid)
+  public
+    procedure FinishDrag(ACol, AWidth: Integer);
+  end;
+
+procedure TSizingProbeGrid.FinishDrag(ACol, AWidth: Integer);
+begin
+  FGridState := gsColSizing;
+  try
+    ColWidths[ACol] := AWidth;
+  finally
+    FGridState := gsNormal;
+  end;
+end;
+
+procedure TTestFindingGridColumns.CountUserSized(Sender: TObject);
+begin
+  Inc(FUserSized);
+end;
+
+procedure TTestFindingGridColumns.Titles_ForAllColumns_DistinctAndEmptyOutside;
+var
+  i, j : Integer;
+begin
+  Assert.AreEqual<Integer>(6, FINDING_COL_COUNT,
+    'Haupt-Grid und Panel zeigen sechs Spalten');
+  for i := 0 to FINDING_COL_COUNT - 1 do
+  begin
+    Assert.IsTrue(TFindingGridLayout.ColumnTitle(i) <> '', 'Spalte ' + IntToStr(i));
+    for j := i + 1 to FINDING_COL_COUNT - 1 do
+    begin
+      Assert.IsFalse(TFindingGridLayout.ColumnTitle(i) = TFindingGridLayout.ColumnTitle(j),
+        Format('Spalten %d und %d', [i, j]));
+    end;
+  end;
+  Assert.AreEqual<string>('', TFindingGridLayout.ColumnTitle(-1));
+  Assert.AreEqual<string>('', TFindingGridLayout.ColumnTitle(FINDING_COL_COUNT));
+end;
+
+procedure TTestFindingGridColumns.Titles_KeepTheirMsgids;
+begin
+  // Spalte -> msgid wie vor der Zusammenfuehrung (die Uebersetzungen in
+  // de.po/fr.po haengen daran); ein Tausch zweier Spalten faellt hier auf.
+  Assert.AreEqual<string>(_('File'), TFindingGridLayout.ColumnTitle(FINDING_COL_FILE));
+  Assert.AreEqual<string>(_('Method'), TFindingGridLayout.ColumnTitle(FINDING_COL_METHOD));
+  Assert.AreEqual<string>(_('Line'), TFindingGridLayout.ColumnTitle(FINDING_COL_LINE));
+  Assert.AreEqual<string>(_('Type'), TFindingGridLayout.ColumnTitle(FINDING_COL_TYPE));
+  Assert.AreEqual<string>(_('Rule'), TFindingGridLayout.ColumnTitle(FINDING_COL_RULE));
+  Assert.AreEqual<string>(_('Severity'), TFindingGridLayout.ColumnTitle(FINDING_COL_SEVERITY));
+end;
+
+procedure TTestFindingGridColumns.SetColumnTitles_FillsHeaderRow;
+var
+  G : TStringGrid;
+  i : Integer;
+begin
+  G := TStringGrid.Create(nil);
+  try
+    G.ColCount := FINDING_COL_COUNT;
+    G.RowCount := 2;
+    TFindingGridLayout.SetColumnTitles(G);
+    for i := 0 to FINDING_COL_COUNT - 1 do
+    begin
+      Assert.AreEqual<string>(TFindingGridLayout.ColumnTitle(i), G.Cells[i, 0]);
+    end;
+  finally
+    G.Free;
+  end;
+end;
+
+procedure TTestFindingGridColumns.ProgrammaticWidth_IsNoUserSizing;
+var
+  G : TColumnSizingGrid;
+begin
+  FUserSized := 0;
+  G := TColumnSizingGrid.Create(nil);
+  try
+    G.ColCount := FINDING_COL_COUNT;
+    G.OnUserColSized := CountUserSized;
+    G.ColWidths[FINDING_COL_RULE] := 200;   // wie Aufbau und Strecken
+    G.ColWidths[FINDING_COL_FILE] := 90;
+    Assert.AreEqual<Integer>(0, FUserSized, 'programmatische Breiten sind kein Ziehen');
+  finally
+    G.Free;
+  end;
+end;
+
+procedure TTestFindingGridColumns.FinishedDrag_FiresOnce;
+var
+  G : TSizingProbeGrid;
+begin
+  FUserSized := 0;
+  G := TSizingProbeGrid.Create(nil);
+  try
+    G.ColCount := FINDING_COL_COUNT;
+    G.OnUserColSized := CountUserSized;
+    G.FinishDrag(FINDING_COL_TYPE, 140);
+    Assert.AreEqual<Integer>(1, FUserSized, 'ein Ziehen, ein Ereignis');
+    Assert.AreEqual<Integer>(140, G.ColWidths[FINDING_COL_TYPE]);
+    G.ColWidths[FINDING_COL_TYPE] := 150;   // danach wieder programmatisch
+    Assert.AreEqual<Integer>(1, FUserSized);
+  finally
+    G.Free;
+  end;
+end;
+
+procedure TTestFindingGridColumns.GridWidthsText_RoundTrip;
+var
+  A, B : TStringGrid;
+  i    : Integer;
+  Text : string;
+begin
+  A := TStringGrid.Create(nil);
+  B := TStringGrid.Create(nil);
+  try
+    A.ColCount := FINDING_COL_COUNT;
+    B.ColCount := FINDING_COL_COUNT;
+    for i := 0 to FINDING_COL_COUNT - 1 do
+    begin
+      A.ColWidths[i] := 40 + 17 * i;
+    end;
+    Text := TFindingGridLayout.GridWidthsText(A);
+    Assert.AreEqual<Integer>(FINDING_COL_COUNT, Length(Text.Split([','])),
+      'ein Wert je Spalte');
+    Assert.IsTrue(TFindingGridLayout.ApplyGridWidthsText(B, Text));
+    // Beide Grids ohne Fenster messen in 96 DPI - hin und zurueck gleich.
+    // Die Normierung selbst rechnet GridWidthsText_NormalisesTo96Dpi.
+    for i := 0 to FINDING_COL_COUNT - 1 do
+    begin
+      Assert.AreEqual<Integer>(A.ColWidths[i], B.ColWidths[i], Format('Spalte %d', [i]));
+    end;
+  finally
+    B.Free;
+    A.Free;
+  end;
+end;
+
+procedure TTestFindingGridColumns.GridWidthsText_NormalisesTo96Dpi;
+var
+  A, B : TStringGrid;
+  i    : Integer;
+begin
+  A := TStringGrid.Create(nil);
+  B := TStringGrid.Create(nil);
+  try
+    A.ColCount := FINDING_COL_COUNT;
+    B.ColCount := FINDING_COL_COUNT;
+    // ScaleForPPI setzt die DPI auch ohne Fenster (Vcl.Controls). Erst
+    // skalieren, dann die Breiten setzen - ScaleForPPI skaliert vorhandene
+    // Breiten mit.
+    A.ScaleForPPI(144);
+    B.ScaleForPPI(120);
+    Assert.AreEqual<Integer>(144, A.CurrentPPI, 'Vorbedingung: Grid A misst in 144 DPI');
+    for i := 0 to FINDING_COL_COUNT - 1 do
+    begin
+      A.ColWidths[i] := 150;   // 150 px bei 144 DPI sind 100 px bei 96 DPI
+    end;
+    Assert.AreEqual<string>('100,100,100,100,100,100',
+      TFindingGridLayout.GridWidthsText(A), 'auf 96 DPI normiert');
+    Assert.IsTrue(TFindingGridLayout.ApplyGridWidthsText(B, '100,100,100,100,100,100'));
+    for i := 0 to FINDING_COL_COUNT - 1 do
+    begin
+      Assert.AreEqual<Integer>(125, B.ColWidths[i],
+        Format('Spalte %d: 100 px bei 96 DPI sind 125 px bei 120 DPI', [i]));
+    end;
+  finally
+    B.Free;
+    A.Free;
+  end;
+end;
+
+procedure TTestFindingGridColumns.GridWidthsText_ClampsToTheReadableRange;
+var
+  A, B : TStringGrid;
+  W    : TArray<Integer>;
+  Text : string;
+begin
+  A := TStringGrid.Create(nil);
+  B := TStringGrid.Create(nil);
+  try
+    A.ColCount := FINDING_COL_COUNT;
+    B.ColCount := FINDING_COL_COUNT;
+    // TCustomGrid.MouseUp nimmt jede Breite ab 2 px an - fast zugeschoben,
+    // und eine Spalte breiter als die Obergrenze:
+    A.ColWidths[FINDING_COL_METHOD] := 5;
+    A.ColWidths[FINDING_COL_RULE]   := TFindingGridLayout.MAX_COL_WIDTH + 500;
+    Text := TFindingGridLayout.GridWidthsText(A);
+    Assert.IsTrue(TFindingGridLayout.TryTextToWidths(Text, FINDING_COL_COUNT, W),
+      'was das Grid schreibt, liest es beim naechsten Start wieder');
+    Assert.AreEqual<Integer>(TFindingGridLayout.MIN_COL_WIDTH, W[FINDING_COL_METHOD]);
+    Assert.AreEqual<Integer>(TFindingGridLayout.MAX_COL_WIDTH, W[FINDING_COL_RULE]);
+    Assert.IsTrue(TFindingGridLayout.ApplyGridWidthsText(B, Text),
+      'der ganze Satz gilt, nicht nur die Vorgabe');
+  finally
+    B.Free;
+    A.Free;
+  end;
+end;
+
+procedure TTestFindingGridColumns.ApplyGridWidthsText_Invalid_GridUnchanged;
+var
+  G : TStringGrid;
+begin
+  G := TStringGrid.Create(nil);
+  try
+    G.ColCount := FINDING_COL_COUNT;
+    G.ColWidths[FINDING_COL_FILE] := 77;
+    Assert.IsFalse(TFindingGridLayout.ApplyGridWidthsText(G, '90,85,40'),
+      'drei Werte fuer sechs Spalten');
+    Assert.IsFalse(TFindingGridLayout.ApplyGridWidthsText(G, ''));
+    Assert.IsFalse(TFindingGridLayout.ApplyGridWidthsText(G, '90,85,40,72,abc,64'));
+    Assert.AreEqual<Integer>(77, G.ColWidths[FINDING_COL_FILE],
+      'das Grid bleibt, wie es war');
+  finally
+    G.Free;
+  end;
+end;
+
+{ TTestFindingJumpStatus }
+
+procedure TTestFindingJumpStatus.Outcome_FromKindAndSuccess;
+begin
+  Assert.AreEqual<Integer>(Ord(fjoOpened), Ord(PAS_JUMP_OUTCOME[True]));
+  Assert.AreEqual<Integer>(Ord(fjoDfmAsText), Ord(DFM_JUMP_OUTCOME[True]));
+  Assert.AreEqual<Integer>(Ord(fjoNotOpened), Ord(PAS_JUMP_OUTCOME[False]),
+    '.pas ohne Erfolg');
+  Assert.AreEqual<Integer>(Ord(fjoNotOpened), Ord(DFM_JUMP_OUTCOME[False]),
+    '.dfm ohne Erfolg (Rueckfrage der IDE abgebrochen)');
+end;
+
+procedure TTestFindingJumpStatus.NotOpened_DiffersFromOpened_NamesFileAndLine;
+var
+  Opened, DfmText, NotOpened : string;
+begin
+  Opened    := FindingJumpStatusText(fjoOpened, 'proj\uOrder.pas', 42);
+  DfmText   := FindingJumpStatusText(fjoDfmAsText, 'proj\uOrder.pas', 42);
+  NotOpened := FindingJumpStatusText(fjoNotOpened, 'proj\uOrder.pas', 42);
+  Assert.IsFalse(Opened = NotOpened, 'ein gescheiterter Sprung meldet nicht "Opened"');
+  Assert.IsFalse(DfmText = NotOpened);
+  Assert.IsTrue(Pos('uOrder.pas', NotOpened) > 0, 'Dateiname');
+  Assert.IsTrue(Pos('42', NotOpened) > 0, 'Zeile');
+end;
+
+procedure TTestFindingJumpStatus.Texts_ShowFileNameNotPath;
+var
+  O : TFindingJumpOutcome;
+  S : string;
+begin
+  for O := Low(TFindingJumpOutcome) to High(TFindingJumpOutcome) do
+  begin
+    S := FindingJumpStatusText(O, 'proj\sub\uOrder.dfm', 7);
+    Assert.IsTrue(Pos('uOrder.dfm', S) > 0, 'Dateiname');
+    Assert.IsTrue(Pos('sub\', S) = 0, 'kein Pfad');
+  end;
+end;
+
+procedure TTestFindingJumpStatus.NotOpened_WithoutLine_HasNoLineNumber;
+var
+  S : string;
+begin
+  S := FindingJumpStatusText(fjoNotOpened, 'proj\uOrder.pas', 0);
+  Assert.IsTrue(Pos('uOrder.pas', S) > 0, 'Dateiname');
+  Assert.IsTrue(Pos('0', S) = 0, 'keine "Line: 0"');
+  Assert.IsFalse(S = FindingJumpStatusText(fjoNotOpened, 'proj\uOrder.pas', 1),
+    'eigener Text ohne Zeile');
 end;
 
 end.

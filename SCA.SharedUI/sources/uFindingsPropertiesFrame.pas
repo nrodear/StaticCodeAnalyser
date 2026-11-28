@@ -358,54 +358,40 @@ type
   // Derselbe Crack fuer die Schweregrad-Combo (LayoutToolbar).
   TComboBoxAccess = class(TComboBox);
 
-  // Meldet, wenn der NUTZER eine Spalte mit der Maus gezogen hat.
-  // ColWidthsChanged feuert auch bei jeder programmatischen Breite (Aufbau,
-  // Strecken der Rule-Spalte, DPI-Wechsel) - nur waehrend gsColSizing ist
-  // es die Maus (TCustomGrid.MouseUp setzt die Breite, BEVOR es den
-  // Zustand zuruecknimmt).
+  // Das Zieh-Ereignis (der NUTZER hat eine Spalte gezogen) erbt es von
+  // TColumnSizingGrid - dasselbe wie im Haupt-Grid (uFindingGridRenderer).
   //
-  // Und es markiert die Spanne, in der das MAUSRAD die Auswahl bewegt:
+  // Dazu markiert es die Spanne, in der das MAUSRAD die Auswahl bewegt:
   // TCustomGrid.DoMouseWheelDown/Up setzt Row, das ruft FocusCell und der
   // Click. Ein OnClick in dieser Spanne ist kein Mausklick (InWheelMove) -
   // exakt, ohne Zeitfenster, und try/finally nimmt die Marke auch dann
   // zurueck, wenn das Rad am Listenende keine Zeile mehr bewegt.
-  TFindingsGrid = class(TStringGrid)
+  TFindingsGrid = class(TColumnSizingGrid)
   strict private
-    FOnUserColSized : TNotifyEvent;
     FWheelMoveDepth : Integer;
   protected
-    procedure ColWidthsChanged; override;
     function DoMouseWheelDown(Shift: TShiftState;
       MousePos: TPoint): Boolean; override;
     function DoMouseWheelUp(Shift: TShiftState;
       MousePos: TPoint): Boolean; override;
   public
     function InWheelMove: Boolean;
-    property OnUserColSized: TNotifyEvent
-      read FOnUserColSized write FOnUserColSized;
   end;
 
 const
-  // Spalten-Layout - IDENTISCH zum Haupt-Grid des Plugins
-  // (uIDEAnalyserForm.BuildResultGrid): File / Method / Line / Type /
-  // Rule / Severity, gleiche Reihenfolge, gleiche Titel-msgids. Die
+  // Spalten-Layout - die gemeinsame Definition beider Plugin-Grids
+  // (uFindingGridRenderer, FINDING_COL_*): File / Method / Line / Type /
+  // Rule / Severity, Titel ueber TFindingGridLayout.ColumnTitle. Die
   // Datei-Spalte ist im Einzeldatei-Panel fast immer gleich (.pas oder
   // die Partner-.dfm), steht aber wie im Haupt-Grid (Nutzer-Auftrag
-  // 2026-11-13: gleiche Spalten).
-  COL_FILE     = 0;
-  COL_METHOD   = 1;
-  COL_LINE     = 2;
-  COL_TYPE     = 3;
-  COL_RULE     = 4;
-  COL_SEVERITY = 5;
-  COL_COUNT    = 6;
-
-  HEADER_FILE     = 'File';
-  HEADER_METHOD   = 'Method';
-  HEADER_LINE     = 'Line';
-  HEADER_TYPE     = 'Type';
-  HEADER_RULE     = 'Rule';
-  HEADER_SEVERITY = 'Severity';
+  // 2026-11-13: gleiche Spalten). Die kurzen Namen bleiben als Aliase.
+  COL_FILE     = FINDING_COL_FILE;
+  COL_METHOD   = FINDING_COL_METHOD;
+  COL_LINE     = FINDING_COL_LINE;
+  COL_TYPE     = FINDING_COL_TYPE;
+  COL_RULE     = FINDING_COL_RULE;
+  COL_SEVERITY = FINDING_COL_SEVERITY;
+  COL_COUNT    = FINDING_COL_COUNT;
 
   COMBO_ALL                 = 'All severities';
   COMBO_ERRORS_ONLY         = 'Errors only';
@@ -470,13 +456,6 @@ begin
 end;
 
 { TFindingsGrid }
-
-procedure TFindingsGrid.ColWidthsChanged;
-begin
-  inherited;
-  if (FGridState = gsColSizing) and Assigned(FOnUserColSized) then
-    FOnUserColSized(Self);
-end;
 
 function TFindingsGrid.DoMouseWheelDown(Shift: TShiftState;
   MousePos: TPoint): Boolean;
@@ -710,12 +689,7 @@ begin
   // Header-Captions setzen (im Virtual-Mode liefert GetCellText sie bei
   // ARow=0; aber DefaultDrawing=False zeichnet auch den Header via
   // OnDrawCell, der ueber GetCellText geht - hier nur defensiv setzen).
-  FGrid.Cells[COL_FILE,     0] := _(HEADER_FILE);
-  FGrid.Cells[COL_METHOD,   0] := _(HEADER_METHOD);
-  FGrid.Cells[COL_LINE,     0] := _(HEADER_LINE);
-  FGrid.Cells[COL_TYPE,     0] := _(HEADER_TYPE);
-  FGrid.Cells[COL_RULE,     0] := _(HEADER_RULE);
-  FGrid.Cells[COL_SEVERITY, 0] := _(HEADER_SEVERITY);
+  TFindingGridLayout.SetColumnTitles(FGrid);
 
   FGrid.ColWidths[COL_FILE]     := W_FILE;
   FGrid.ColWidths[COL_METHOD]   := W_METHOD;
@@ -1322,14 +1296,7 @@ begin
   Result := '';
   if ARow = 0 then
   begin
-    case ACol of
-      COL_FILE:     Result := _(HEADER_FILE);
-      COL_METHOD:   Result := _(HEADER_METHOD);
-      COL_LINE:     Result := _(HEADER_LINE);
-      COL_TYPE:     Result := _(HEADER_TYPE);
-      COL_RULE:     Result := _(HEADER_RULE);
-      COL_SEVERITY: Result := _(HEADER_SEVERITY);
-    end;
+    Result := TFindingGridLayout.ColumnTitle(ACol);
     Exit;
   end;
   if (ARow - 1) >= FVisibleRows.Count then Exit;
@@ -1516,34 +1483,20 @@ begin
 end;
 
 function TFindingsPropertiesFrame.ColumnWidthsText: string;
-var
-  W   : array[0..COL_COUNT - 1] of Integer;
-  i   : Integer;
-  PPI : Integer;
+// Normierung auf 96 DPI und Format teilt das Panel mit dem Haupt-Grid
+// (TFindingGridLayout.GridWidthsText).
 begin
   Result := '';
   if not FUserSizedCols then Exit;
-  PPI := FGrid.CurrentPPI;
-  if PPI <= 0 then PPI := 96;
-  for i := 0 to COL_COUNT - 1 do
-    W[i] := MulDiv(FGrid.ColWidths[i], 96, PPI);
-  Result := TFindingGridLayout.WidthsToText(W);
+  Result := TFindingGridLayout.GridWidthsText(FGrid);
 end;
 
 function TFindingsPropertiesFrame.ApplyColumnWidthsText(
   const AText: string): Boolean;
-var
-  W   : TArray<Integer>;
-  i   : Integer;
-  PPI : Integer;
 begin
-  Result := TFindingGridLayout.TryTextToWidths(AText, COL_COUNT, W);
-  if not Result then Exit;
-  PPI := FGrid.CurrentPPI;
-  if PPI <= 0 then PPI := 96;
-  for i := 0 to COL_COUNT - 1 do
-    FGrid.ColWidths[i] := MulDiv(W[i], PPI, 96);
-  FUserSizedCols := True;
+  Result := TFindingGridLayout.ApplyGridWidthsText(FGrid, AText);
+  if Result then
+    FUserSizedCols := True;
 end;
 
 procedure TFindingsPropertiesFrame.StretchRuleColumn;
