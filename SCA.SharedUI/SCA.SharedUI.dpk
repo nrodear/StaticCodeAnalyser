@@ -119,6 +119,7 @@ contains
   uFindingGridRenderer in 'sources\uFindingGridRenderer.pas',
   uFindingsPropertiesFrame in 'sources\uFindingsPropertiesFrame.pas',
   uFuzzyComboSearch in 'sources\uFuzzyComboSearch.pas',
+  uFuzzyMatch in 'sources\uFuzzyMatch.pas',
   uHintTextLayout in 'sources\uHintTextLayout.pas',
   uHitCacheRepair in 'sources\uHitCacheRepair.pas',
   uIDEColors in 'sources\uIDEColors.pas',

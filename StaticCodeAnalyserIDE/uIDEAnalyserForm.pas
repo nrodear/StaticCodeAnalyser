@@ -31,7 +31,7 @@ uses
   uFindingGridRenderer, uFindingFilter,
   uUiElementRegistry,                      // TUiElementRegistry - AddUiElements-Signatur
   uFindingFileIndex,                       // TFindingFileIndex - Dock-Funde je Datei (FFileIndex)
-  uFuzzyComboSearch;              // tippbare Filter-Combo mit Fuzzy-Suche
+  uFuzzyComboSearch, uFuzzyMatch; // tippbare Filter-Combo; FuzzySearchTerms der Grid-Suche
 
 const
   // Deferred-Layout-Recompute nach IDE-Dock-Vorgang: SetParent posted diese

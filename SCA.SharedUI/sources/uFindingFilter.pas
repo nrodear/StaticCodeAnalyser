@@ -151,7 +151,7 @@ type
     TypeFilter : TTypeFilter;
     SearchLow  : string;
     // Fuzzy-Suche (IDE-Haupt-Grid, Nico-Entscheid 2026-11-14): die Begriffe
-    // aus uFuzzyComboSearch.FuzzySearchTerms. Gesetzt gewinnt sie gegen
+    // aus uFuzzyMatch.FuzzySearchTerms. Gesetzt gewinnt sie gegen
     // SearchLow - derselbe Matcher wie im Datei-Fund-Panel (FuzzyMatchTerms)
     // ueber dieselben Felder wie die Teilstring-Suche. Leer = Teilstring-
     // Suche ueber SearchLow wie bisher (die EXE). Das Feld ist verwaltet:
@@ -240,9 +240,12 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  System.SysUtils, System.Character, System.Generics.Defaults,
-  uAnalyserTypes,    // SeverityFromText, TFindingSeverity
-  uFuzzyComboSearch, // FuzzyMatchTerms - derselbe Matcher wie das Datei-Fund-Panel
+  System.SysUtils, System.Generics.Defaults,
+  uAnalyserTypes,    // SeverityFromKindLevel, TFindingSeverity
+  // ContainsFolded + FuzzyMatchTerms - dieselbe Faltung und derselbe
+  // Matcher wie das Datei-Fund-Panel, VCL-frei (bis 2026-11-28 kam das
+  // ueber uFuzzyComboSearch und zog Vcl.StdCtrls & Co. mit herein).
+  uFuzzyMatch,
   uLocalization;     // _() fuer die Separator-Captions der Filter-Combo
 
 // Such-Schluesselworte pro Kind. Enthaelt sowohl die englische als auch
@@ -430,56 +433,13 @@ end;
 
 // ---------------------------------------------------------------------------
 // Perf (2026-07-05): P11b - allokationsfreie Suche im Matches-Hot-Path.
+// Die Teilstring-Suche laeuft ueber uFuzzyMatch.ContainsFolded: lowert
+// zeichenweise (FoldLower) ohne Kopie des Strings. Bis 2026-11-28 stand
+// hier eine eigene, zeichengleiche Fassung (LowerCharBmp +
+// ContainsLoweredNoAlloc) - zwei Faltungen, die getrennt gepflegt werden
+// mussten (Review-Befund m8). Leere Needle -> False (Pos-Konvention), der
+// Caller filtert das aber schon per C.SearchLow <> '' weg.
 // ---------------------------------------------------------------------------
-
-// Lowert genau EIN UTF-16-Zeichen invariant (ASCII-Fast-Path, sonst
-// TCharHelper.ToLower aus System.Character). Kein Heap-Zugriff.
-// BEWUSST NICHT locale-sensitiv wie TStringHelper.ToLower (LCMapString):
-// die Filter-Treffermenge soll nicht von der Windows-Locale abhaengen
-// (Review 2026-07-05; Abweichung nur auf Sonder-Locales wie tr/az -
-// auf de/en ist das Mapping fuer alle BMP-Zeichen identisch).
-// ASCII-Grenze als Ord-Vergleich: "AChar < #128" verglich seit 2026-07-05
-// in Wahrheit mit U+20AC ($HIGHCHARUNICODE OFF: #128 ist ein AnsiChar,
-// cp1252 macht daraus das Euro-Zeichen) - Umlaute und alle Zeichen unter
-// U+20AC blieben ungefaltet, "uebergabe" fand das grosse U-Umlaut nicht.
-function LowerCharBmp(const AChar: Char): Char; inline;
-begin
-  if (AChar >= 'A') and (AChar <= 'Z') then
-    Result := Char(Word(AChar) + 32)
-  else if Ord(AChar) < $80 then
-    Result := AChar
-  else
-    Result := AChar.ToLower;
-end;
-
-// Case-insensitives Contains OHNE String-Allokation. ANeedleLow ist bereits
-// lowercased (Criteria.SearchLow - der Aufrufer lowert einmal). Liefert
-// dasselbe Ergebnis wie Pos(ANeedleLow, AHaystack.ToLower) > 0, da ToLower
-// pro UTF-16-Einheit 1:1 mapped - nur eben ohne die Vollkopie des Strings.
-// Leere Needle -> False (Pos(''-Konvention), der Caller filtert das aber
-// schon per C.SearchLow <> '' weg.
-function ContainsLoweredNoAlloc(const ANeedleLow, AHaystack: string): Boolean;
-var
-  LenN, LenH : Integer;
-  i, j       : Integer;
-  First      : Char;
-begin
-  Result := False;
-  LenN := Length(ANeedleLow);
-  if LenN = 0 then Exit;
-  LenH := Length(AHaystack);
-  if LenH < LenN then Exit;
-  First := ANeedleLow[1];
-  for i := 1 to LenH - LenN + 1 do
-  begin
-    if LowerCharBmp(AHaystack[i]) <> First then Continue;
-    j := 2;
-    while (j <= LenN) and
-          (LowerCharBmp(AHaystack[i + j - 1]) = ANeedleLow[j]) do
-      Inc(j);
-    if j > LenN then Exit(True);
-  end;
-end;
 
 // Suche - matcht gegen alle sichtbaren Grid-Spalten und zusaetzlich gegen
 // Kind-Schluesselworte (DE + EN). Damit findet "Memory" alle Memory-Leaks,
@@ -498,7 +458,7 @@ end;
 // Teilstring (C.SearchLow, die EXE) - Perf (2026-07-05): P11b - vorher 8
 // ToLower/ExtractFileName-String-Allokationen PRO Finding PRO Filterlauf
 // (= pro Tastendruck im Suchfeld ueber die komplette Befundliste).
-// ContainsLoweredNoAlloc lowert zeichenweise ohne Kopie - identische
+// ContainsFolded lowert zeichenweise ohne Kopie - identische
 // Treffermenge. Der fruehere separate ExtractFileName-Vergleich war
 // redundant: der Basename ist ein Suffix von F.FileName, jeder
 // Basename-Treffer traf damit zwangslaeufig auch den Volltext-Check auf
@@ -519,13 +479,13 @@ begin
        KindSearchKeywords(F.Kind)], {APathCell=}0));
   if C.SearchLow = '' then
     Exit(True);
-  Result := ContainsLoweredNoAlloc(C.SearchLow, F.FileName)     or
-            ContainsLoweredNoAlloc(C.SearchLow, F.MethodName)   or
-            ContainsLoweredNoAlloc(C.SearchLow, F.LineNumber)   or
-            ContainsLoweredNoAlloc(C.SearchLow, F.TypeText)     or
-            ContainsLoweredNoAlloc(C.SearchLow, F.MissingVar)   or
-            ContainsLoweredNoAlloc(C.SearchLow, F.DisplayMessage) or
-            ContainsLoweredNoAlloc(C.SearchLow, F.SeverityText) or
+  Result := ContainsFolded(C.SearchLow, F.FileName)       or
+            ContainsFolded(C.SearchLow, F.MethodName)     or
+            ContainsFolded(C.SearchLow, F.LineNumber)     or
+            ContainsFolded(C.SearchLow, F.TypeText)       or
+            ContainsFolded(C.SearchLow, F.MissingVar)     or
+            ContainsFolded(C.SearchLow, F.DisplayMessage) or
+            ContainsFolded(C.SearchLow, F.SeverityText)   or
             (Pos(C.SearchLow, KindSearchKeywords(F.Kind)) > 0);
 end;
 
