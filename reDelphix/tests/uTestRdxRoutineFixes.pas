@@ -53,6 +53,11 @@ type
     [Test] procedure Block_Finder;
     [Test] procedure Sca164_DocCommentsBlankLine;
     [Test] procedure Sca164_OneLiner_BlankBefore;
+    // Die Leerzeile davor geht NICHT mit, wenn die Zeile davor auf ein
+    // Zeichen ueber ASCII endet (u-Umlaut, S-Hatschek - beide unter
+    // U+20AC - und das Euro-Zeichen): bis 2026-11-28 verglich TakeBlankLine
+    // mit '#128', unter $HIGHCHARUNICODE OFF U+20AC.
+    [Test] procedure Sca164_OneLiner_BlankBefore_NonAsciiEnd_Stays;
     [Test] procedure Sca164_Forward;
     [Test] procedure Sca164_Marker;
     [Test] procedure Sca164_BalancedIfdef;
@@ -438,6 +443,36 @@ begin
   Assert.AreEqual(';'#10, P.Edits[0].NewText);
   Assert.AreEqual(InImpl(['procedure A; begin end;',
     'procedure B; begin A; end;']), Apply(Src, P.Edits));
+end;
+
+procedure TTestRdxRoutineFixes.Sca164_OneLiner_BlankBefore_NonAsciiEnd_Stays;
+const
+  // Vierstellig: zweistellige Hex-Literale ab #$80 waeren AnsiChar
+  // (tools/char_literal_gate.py). S-Hatschek U+0160 statt Omega: der
+  // FPC-Pruefstand fuehrt die Quelle durch eine AnsiString-TStringList
+  // (cp1252), Omega kaeme dort als '?' an - U+0160 hat in cp1252 einen
+  // Platz ($8A) und ueberlebt.
+  CHARS : array[0..2] of Char = (#$00FC, #$0160, #$20AC);
+var
+  P   : TRdxRoutinePlan;
+  R   : string;
+  Src : string;
+  C   : Char;
+begin
+  for C in CHARS do
+  begin
+    Src := InImpl(['procedure A; begin end; // Gr' + C, '',
+      'procedure Dead; begin end;', 'procedure B; begin A; end;']);
+    P := PlanOf(Src, 6, Msg('Dead'), R);
+    Assert.AreEqual('', R, 'Grund');
+    // Der Bereich beginnt auf der Zeile des Einzeilers, die Leerzeile
+    // davor bleibt stehen.
+    Assert.AreEqual<Integer>(6, P.Edits[0].Span.StartLine,
+      'Startzeile, Ord ' + IntToStr(Ord(C)));
+    Assert.AreEqual(InImpl(['procedure A; begin end; // Gr' + C, '',
+      'procedure B; begin A; end;']), Apply(Src, P.Edits),
+      'Text, Ord ' + IntToStr(Ord(C)));
+  end;
 end;
 
 procedure TTestRdxRoutineFixes.Sca164_Forward;
