@@ -1,0 +1,43 @@
+# GitHub Actions workflow: kein AnsiChar-Zeichenliteral im eigenen
+# Pascal-Code.
+#
+# Hintergrund (gemessen 2026-11-15 per Sonde): unter {$HIGHCHARUNICODE OFF}
+# (Delphi-Voreinstellung) sind #128..#255 und zweistellige #$80..#$FF
+# AnsiChar. Im Vergleich mit einem Char wandelt der Compiler sie ueber
+# cp1252 - #128 wird U+20AC (Euro), nicht U+0080. 'if C < #128' galt so
+# fuer Umlaute, Griechisch und Kyrillisch; zwei Stellen standen monatelang
+# unbemerkt auf main.
+#
+# Lokal vorab pruefen: `python tools/char_literal_gate.py` (und --selftest)
+
+name: Char-Literal
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  char-literal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selbsttest des Gates
+        run: python3 tools/char_literal_gate.py --selftest
+
+      - name: Run char-literal gate
+        run: python3 tools/char_literal_gate.py
+
+      - name: Erklaerung (bei Fehlschlag)
+        if: failure()
+        run: |
+          echo "Regel: #128..#255 und #\$80..#\$FF sind AnsiChar und werden"
+          echo "im Char-Kontext ueber cp1252 gewandelt (#128 = U+20AC)."
+          echo ""
+          echo "Zwei zulaessige Wege:"
+          echo "  1. Numerisch vergleichen (Ord(C) < \$80) oder vierstellig"
+          echo "     schreiben (#\$0080, #\$00FC) - vierstellig ist WideChar."
+          echo "  2. Ist cp1252/AnsiChar/Byte wirklich gemeint: die Zeile mit"
+          echo "     '// char-literal-gate: ansi <Grund>' markieren."

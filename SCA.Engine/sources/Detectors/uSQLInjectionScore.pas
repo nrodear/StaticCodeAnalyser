@@ -192,7 +192,7 @@ begin
           // aber falls doch: defensive Defaults beschreiben den Zustand.
           Score      := 1;
           Reason     := 'Keine erkennbare Konkatenation';
-          Suggestion := 'Pr'#$FC'fen ob hier wirklich ein SQL-Injection-Risiko vorliegt.';
+          Suggestion := 'Pr'#$00FC'fen ob hier wirklich ein SQL-Injection-Risiko vorliegt.';
         end;
       1:
         begin

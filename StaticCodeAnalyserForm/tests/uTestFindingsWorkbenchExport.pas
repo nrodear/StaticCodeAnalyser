@@ -283,18 +283,18 @@ begin
   Findings := TObjectList<TLeakFinding>.Create(True);
   try
     Findings.Add(MakeFinding(fkMemoryLeak, 'src\A.pas', 10,
-      'PR'#$DC'FUNG offen'));
+      'PR'#$00DC'FUNG offen'));
     Html := Render(Findings);
   finally
     Findings.Free;
   end;
   // Der Text steht EINMAL in der Seite, in seiner Originalschreibung -
   // sichtbar in der Zeile. Kein zweites, gesenktes Exemplar daneben.
-  Assert.IsTrue(Pos('PR'#$DC'FUNG offen', Html) > 0,
+  Assert.IsTrue(Pos('PR'#$00DC'FUNG offen', Html) > 0,
     'der Detailtext fehlt in der Fundzeile');
   Assert.AreEqual<Integer>(0, Pos('data-search="', Html),
     'der Suchblob je Fund ist zurueck - er verdoppelt die Zeile');
-  Assert.AreEqual<Integer>(0, Pos('pr'#$FC'fung offen', Html),
+  Assert.AreEqual<Integer>(0, Pos('pr'#$00FC'fung offen', Html),
     'gesenktes Zweitexemplar des Detailtexts in der Seite');
   // Beide Seiten des Vergleichs senken mit DEMSELBEN toLowerCase.
   Assert.IsTrue(Pos('tb._s = t.toLowerCase();', Html) > 0,
@@ -1458,7 +1458,7 @@ begin
   SL := TStringList.Create;
   try
     for i := 1 to 5 do
-      SL.Add('zeile' + IntToStr(i) + ' pr'#$FC'ft Gr'#$F6#$DF'e;');
+      SL.Add('zeile' + IntToStr(i) + ' pr'#$00FC'ft Gr'#$00F6#$00DF'e;');
     SL.WriteBOM := False;
     SL.SaveToFile(Datei, TEncoding.UTF8);
   finally
@@ -1472,10 +1472,10 @@ begin
     Findings.Free;
     if TFile.Exists(Datei) then TFile.Delete(Datei);
   end;
-  Assert.IsTrue(Pos('zeile3 pr'#$FC'ft Gr'#$F6#$DF'e;', Html) > 0,
+  Assert.IsTrue(Pos('zeile3 pr'#$00FC'ft Gr'#$00F6#$00DF'e;', Html) > 0,
     'die Umlaute des UTF-8-ohne-BOM-Quelltexts kommen nicht heil im '
     + 'Ausschnitt an - der Lader dekodiert als ANSI');
-  Assert.AreEqual<Integer>(0, Pos('pr'#$C3#$BC'ft', Html),
+  Assert.AreEqual<Integer>(0, Pos('pr'#$00C3#$00BC'ft', Html),
     'Mojibake im Ausschnitt - genau die Doppel-Zeichen-Folge einer '
     + 'ANSI-Fehldekodierung');
 end;

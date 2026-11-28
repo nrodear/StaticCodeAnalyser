@@ -966,7 +966,7 @@ begin
   for i := 0 to 255 do
     Assert.AreEqual<Integer>(i, Ord(Decoded[i + 1]), 'Byte ' + IntToStr(i));
   // Mit BOM: der BOM faellt weg, der Rest in seiner Kodierung.
-  Body := '{ f' + #$FC + 'r } x';
+  Body := '{ f' + #$00FC + 'r } x';
   Assert.AreEqual(Body, TRdxTypeProof.NeighbourText(WithBom(UTF8_BOM,
     TEncoding.UTF8.GetBytes(Body))), 'UTF-8 mit BOM');
   Assert.AreEqual(Body, TRdxTypeProof.NeighbourText(WithBom(UTF16LE_BOM,
@@ -980,7 +980,7 @@ begin
   // vor der Deklaration.
   Body := Join(['unit preferences;', 'interface', 'type',
     '  TfrmPreferences = class(TForm)', '  end;', 'var',
-    '  { Einstellungen f' + #$FC + 'r den Dialog } frmPreferences: '
+    '  { Einstellungen f' + #$00FC + 'r den Dialog } frmPreferences: '
     + 'TfrmPreferences;', 'implementation', 'end.']);
   Src := Join(['unit main;', 'interface', 'uses', '  SysUtils, preferences;',
     'type', '  TMainForm = class(TExtForm)', '    procedure Done;', '  end;',

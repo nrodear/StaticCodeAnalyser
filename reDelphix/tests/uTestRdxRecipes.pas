@@ -776,7 +776,11 @@ begin
   // Ein Nicht-ASCII-Zeichen auf EINER Seite reicht.
   Assert.IsFalse(TRdxRecipes.TargetsComparable(AS_UTF8, 'Text'), 'links');
   Assert.IsFalse(TRdxRecipes.TargetsComparable('Text', AS_ANSI), 'rechts');
-  Assert.IsFalse(TRdxRecipes.TargetsComparable('A'#128, 'B'), '#128');
+  // Die Grenze selbst: U+0080 vierstellig - '#128' waere unter
+  // $HIGHCHARUNICODE OFF das Euro-Zeichen U+20AC (cp1252) und pruefte
+  // die Grenze gar nicht (tools/char_literal_gate.py).
+  Assert.IsFalse(TRdxRecipes.TargetsComparable('A'#$0080, 'B'), 'U+0080');
+  Assert.IsFalse(TRdxRecipes.TargetsComparable('A'#$20AC, 'B'), 'U+20AC');
   // Ein Aufruf zaehlt in der Vergleichsform ohne Argumente (TargetKey):
   // ein Umlaut im Argument laesst den Vergleich stehen.
   Assert.IsTrue(TRdxRecipes.TargetsComparable(

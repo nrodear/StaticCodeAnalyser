@@ -86,9 +86,10 @@ implementation
 
 const
   // Muss identisch zu uLeakDetector2 / uFixHint sein. Bewusst als
-  // #$FC-Escape statt Literal-Umlaut - so ist die Testdatei ASCII und
-  // kann kein Encoding-Drift-Opfer werden.
-  SFX_RETURN_VALUE = ' - R'#$FC'ckgabewert';
+  // #$00FC-Escape statt Literal-Umlaut - so ist die Testdatei ASCII und
+  // kann kein Encoding-Drift-Opfer werden. Vierstellig: #$FC waere ein
+  // AnsiChar und hinge an der Build-Codepage (tools/char_literal_gate.py).
+  SFX_RETURN_VALUE = ' - R'#$00FC'ckgabewert';
 
   // Marker, die jede der drei fkMemoryLeak-Varianten eindeutig
   // identifizieren (je genau ein Vorkommen in uFixHint.pas):

@@ -960,7 +960,7 @@ end;
 
 procedure TTestExportHtml.ReportFile_HasUtf8Bom_AndDecodesAsUtf8;
 // Byte-Ebene: EF BB BF am Anfang, und das c-cedille der Sprachauswahl
-// ('Fran'#$E7'ais', vom Generator emittiert) liegt als UTF-8 auf
+// ('Fran'#$00E7'ais', vom Generator emittiert) liegt als UTF-8 auf
 // Platte. Der Chunked-Write-Test liest nur Text zurueck und KANN den
 // BOM nicht sehen (ReadAllText schluckt ihn).
 var
@@ -990,7 +990,7 @@ begin
   Assert.IsTrue(Length(Bytes) > 3, 'Datei nicht leer');
   Assert.IsTrue((Bytes[0] = $EF) and (Bytes[1] = $BB) and (Bytes[2] = $BF),
     'UTF-8-BOM fehlt (Export-Konvention)');
-  Assert.IsTrue(Txt.Contains('Fran' + #$E7 + 'ais'),
+  Assert.IsTrue(Txt.Contains('Fran' + #$00E7 + 'ais'),
     'Nicht-ASCII-Inhalt liegt als gueltiges UTF-8 auf Platte');
 end;
 
@@ -1082,15 +1082,15 @@ begin
   Findings := TObjectList<TLeakFinding>.Create(True);
   try
     Fnd := MakeFinding(fkMemoryLeak, FIXTURE_PAS, 9, 'x not freed');
-    Fnd.MethodName := 'PR' + #$DC + 'FUNG';   // grosses Ue
+    Fnd.MethodName := 'PR' + #$00DC + 'FUNG';   // grosses Ue
     Findings.Add(Fnd);
     Html := RenderFindings(Findings);
   finally
     Findings.Free;
   end;
-  Assert.IsTrue(Pos('pr' + #$FC + 'fung', Html) > 0,
+  Assert.IsTrue(Pos('pr' + #$00FC + 'fung', Html) > 0,
     'Blob traegt die Unicode-gesenkte Form (kleines ue)');
-  Assert.AreEqual<Integer>(0, Pos('pr' + #$DC + 'fung', Html),
+  Assert.AreEqual<Integer>(0, Pos('pr' + #$00DC + 'fung', Html),
     'kein stehengebliebenes grosses Ue im gesenkten Blob');
 end;
 

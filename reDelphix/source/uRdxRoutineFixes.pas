@@ -576,7 +576,11 @@ begin
   if AMap.Raw(Start) = '' then
     Dec(Start);
   L := AMap.Raw(Start);
-  if (Start > AFloor) and (L <> '') and (L[Length(L)] < #128) then
+  // ASCII-Grenze als Ord-Vergleich: "L[..] < #128" verglich unter
+  // $HIGHCHARUNICODE OFF mit U+20AC (#128 ist AnsiChar, cp1252 macht das
+  // Euro-Zeichen daraus) - jede Zeile auf Umlaut, Griechisch oder
+  // Kyrillisch galt als ASCII (tools/char_literal_gate.py).
+  if (Start > AFloor) and (L <> '') and (Ord(L[Length(L)]) < $80) then
     Dec(ALines.Top);
 end;
 

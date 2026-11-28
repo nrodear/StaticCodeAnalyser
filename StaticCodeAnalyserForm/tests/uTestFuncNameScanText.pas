@@ -36,6 +36,14 @@ type
     // 3000 verschiedene Woerter gleicher Laenge: jedes Token behaelt seinen
     // Text (MaterializeAll teilt Zeichenketten nur bei gleichen Zeichen).
     [Test] procedure Materialize_ManyNamesOfEqualLength_KeepTheirText;
+    // Name mit einem Zeichen ueber ASCII (u-Umlaut, Omega - beide unter
+    // U+20AC - und das Euro-Zeichen selbst): CanHit faltet alles ueber
+    // ASCII auf EINEN Sammelwert (FoldChar, bis 2026-11-28 '#$80' = U+20AC
+    // unter $HIGHCHARUNICODE OFF, jetzt '#$0080'); der Vorfilter laesst
+    // die Datei durch, der Scanner meldet wie bei einem ASCII-Namen. Ein
+    // ANDERES Zeichen an derselben Stelle besteht den Vorfilter
+    // (Obermenge), ist fuer den Scanner aber ein anderer Name.
+    [Test] procedure Filter_NonAsciiName_Scanned;
   end;
 
 implementation
@@ -188,6 +196,25 @@ const
     'end.' + CRLF +
     '(* offen';
 
+// Funktion 'Gr<AHead>n', die ihrem Namen 'Gr<ABody>n' zuweist und ihn liest.
+function SrcNonAscii(AHead, ABody: Char): string;
+var
+  Head, Body : string;
+begin
+  Head := 'Gr' + AHead + 'n';
+  Body := 'Gr' + ABody + 'n';
+  Result :=
+    'unit t;' + CRLF +
+    'interface' + CRLF +
+    'implementation' + CRLF +
+    'function ' + Head + ': Integer;' + CRLF +
+    'begin' + CRLF +
+    '  ' + Body + ' := 0;' + CRLF +
+    '  ' + Body + ' := ' + Body + ' + 1;' + CRLF +
+    'end;' + CRLF +
+    'end.' + CRLF;
+end;
+
 function CountOf(const AHits: TFuncNameHits; AUse: TFuncNameUse): Integer;
 var
   H : TFuncNameHit;
@@ -314,6 +341,32 @@ begin
     Assert.AreEqual('Q9999', H[i].Routine, 'Routine');
   end;
   Assert.AreEqual<Integer>(3009, H[0].Line, 'Zeile der ersten Zuweisung');
+end;
+
+procedure TTestFuncNameScanText.Filter_NonAsciiName_Scanned;
+const
+  // Vierstellig: zweistellige Hex-Literale ab #$80 waeren AnsiChar
+  // (tools/char_literal_gate.py).
+  CHARS : array[0..2] of Char = (#$00FC, #$03A9, #$20AC);
+var
+  H : TFuncNameHits;
+  C : Char;
+begin
+  for C in CHARS do
+  begin
+    H := TFuncNameScan.ScanText(SrcNonAscii(C, C), True);
+    CheckCounts(H, 2, 1, 'U+' + IntToHex(Ord(C), 4));
+    Assert.AreEqual<string>('Gr' + C + 'n', H[0].Written,
+      'wie geschrieben, U+' + IntToHex(Ord(C), 4));
+    Assert.AreEqual<string>('Gr' + C + 'n', H[0].Routine,
+      'Routine, U+' + IntToHex(Ord(C), 4));
+  end;
+  // Gegenprobe: u-Umlaut im Kopf, Omega bzw. Euro im Rumpf - der Vorfilter
+  // haelt beide fuer gleich, der Scanner nicht.
+  CheckCounts(TFuncNameScan.ScanText(SrcNonAscii(#$00FC, #$03A9), True), 0, 0,
+    'Kopf U+00FC, Rumpf U+03A9');
+  CheckCounts(TFuncNameScan.ScanText(SrcNonAscii(#$00FC, #$20AC), True), 0, 0,
+    'Kopf U+00FC, Rumpf U+20AC');
 end;
 
 initialization
