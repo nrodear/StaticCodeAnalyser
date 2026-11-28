@@ -888,7 +888,10 @@ begin
   if (C >= 'A') and (C <= 'Z') then
     Result := Char(Ord(C) + 32)
   else if Ord(C) > FN_LAST_ASCII then
-    Result := #$80
+    // Sammelwert fuer alles ueber ASCII. Vierstellig: #$80 ist unter
+    // $HIGHCHARUNICODE OFF ein AnsiChar und wurde ueber cp1252 zu U+20AC
+    // (Funde gleich, nur der Hash anders - tools/char_literal_gate.py).
+    Result := #$0080
   else
     Result := C;
 end;
