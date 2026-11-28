@@ -236,8 +236,8 @@ ships five artifacts:
 | Artifact | What it is |
 |---|---|
 | `StaticCodeAnalyserSetup-<V>.exe` | **IDE plugin installer.** Per-user, no admin rights. Picks the target IDEs from what it finds — Delphi 12 (32-bit) and Delphi 13 (32-bit and 64-bit) — and brings reDelphix along. |
-| `StaticCodeAnalyser-v<V>-Win32.zip` | **Standalone EXE, 32-bit**, with the rule catalogue. Stack reserve patched to 32 MB — needed for deep ASTs on large code bases. |
-| `StaticCodeAnalyser-v<V>-Win64.zip` | **Standalone EXE, 64-bit.** Use this one for large corpora; the address space is the limit that matters there. |
+| `StaticCodeAnalyser-v<V>-Win32.zip` | **Standalone EXE, 32-bit**, with the rule catalogue, plus `SCA.CLI.exe` — the same command line as a plain console program without the UI. Stack reserve of both patched to 32 MB — needed for deep ASTs on large code bases. |
+| `StaticCodeAnalyser-v<V>-Win64.zip` | **Standalone EXE, 64-bit**, plus `SCA.CLI.exe` in 64-bit. Use this one for large corpora; the address space is the limit that matters there. |
 | `StaticCodeAnalyser-v<V>-source.zip` | **Sources** as of the release tag. |
 | `StaticCodeAnalyser-v<V>-docs-scripts.zip` | **Documentation and CI examples** — all guides in English, German and French, plus `examples/` (GitHub-Actions workflow with SARIF upload, pre-commit hook, PR comment bot, MSBuild target, rule profiles). |
 
@@ -1350,6 +1350,7 @@ actually sees.
 |--------|-------|-------|
 | **IDE plugin** (`StaticCodeAnalyser.IDE.d12.dpk`) | ✅ required | ✅ **under Delphi 13 only** — a design-time package inherits the bitness of its IDE, and only Delphi 13 has a 64-bit one. Under Delphi 12 a Win64 build fails on the missing `designide`; the `.dpk` catches that with a readable message |
 | **Standalone EXE / CLI** (`StaticCodeAnalyser.d12.dproj`) | ✅ | ✅ |
+| **Console CLI** (`SCA.CLI.dproj`, `SCA.CLI.exe`) | ✅ | ✅ |
 | **Test suite** (`TestProject.dproj`) | ✅ | ✅ |
 | **reDelphix** (`reDelphix.d12.dpk`) | ✅ | ✅ **under Delphi 13 only**, like the IDE plugin |
 
@@ -1357,6 +1358,14 @@ The standalone EXE compiles cleanly for both `Win32` and `Win64` —
 both targets pass through the same detector engine and emit the
 same SARIF/JSON/CSV/HTML reports. Choose `Win64` if you want a
 larger heap (relevant only on multi-GB scans).
+
+`SCA.CLI.exe` is the command line without the user interface: a
+console program with the same switches, exit codes and reports as
+the CLI mode of the standalone EXE, but without loading the VCL. Use
+it on build agents and in scripts. Like the standalone EXE it needs
+its stack reserve patched to 32 MB after every build
+(`tools\patch-stack-size.ps1`; `tools\package-release.ps1` does it
+for releases).
 
 ---
 

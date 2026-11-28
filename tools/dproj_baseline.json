@@ -3,6 +3,10 @@
     "platform": "Win32",
     "projectVersion": "20.1"
   },
+  "SCA.CLI/SCA.CLI.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.1"
+  },
   "SCA.Engine/SCA.Engine.dproj": {
     "platform": "Win32",
     "projectVersion": "20.1"

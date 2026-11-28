@@ -234,13 +234,22 @@ Get-ChildItem -Path $OutDir -Filter 'StaticCodeAnalyserSetup-*.exe' -ErrorAction
 Get-ChildItem -Path $OutDir -Filter 'StaticCodeAnalyser-D12*.getit.json' -ErrorAction SilentlyContinue |
   Remove-Item -Force
 
+# Je Plattform ZWEI Exen (2026-11-28, Konzept_DockerCLI Paket 1.1): die
+# Standalone-Exe (GUI + CLI-Modus) und SCA.CLI.exe, die reine Konsolen-Exe
+# ohne VCL. Beide laufen durch dieselben Pruefungen (Version, VERSIONINFO,
+# Stack-Patch + Nachpruefung) und liegen im selben Archiv. Der Stack-Patch
+# gilt fuer BEIDE: Delphi ignoriert $MAXSTACKSIZE auch in der Konsolen-dpr.
 $platforms = @(
-  @{ Name = 'Win64'; Exe = 'Output\Win64 Release\StaticCodeAnalyser.d12.exe' },
-  @{ Name = 'Win32'; Exe = 'Output\Win32 Release\StaticCodeAnalyser.d12.exe' }
+  @{ Name = 'Win64'; Exes = @('Output\Win64 Release\StaticCodeAnalyser.d12.exe',
+                              'Output\Win64 Release\SCA.CLI.exe') },
+  @{ Name = 'Win32'; Exes = @('Output\Win32 Release\StaticCodeAnalyser.d12.exe',
+                              'Output\Win32 Release\SCA.CLI.exe') }
 )
 
 foreach ($p in $platforms) {
-  $exe = Join-Path $repo $p.Exe
+ $exeList = @()
+ foreach ($rel in $p.Exes) {
+  $exe = Join-Path $repo $rel
   if (-not (Test-Path $exe)) { throw "Exe fehlt: $exe - erst bauen." }
 
   # 1. Meldet die Exe ueberhaupt die Version, die verpackt werden soll?
@@ -268,8 +277,10 @@ foreach ($p in $platforms) {
   # 3. NACHPRUEFEN statt vertrauen - das ist der Punkt des Skripts.
   $mb = Get-StackReserveMB $exe
   if ($mb -ne $StackMB) {
-    throw "$($p.Name): Stack-Reserve ist $mb MB, erwartet $StackMB MB. Abbruch."
+    throw "$($p.Name) $(Split-Path $exe -Leaf): Stack-Reserve ist $mb MB, erwartet $StackMB MB. Abbruch."
   }
+  $exeList += $exe
+ }
 
   # 4. Der Regelkatalog MUSS mit ins Archiv. Ohne rules\sca-rules.json
   #    neben der EXE faellt TRuleCatalog auf den einkompilierten Stand
@@ -291,8 +302,10 @@ foreach ($p in $platforms) {
   $za = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
   try {
     $lvl = [System.IO.Compression.CompressionLevel]::Optimal
-    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-      $za, $exe, (Split-Path $exe -Leaf), $lvl)
+    foreach ($exe in $exeList) {
+      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+        $za, $exe, (Split-Path $exe -Leaf), $lvl)
+    }
     [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
       $za, $rules, 'rules/sca-rules.json', $lvl)
     # Sprach-Overlays (2026-08-19): ohne sie faellt die lokalisierte
@@ -313,13 +326,14 @@ foreach ($p in $platforms) {
   try { $names = @($za.Entries | ForEach-Object { $_.FullName }) }
   finally { $za.Dispose() }
   foreach ($muss in @('rules/sca-rules.json', 'rules/sca-rules.de.json',
-                      'rules/sca-rules.fr.json')) {
+                      'rules/sca-rules.fr.json', 'StaticCodeAnalyser.d12.exe',
+                      'SCA.CLI.exe')) {
     if ($names -notcontains $muss) {
       throw "$($p.Name): $muss fehlt im Archiv (gefunden: $($names -join ', ')). Abbruch."
     }
   }
   "{0,-6} {1} v{2}  Stack {3} MB  + rules  ->  {4}" -f `
-    $p.Name, (Split-Path $exe -Leaf), $Version, $mb, (Split-Path $zip -Leaf)
+    $p.Name, (($exeList | ForEach-Object { Split-Path $_ -Leaf }) -join ' + '), $Version, $mb, (Split-Path $zip -Leaf)
 }
 
 # ---- Doku + Skripte fuer EXE-Anwender --------------------------------------

@@ -245,8 +245,8 @@ fournit cinq artefacts :
 | Artefact | De quoi il s'agit |
 |---|---|
 | `StaticCodeAnalyserSetup-<V>.exe` | **Installateur du plugin IDE.** Par utilisateur, sans droits administrateur. Choisit les IDE cibles parmi ceux qu'il détecte — Delphi 12 (32 bits) ainsi que Delphi 13 (32 et 64 bits) — et apporte reDelphix. |
-| `StaticCodeAnalyser-v<V>-Win32.zip` | **EXE autonome, 32 bits**, avec le catalogue de règles. Réserve de pile portée à 32 Mo — nécessaire pour les arbres syntaxiques profonds des gros dépôts. |
-| `StaticCodeAnalyser-v<V>-Win64.zip` | **EXE autonome, 64 bits.** Le bon choix pour les gros corpus ; l'espace d'adressage y est la limite déterminante. |
+| `StaticCodeAnalyser-v<V>-Win32.zip` | **EXE autonome, 32 bits**, avec le catalogue de règles, plus `SCA.CLI.exe` — la même ligne de commande sous forme de programme console sans interface. Réserve de pile des deux portée à 32 Mo — nécessaire pour les arbres syntaxiques profonds des gros dépôts. |
+| `StaticCodeAnalyser-v<V>-Win64.zip` | **EXE autonome, 64 bits**, plus `SCA.CLI.exe` en 64 bits. Le bon choix pour les gros corpus ; l'espace d'adressage y est la limite déterminante. |
 | `StaticCodeAnalyser-v<V>-source.zip` | **Sources** à l'état du tag de release. |
 | `StaticCodeAnalyser-v<V>-docs-scripts.zip` | **Documentation et exemples CI** — tous les guides en français, anglais et allemand, plus `examples/` (workflow GitHub Actions avec envoi SARIF, hook pre-commit, bot de commentaires PR, cible MSBuild, profils d'analyse). |
 
@@ -1401,6 +1401,7 @@ suppression et de confiance — c'est ce qu'un utilisateur voit réellement.
 |-------|-------|-------|
 | **Plugin IDE** (`StaticCodeAnalyser.IDE.d12.dpk`) | ✅ requis | ✅ **sous Delphi 13 uniquement** — un paquet de conception hérite de la bitness de son IDE, et seul Delphi 13 en possède un en 64 bits. Sous Delphi 12, une compilation Win64 échoue sur `designide` manquant ; le `.dpk` l'intercepte avec un message lisible |
 | **EXE autonome / CLI** (`StaticCodeAnalyser.d12.dproj`) | ✅ | ✅ |
+| **CLI console** (`SCA.CLI.dproj`, `SCA.CLI.exe`) | ✅ | ✅ |
 | **Suite de tests** (`TestProject.dproj`) | ✅ | ✅ |
 | **reDelphix** (`reDelphix.d12.dpk`) | ✅ | ✅ **sous Delphi 13 uniquement**, comme le plugin IDE |
 
@@ -1408,6 +1409,14 @@ L'EXE autonome compile proprement pour `Win32` comme pour `Win64` — les
 deux cibles passent par le même moteur de détecteurs et émettent les mêmes
 rapports SARIF/JSON/CSV/HTML. Choisissez `Win64` si vous voulez un tas plus
 grand (pertinent uniquement sur les scans de plusieurs Go).
+
+`SCA.CLI.exe` est la ligne de commande sans interface : un programme
+console avec les mêmes options, codes de sortie et rapports que le mode
+CLI de l'EXE autonome, mais sans charger la VCL. Prévu pour les agents
+de build et les scripts. Comme l'EXE autonome, sa réserve de pile doit
+être portée à 32 Mo après chaque compilation
+(`tools\patch-stack-size.ps1` ; `tools\package-release.ps1` s'en
+charge pour les releases).
 
 ---
 
