@@ -18,10 +18,14 @@ X_fr.md, soweit vorhanden. Eine fehlende Sprachfassung ist KEIN Fehler -
 nicht jede Datei ist (schon) uebersetzt; das Gate prueft nur, dass
 Vorhandenes nicht driftet.
 
+DATEILISTE: der Git-Index (git ls-files). Ohne git, ausserhalb eines
+Repos oder bei leerem Index faellt das Gate mit Warnung auf den
+Arbeitsbaum zurueck; findet es dort keine .md-Datei, ist es ROT.
+
 EXIT-CODE
   0  alle Gruppen im Gleichschritt
   1  mindestens eine Gruppe driftet
-  2  Aufruf-/Laufzeitfehler
+  2  Aufruf-/Laufzeitfehler, oder keine .md-Datei geprueft
 
     python tools/doc_parity.py            # pruefen
     python tools/doc_parity.py --list     # nur die Gruppen zeigen
@@ -47,10 +51,58 @@ HEADING = re.compile(r'^(#{1,6})\s')
 FENCE = re.compile(r'^\s*(```|~~~)')
 
 
+_DATEIEN = None
+
+
+def _git_ls_files():
+    """'git ls-files' im Repo. Rueckgabe: (Pfade, Grund). Der Grund ist
+    leer, wenn git lief, sonst nennt er die Ursache (git fehlt, REPO liegt
+    in keinem Repo, ...)."""
+    try:
+        out = subprocess.run(['git', 'ls-files'], cwd=REPO,
+                             capture_output=True, text=True)
+    except OSError as exc:
+        return [], str(exc)
+    if out.returncode != 0:
+        zeilen = (out.stderr or '').strip().splitlines()
+        return [], zeilen[0] if zeilen else 'git-Exit %d' % out.returncode
+    return [f for f in out.stdout.split() if f], ''
+
+
+def dateien():
+    """(Dateiliste, True wenn aus dem Git-Index) - einmal je Lauf.
+
+    Quelle ist der GIT-INDEX (s. tote_links). Ohne git, ausserhalb eines
+    Repos (entpacktes Quell-ZIP) oder wenn der Index unter REPO keine
+    Datei kennt, gilt der Arbeitsbaum - mit Warnung auf stderr. Vor
+    2026-11-28 lieferte dieser Fall still eine LEERE Liste, und das Gate
+    meldete gruen, ohne etwas geprueft zu haben (ohne git brach es mit
+    FileNotFoundError ab)."""
+    global _DATEIEN
+    if _DATEIEN is None:
+        liste, warum = _git_ls_files()
+        if not warum and not liste:
+            warum = 'der Index kennt unter %s keine Datei' % REPO
+        if warum:
+            print('WARNUNG: kein Git-Index (%s) - Dateien aus dem '
+                  'Arbeitsbaum, ungetrackte zaehlen mit.' % warum,
+                  file=sys.stderr)
+            liste = []
+            for wurzel, ordner, namen in os.walk(REPO):
+                ordner[:] = sorted(o for o in ordner if o != '.git')
+                for n in sorted(namen):
+                    liste.append(os.path.relpath(os.path.join(wurzel, n),
+                                                 REPO).replace(os.sep, '/'))
+            _DATEIEN = (liste, False)
+        else:
+            _DATEIEN = (liste, True)
+    return _DATEIEN
+
+
 def tracked_md():
-    out = subprocess.run(['git', 'ls-files', '*.md'], cwd=REPO,
-                         capture_output=True, text=True)
-    return [f for f in out.stdout.split() if f]
+    # Frueher eigener Aufruf 'git ls-files *.md' - dieselbe Menge, solange
+    # keine Datei auf .MD (Grossschreibung) endet; das Repo hat keine.
+    return [f for f in dateien()[0] if f.endswith('.md')]
 
 
 def headings_and_lines(path):
@@ -120,17 +172,17 @@ def tote_links():
     aussen vor - die eine brauchen Netz, die andere eine
     Ueberschriften-Aufloesung, und beides waere ein anderes Gate.
     """
-    idx = subprocess.run(['git', 'ls-files'], cwd=REPO,
-                         capture_output=True, text=True)
-    bekannt = {f for f in idx.stdout.split() if f}
+    bekannt = set(dateien()[0])
     tot = []
     geprueft = 0
+    gelesen = 0
     for md in sorted(f for f in bekannt if f.endswith('.md')):
         try:
             t = io.open(os.path.join(REPO, md), encoding='utf-8-sig',
                         errors='replace').read()
         except OSError:
             continue
+        gelesen += 1
         heim = os.path.dirname(md)
         for m in LINK.finditer(t):
             ziel = m.group(1)
@@ -148,7 +200,7 @@ def tote_links():
             if any(f.startswith(p + '/') for f in bekannt):
                 continue
             tot.append((md, ziel))
-    return tot, geprueft
+    return tot, geprueft, gelesen
 
 
 def main():
@@ -156,6 +208,14 @@ def main():
     ap.add_argument('--list', action='store_true',
                     help='nur die gefundenen Gruppen zeigen')
     args = ap.parse_args()
+
+    if not tracked_md():
+        # Ein Gate, das nichts geprueft hat, ist nicht gruen.
+        print('GATE ROT: keine .md-Datei gefunden (%s) - falsches '
+              'Verzeichnis oder leerer Baum?'
+              % ('Git-Index' if dateien()[1]
+                 else 'Arbeitsbaum unter %s' % REPO))
+        return 2
 
     grps = groups()
     if args.list:
@@ -197,15 +257,19 @@ def main():
             else:
                 ok += 1
 
-    tot, geprueft = tote_links()
+    tot, geprueft, gelesen = tote_links()
     for md, ziel in tot:
         print('TOTER LINK  %s -> %s' % (md, ziel))
+    if not gelesen:
+        print('GATE ROT: keine .md-Datei lesbar - nichts geprueft.')
+        return 2
 
     print()
     print('Gruppen: %d   Fassungen im Gleichschritt: %d   Drift: %d'
           % (len(grps), ok, fehler))
-    print('Relative Links: %d geprueft, %d ohne Ziel im Git-Index'
-          % (geprueft, len(tot)))
+    print('Relative Links: %d geprueft, %d ohne Ziel im %s'
+          % (geprueft, len(tot),
+             'Git-Index' if dateien()[1] else 'Arbeitsbaum (kein Git-Index)'))
     return 1 if (fehler or tot) else 0
 
 
