@@ -26,6 +26,7 @@ sca_branding.res
 # Build - eingecheckt erzeugen sie nur Dauer-Churn im Diff. Dateien bleiben
 # auf Disk (git rm --cached), werden ab jetzt nicht mehr getrackt.
 SCA.CLI.Demo/SCA.CLI.Demo.res
+SCA.CLI/SCA.CLI.res
 SCA.Engine/SCA.Engine.res
 SCA.SharedUI/SCA.SharedUI.res
 StaticCodeAnalyserForm/StaticCodeAnalyser.d12.res

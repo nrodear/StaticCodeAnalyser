@@ -238,8 +238,8 @@ liefert fünf Artefakte:
 | Artefakt | Was es ist |
 |---|---|
 | `StaticCodeAnalyserSetup-<V>.exe` | **Installer für das IDE-Plugin.** Per-User, keine Adminrechte. Wählt die Ziel-IDEs aus dem, was er vorfindet — Delphi 12 (32-Bit) sowie Delphi 13 (32- und 64-Bit) — und bringt reDelphix mit. |
-| `StaticCodeAnalyser-v<V>-Win32.zip` | **Standalone-EXE, 32-Bit**, mit Regelkatalog. Stack-Reserve auf 32 MB gepatcht — nötig für tiefe Syntaxbäume in grossen Beständen. |
-| `StaticCodeAnalyser-v<V>-Win64.zip` | **Standalone-EXE, 64-Bit.** Für grosse Korpora die richtige Wahl; dort ist der Adressraum die entscheidende Grenze. |
+| `StaticCodeAnalyser-v<V>-Win32.zip` | **Standalone-EXE, 32-Bit**, mit Regelkatalog, dazu `SCA.CLI.exe` — dieselbe Kommandozeile als reines Konsolenprogramm ohne Oberfläche. Stack-Reserve beider auf 32 MB gepatcht — nötig für tiefe Syntaxbäume in grossen Beständen. |
+| `StaticCodeAnalyser-v<V>-Win64.zip` | **Standalone-EXE, 64-Bit**, dazu `SCA.CLI.exe` in 64 Bit. Für grosse Korpora die richtige Wahl; dort ist der Adressraum die entscheidende Grenze. |
 | `StaticCodeAnalyser-v<V>-source.zip` | **Quelltext** zum Stand des Release-Tags. |
 | `StaticCodeAnalyser-v<V>-docs-scripts.zip` | **Dokumentation und CI-Beispiele** — alle Anleitungen auf Deutsch, Englisch und Französisch, dazu `examples/` (GitHub-Actions-Workflow mit SARIF-Upload, pre-commit-Hook, PR-Kommentar-Bot, MSBuild-Target, Analyse-Profile). |
 
@@ -1388,6 +1388,7 @@ wirklich sieht.
 |------|-------|-------|
 | **IDE-Plugin** (`StaticCodeAnalyser.IDE.d12.dpk`) | ✅ Pflicht | ✅ **nur unter Delphi 13** — ein Entwurfszeitpaket erbt die Bitness seiner IDE, und nur Delphi 13 hat eine 64-Bit-IDE. Unter Delphi 12 scheitert ein Win64-Bau am fehlenden `designide`; die `.dpk` faengt das mit einer verstaendlichen Meldung ab |
 | **Standalone-EXE / CLI** (`StaticCodeAnalyser.d12.dproj`) | ✅ | ✅ |
+| **Konsolen-CLI** (`SCA.CLI.dproj`, `SCA.CLI.exe`) | ✅ | ✅ |
 | **Test-Suite** (`TestProject.dproj`) | ✅ | ✅ |
 | **reDelphix** (`reDelphix.d12.dpk`) | ✅ | ✅ **nur unter Delphi 13**, wie das IDE-Plugin |
 
@@ -1396,6 +1397,14 @@ Die Standalone-EXE kompiliert sauber sowohl fuer `Win32` als auch
 liefern dieselben SARIF-/JSON-/CSV-/HTML-Reports. `Win64` waehlst du,
 wenn du einen groesseren Heap brauchst (relevant nur bei
 Multi-GB-Scans).
+
+`SCA.CLI.exe` ist die Kommandozeile ohne Oberflaeche: ein
+Konsolenprogramm mit denselben Schaltern, Exit-Codes und Berichten
+wie der CLI-Modus der Standalone-EXE, aber ohne die VCL zu laden.
+Gedacht fuer Build-Agenten und Skripte. Wie die Standalone-EXE
+braucht sie nach jedem Bau den Stack-Patch auf 32 MB
+(`tools\patch-stack-size.ps1`; `tools\package-release.ps1` erledigt
+das fuer Releases).
 
 ---
 
