@@ -23,7 +23,7 @@ const
   // nicht freigibt. Deutsch, weil er seit jeher so im Fund steht - und
   // MissingVar geht in den Baseline-Fingerprint, eine Uebersetzung wuerde
   // bestehende Baselines fuer jeden dieser Funde entwerten.
-  LEAK_RETURN_VALUE_SUFFIX = ' - R'#$FC'ckgabewert';
+  LEAK_RETURN_VALUE_SUFFIX = ' - R'#$00FC'ckgabewert';
 
 type
   TMethodInfo = class

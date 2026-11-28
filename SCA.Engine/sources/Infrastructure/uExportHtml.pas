@@ -2146,7 +2146,7 @@ begin
     SB.AppendLine('    <select id="langSelect">');
     SB.AppendLine('      <option value="en">English</option>');
     SB.AppendLine('      <option value="de" selected>Deutsch</option>');
-    SB.AppendLine('      <option value="fr">Fran' + #$E7 + 'ais</option>');
+    SB.AppendLine('      <option value="fr">Fran' + #$00E7 + 'ais</option>');
     SB.AppendLine('    </select>');
     SB.AppendLine('    <label for="fileFilter" data-i18n="lbl-file">Datei:</label>');
     SB.AppendLine('    <select id="fileFilter">');

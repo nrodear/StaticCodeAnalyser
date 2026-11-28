@@ -285,7 +285,7 @@ const SRC =
   'procedure SetupMap;'#13#10 +
   'begin'#13#10 +
   '  Map.Add(''Free is outside the protecting finally block'','#13#10 +
-  '          ''Free liegt au'#$DF'erhalb des sch'#$FC'tzenden finally-Blocks'');'#13#10 +
+  '          ''Free liegt au'#$00DF'erhalb des sch'#$00FC'tzenden finally-Blocks'');'#13#10 +
   'end;';
 var F: TObjectList<TLeakFinding>;
 begin
