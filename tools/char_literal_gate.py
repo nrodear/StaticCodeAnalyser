@@ -67,9 +67,6 @@ KUNDENCODE = {
 # entfernbar; rot wird es davon nicht, damit die Merge-Reihenfolge der
 # Zweige frei bleibt.
 BEKANNT = {
-    ('SCA.SharedUI/sources/uFindingFilter.pas', 'else if AChar < #128 then'):
-        'LowerCharBmp - behoben auf p/hauptgrid-angleichen (e8ca5ed4), '
-        'hier bewusst nicht angefasst',
 }
 
 
