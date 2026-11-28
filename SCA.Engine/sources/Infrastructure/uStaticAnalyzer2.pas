@@ -1170,6 +1170,23 @@ begin
   Result := (ATicks * 1000) div AFrequency;
 end;
 
+const
+  // Schwelle der "langsam!"-Logzeilen (Parse und Detektor), ganze ms.
+  SLOW_LOG_MS = 500;
+
+// E4 (Review m5): Logzeile nach dem Holen des Baums - ein Fehlgriff (geparst)
+// mit Parse-Zeit und Slow-Warnung, ein Treffer als Cache-Zeit. Seriell und
+// parallel dieselbe Zeile.
+function ParseLogLine(AParsed: Boolean; AElapsedMs: Int64): string;
+begin
+  if not AParsed then
+    Result := Format('  Acquire: %d ms (cache)', [AElapsedMs])
+  else if AElapsedMs > SLOW_LOG_MS then
+    Result := Format('  Parse: %d ms (langsam!)', [AElapsedMs])
+  else
+    Result := Format('  Parse: %d ms', [AElapsedMs]);
+end;
+
 procedure RunAllDetectors(Root: TAstNode; const FileName: string;
   Results: TObjectList<TLeakFinding>; AIncludeUsesCheck: Boolean;
   AContext: TAnalyzeContext;
@@ -1397,6 +1414,10 @@ end;
 //                                 das wuerde fremde Eintraege zerstoeren).
 //   * TAstFileCache.FParser(G2)-> Cache intern gelockt, Miss-Parse unter dem
 //                                 Lock (nach Pre-Indizes praktisch nur Hits).
+//                                 Seit E4 (2026-11-14) parsen die Worker einen
+//                                 Fehlgriff mit EIGENEM Parser ausserhalb des
+//                                 Locks (AcquireWithParser) - der Vorindex
+//                                 behaelt unter 32 Bit nur ein Budget.
 //   * gDetectorTimings (G3)    -> Parallel-Modus deaktiviert (Gate: bei
 //                                 --time-detectors laeuft der Scan seriell,
 //                                 damit die Messwerte vergleichbar bleiben).
@@ -1428,9 +1449,21 @@ end;
 //     uConfidenceFilter        -> laufen ausschliesslich in der seriellen
 //                                 Post-Scan-Phase -> unveraendert.
 
+procedure EvictSkippedAst(ACtx: TAnalyzeContext; const AFileName: string);
+// E4 (2026-11-14): eine Datei, die der Hauptlauf ueberspringt (fehlt, zu
+// gross, leer, Groesse nicht ermittelbar), gibt einen Vorindex-Baum sofort
+// frei. Bis dahin lief das Evict nur im finally des analysierten Pfads -
+// die Pre-Checks steigen VOR dem try aus, und der Baum blieb bis zum
+// Scan-Ende im Cache (E4-Messung, Abschnitt 2). Ohne Eintrag ein No-op.
+begin
+  if Assigned(ACtx) and Assigned(ACtx.AstFileCache) then
+    ACtx.AstFileCache.Evict(AFileName);
+end;
+
 procedure ProcessOneFileParallel(const AFileName: string;
   AFileIdx, ATotal: Integer; ASlot: TParallelFileSlot;
-  AWorkerCtx: TAnalyzeContext; AIncludeUsesCheck: Boolean; AHasLog: Boolean);
+  AWorkerCtx: TAnalyzeContext; AParser: TParser2;
+  AIncludeUsesCheck: Boolean; AHasLog: Boolean);
 // Spiegelt den seriellen Per-File-Block aus ParseLeaks 1:1 (Pre-Checks,
 // Acquire, Detektoren, Marker-Collection, Evict) - nur dass Findings/Log/
 // Marker in den Slot dieses Datei-Index gepuffert werden statt direkt in
@@ -1457,6 +1490,8 @@ var
   Watch    : TStopwatch;
   Root     : TAstNode;
   FailMsg  : string;
+  // E4 (Review m5): True, wenn AcquireWithParser hier parsen musste.
+  ParsedNow : Boolean;
 begin
   // ---- Pre-Checks: Reihenfolge + Texte identisch zum seriellen Loop ----
   if Trim(AFileName) = '' then
@@ -1469,6 +1504,7 @@ begin
     if not TFile.Exists(AFileName) then
     begin
       AddSlotError(AFileName, 'Datei nicht gefunden');
+      EvictSkippedAst(AWorkerCtx, AFileName);   // E4
       Exit;
     end;
   except
@@ -1478,6 +1514,7 @@ begin
     begin
       if IsFatalScanException(E) then raise;
       AddSlotError(AFileName, 'Datei-Existenzpruefung fehlgeschlagen: ' + E.Message);
+      EvictSkippedAst(AWorkerCtx, AFileName);   // E4
       Exit;
     end;
   end;
@@ -1491,6 +1528,7 @@ begin
     begin
       if IsFatalScanException(E) then raise;
       AddSlotError(AFileName, 'Dateigroesse nicht ermittelbar: ' + E.Message);
+      EvictSkippedAst(AWorkerCtx, AFileName);   // E4
       Exit;
     end;
   end;
@@ -1499,10 +1537,15 @@ begin
   begin
     AddSlotError(AFileName, Format('Datei zu groß (%.1f MB) – Analyse übersprungen',
                                    [FileSize / (1024 * 1024)]));
+    EvictSkippedAst(AWorkerCtx, AFileName);   // E4
     Exit;
   end;
 
-  if FileSize = 0 then Exit;
+  if FileSize = 0 then
+  begin
+    EvictSkippedAst(AWorkerCtx, AFileName);   // E4
+    Exit;
+  end;
 
   SlotLog(Format('[%d/%d] %s (%d KB)',
                  [AFileIdx + 1, ATotal, AFileName, FileSize div 1024]));
@@ -1510,11 +1553,15 @@ begin
 
   try
     try
-      // Parallel-Pfad laeuft NUR mit AstFileCache (Gate) - die Pre-Indizes
-      // haben das Root bereits erzeugt, Acquire ist praktisch immer ein Hit.
-      // (Kein 'Root := nil'-Vorinit: Acquire weist auf jedem Lese-Pfad zu
-      //  oder der except-Zweig steigt via Exit aus - H2077-frei.)
-      Root := AWorkerCtx.AstFileCache.Acquire(AFileName);
+      // Parallel-Pfad laeuft NUR mit AstFileCache (Gate). Seit E4 behaelt
+      // der Vorindex nicht mehr jeden Baum (unter 32 Bit nur ein Budget) -
+      // ein Fehlgriff parst mit dem Parser DIESES Workers ausserhalb des
+      // Cache-Locks (AcquireWithParser), sonst liefen die Worker beim
+      // Neu-Parsen hintereinander.
+      // (Kein 'Root := nil'-Vorinit: AcquireWithParser weist auf jedem
+      //  Lese-Pfad zu oder der except-Zweig steigt via Exit aus - H2077-frei.)
+      Root := AWorkerCtx.AstFileCache.AcquireWithParser(AFileName, AParser,
+        ParsedNow);
     except
       // Guard-Page nach Overflow unwiederbringlich weg - s.
       // uAstFileCache.Acquire. NIE verschlucken.
@@ -1537,8 +1584,10 @@ begin
       Exit;
     end;
 
+    // E4 (Review m5): Fehlgriff mit Parse-Zeit und Slow-Warning wie im
+    // seriellen Pfad, Treffer als Cache-Zeit.
     if AHasLog then
-      SlotLog(Format('  Acquire: %d ms (cache)', [Watch.ElapsedMilliseconds]));
+      SlotLog(ParseLogLine(ParsedNow, Watch.ElapsedMilliseconds));
 
     // Capture-Locals fuer die AOnError-Closure (anonyme Methoden duerfen
     // keine nested procs referenzieren - gleiches Muster wie im seriellen
@@ -1606,7 +1655,9 @@ begin
   end
   else if IsFatalScanException(E) then
   begin
-    if E is EOutOfMemory then
+    // E4c: eine gescheiterte Thread-Erzeugung zaehlt als Speicher (der
+    // Anwender sieht die Speicher-Meldung, nicht 'Stapel erschoepft').
+    if IsMemoryExhaustion(E) then
       Result := 1
     else
       Result := 2;
@@ -1640,6 +1691,13 @@ var
   // Allokation im Fangzweig, der Speicher ist ja gerade aus); der Haupt-
   // Thread wirft danach die ECHTE Klasse, VOR dem Merge.
   FatalKind   : Integer;
+  // E4c-Tor (Review M1, 2026-11-14), beide nur per Interlocked: Gate 0 =
+  // offen, 1 = zu (der Haupt-Thread bricht ab); Active = Worker, die gerade
+  // im Rumpf sind. Gefangen im Closure-Rahmen - den haelt jeder eingereihte
+  // Task am Leben, ein Worker darf beide also auch nach dem Ruecksprung
+  // dieser Routine noch lesen (s. Worker-Rumpf).
+  Gate        : Integer;
+  Active      : Integer;
 begin
   Total := FileList.Count;
 
@@ -1662,89 +1720,161 @@ begin
     FatalKind  := 0;
 
     SetLength(Tasks, WorkerCount);
+    Gate   := 0;
+    Active := 0;
+    // E4c: die Erzeugung jedes Workers ist geschuetzt (except unten). Die
+    // for-Schleife ist bewusst nicht neu eingerueckt.
+    try
     for t := 0 to WorkerCount - 1 do
+    begin
       Tasks[t] := TTask.Run(
         procedure
         var
-          WCtx : TAnalyzeContext;
-          Idx  : Integer;
+          WCtx    : TAnalyzeContext;
+          WParser : TParser2;
+          Idx     : Integer;
         begin
-          // Worker-eigener Kontext: Config-Snapshot + LeakyClasses-Kopie;
-          // Indizes/FileTextCache nur GELIEHEN (vor Free ausgeklinkt, sonst
-          // wuerde TAnalyzeContext.Destroy die Master-Instanzen freigeben).
-          // Strip-Caches (P1/P7) leben damit pro Worker - genau das macht
-          // sie ohne Lock thread-sicher.
-          WCtx := TAnalyzeContext.Create;
+          // E4c-Tor (Review M1, 2026-11-14): ein Worker beruehrt geteilten
+          // Zustand (MasterCtx, Slots, Cache, Indizes, FileList) NUR, solange
+          // das Tor offen ist. Grund (System.Threading, D13): TThreadPool.
+          // QueueWorkItem reiht den Task VOR GrowWorkerPool ein; scheitert
+          // dort die Thread-Erzeugung, setzt TTask.Start nur Complete(False)
+          // und wirft - der eingereihte Task laeuft spaeter TROTZDEM auf
+          // einem schon laufenden Pool-Thread, auch nachdem diese Routine
+          // Slots und Kontext freigegeben hat. Gate und Active liegen im
+          // Closure-Rahmen, den der eingereihte Task am Leben haelt. Der
+          // Haupt-Thread schliesst bei einem Erzeugungsfehler ZUERST das Tor
+          // und wartet dann, bis Active = 0 ist. Beide Seiten nutzen
+          // Interlocked-Operationen (volle Barrieren): entweder sieht der
+          // Haupt-Thread diesen Worker in Active und wartet auf ihn, oder der
+          // Worker sieht das geschlossene Tor und kehrt um, ohne etwas
+          // anzufassen.
+          TInterlocked.Increment(Active);
           try
-            WCtx.Config := MasterCtx.Config;
-            if MasterCtx.LeakyClasses <> nil then
-              WCtx.LeakyClasses.AddStrings(MasterCtx.LeakyClasses);
-            WCtx.AstFileCache    := MasterCtx.AstFileCache;
-            WCtx.SymbolRefIndex  := MasterCtx.SymbolRefIndex;
-            WCtx.DfmRepoIndex    := MasterCtx.DfmRepoIndex;
-            WCtx.TypeIndex       := MasterCtx.TypeIndex;
-            WCtx.InterfaceGuidIndex := MasterCtx.InterfaceGuidIndex;
-            WCtx.FileTextCache   := MasterCtx.FileTextCache;
-            WCtx.ScanRootDir     := MasterCtx.ScanRootDir;
-            WCtx.DetectorTimings := nil;   // G3: keine Timings im Parallel-Modus
-
-            while CancelFlag = 0 do
+            if TInterlocked.CompareExchange(Gate, 0, 0) <> 0 then
             begin
-              Idx := TInterlocked.Increment(NextIdx) - 1;
-              if Idx >= Total then Break;
-              try
-                ProcessOneFileParallel(FileList[Idx], Idx, Total, Slots[Idx],
-                  WCtx, AIncludeUsesCheck, Assigned(LogStream));
-              except
-                // Exceptions duerfen den Task NIE verlassen (WaitForAll
-                // wuerde sie als EAggregateException re-raisen). Stattdessen
-                // ersten Fehler merken + alle Worker stoppen; der Haupt-
-                // Thread re-raist nach dem Merge - gleiche Aussenwirkung
-                // wie der Abbruch des seriellen Loops.
-                on EAbort do
-                begin
-                  TInterlocked.Exchange(AbortSeen, 1);
-                  TInterlocked.Exchange(CancelFlag, 1);
-                  Break;
-                end;
-                on E: Exception do
-                begin
-                  // Fatal (E3): nur merken, WELCHE Klasse - als Text (unten)
-                  // ginge sie verloren, und der Haupt-Thread warf bis
-                  // 2026-11-14 eine gewoehnliche Exception: 'Analyseabbruch'-
-                  // Fund, Bericht, Exit 3/4 statt Abbruch mit Exit 99.
-                  if IsFatalScanException(E) then
+              if Assigned(GScanFaultHook) then
+                GScanFaultHook(SCAN_FAULT_WORKER_REJECT);   // nur Tests
+              Exit;
+            end;
+            if Assigned(GScanFaultHook) then
+              GScanFaultHook(SCAN_FAULT_WORKER_ENTER);      // nur Tests
+
+            // Worker-eigener Kontext: Config-Snapshot + LeakyClasses-Kopie;
+            // Indizes/FileTextCache nur GELIEHEN (vor Free ausgeklinkt, sonst
+            // wuerde TAnalyzeContext.Destroy die Master-Instanzen freigeben).
+            // Strip-Caches (P1/P7) leben damit pro Worker - genau das macht
+            // sie ohne Lock thread-sicher.
+            // E4 (2026-11-14): dazu ein Worker-eigener Parser fuer die
+            // Fehlgriffe im AST-Cache (AcquireWithParser). Getrennte TParser2-
+            // Instanzen parsen schon heute nebeneinander (uFormBinder,
+            // uDfmAnalysisRunner); globale Lexer-Zustaende werden waehrend des
+            // Scans nur gelesen (Audit oben).
+            WParser := nil;
+            WCtx := TAnalyzeContext.Create;
+            try
+              WParser := TParser2.Create;
+              WCtx.Config := MasterCtx.Config;
+              if MasterCtx.LeakyClasses <> nil then
+                WCtx.LeakyClasses.AddStrings(MasterCtx.LeakyClasses);
+              WCtx.AstFileCache    := MasterCtx.AstFileCache;
+              WCtx.SymbolRefIndex  := MasterCtx.SymbolRefIndex;
+              WCtx.DfmRepoIndex    := MasterCtx.DfmRepoIndex;
+              WCtx.TypeIndex       := MasterCtx.TypeIndex;
+              WCtx.InterfaceGuidIndex := MasterCtx.InterfaceGuidIndex;
+              WCtx.FileTextCache   := MasterCtx.FileTextCache;
+              WCtx.ScanRootDir     := MasterCtx.ScanRootDir;
+              WCtx.DetectorTimings := nil;   // G3: keine Timings im Parallel-Modus
+
+              while CancelFlag = 0 do
+              begin
+                Idx := TInterlocked.Increment(NextIdx) - 1;
+                if Idx >= Total then Break;
+                try
+                  ProcessOneFileParallel(FileList[Idx], Idx, Total, Slots[Idx],
+                    WCtx, WParser, AIncludeUsesCheck, Assigned(LogStream));
+                except
+                  // Exceptions duerfen den Task NIE verlassen (WaitForAll
+                  // wuerde sie als EAggregateException re-raisen). Stattdessen
+                  // ersten Fehler merken + alle Worker stoppen; der Haupt-
+                  // Thread re-raist nach dem Merge - gleiche Aussenwirkung
+                  // wie der Abbruch des seriellen Loops.
+                  on EAbort do
                   begin
-                    if E is EOutOfMemory then
-                      TInterlocked.CompareExchange(FatalKind, 1, 0)
-                    else
-                      TInterlocked.CompareExchange(FatalKind, 2, 0);
+                    TInterlocked.Exchange(AbortSeen, 1);
                     TInterlocked.Exchange(CancelFlag, 1);
                     Break;
                   end;
-                  ErrLock.Enter;
-                  try
-                    if FirstErr = '' then
-                      FirstErr := E.ClassName + ': ' + E.Message;
-                  finally
-                    ErrLock.Leave;
+                  on E: Exception do
+                  begin
+                    // Fatal (E3): nur merken, WELCHE Klasse - als Text (unten)
+                    // ginge sie verloren, und der Haupt-Thread warf bis
+                    // 2026-11-14 eine gewoehnliche Exception: 'Analyseabbruch'-
+                    // Fund, Bericht, Exit 3/4 statt Abbruch mit Exit 99.
+                    if IsFatalScanException(E) then
+                    begin
+                      // E4c: Thread-Erzeugung gescheitert = Speicher.
+                      if IsMemoryExhaustion(E) then
+                        TInterlocked.CompareExchange(FatalKind, 1, 0)
+                      else
+                        TInterlocked.CompareExchange(FatalKind, 2, 0);
+                      TInterlocked.Exchange(CancelFlag, 1);
+                      Break;
+                    end;
+                    ErrLock.Enter;
+                    try
+                      if FirstErr = '' then
+                        FirstErr := E.ClassName + ': ' + E.Message;
+                    finally
+                      ErrLock.Leave;
+                    end;
+                    TInterlocked.Exchange(CancelFlag, 1);
+                    Break;
                   end;
-                  TInterlocked.Exchange(CancelFlag, 1);
-                  Break;
                 end;
               end;
+            finally
+              // Geliehene Referenzen ausklinken BEVOR der Kontext stirbt.
+              WCtx.AstFileCache    := nil;
+              WCtx.SymbolRefIndex  := nil;
+              WCtx.DfmRepoIndex    := nil;
+              WCtx.TypeIndex       := nil;
+              WCtx.InterfaceGuidIndex := nil;
+              WCtx.FileTextCache   := nil;
+              WCtx.Free;
+              WParser.Free;   // E4 - nil-sicher, falls schon Create warf
             end;
           finally
-            // Geliehene Referenzen ausklinken BEVOR der Kontext stirbt.
-            WCtx.AstFileCache    := nil;
-            WCtx.SymbolRefIndex  := nil;
-            WCtx.DfmRepoIndex    := nil;
-            WCtx.TypeIndex       := nil;
-            WCtx.InterfaceGuidIndex := nil;
-            WCtx.FileTextCache   := nil;
-            WCtx.Free;
+            TInterlocked.Decrement(Active);
           end;
         end);
+      // Nur Tests: wirft der Haken hier, ist Task t schon EINGEREIHT - genau
+      // die Lage nach einer gescheiterten Thread-Erzeugung in GrowWorkerPool.
+      if Assigned(GScanFaultHook) then
+        GScanFaultHook(SCAN_FAULT_TASK_QUEUED);
+    end;
+    except
+      // E4c (Nico-Entscheid 2026-11-14, Review M1): die Erzeugung eines
+      // Workers scheiterte - unter 32 Bit reicht der Adressraum fuer viele
+      // Stapel-Reserven nicht (E4-Messung: 28 Worker x 32 MB). Bis dahin
+      // lief diese Ausnahme ohne Fang aus der Routine, waehrend schon
+      // gestartete UND eingereihte Worker weiter auf Slots und Kontext
+      // zugriffen, die das finally gerade freigab; danach Exit 4 und ein
+      // Lesefehler-Fund statt eines Abbruchs. Jetzt: Tor zu (kein Worker
+      // faengt mehr an), laufende Worker stoppen nach ihrer Datei, und erst
+      // wenn keiner mehr im Rumpf ist, geht die Ausnahme UNVERAENDERT weiter
+      // - mit ihrem Originaltext (Windows-Fehler) in stderr und Scan-Log.
+      // IsFatalScanException macht daraus den Abbruch (E3: Exit 99), der
+      // CLI-Hinweis richtet sich nach IsMemoryExhaustion.
+      on E: Exception do
+      begin
+        TInterlocked.Exchange(Gate, 1);
+        TInterlocked.Exchange(CancelFlag, 1);
+        while TInterlocked.CompareExchange(Active, 0, 0) <> 0 do
+          TThread.Sleep(1);
+        raise;
+      end;
+    end;
 
     try
       TTask.WaitForAll(Tasks);
@@ -1846,6 +1976,93 @@ begin
       ARuntime.Add(Cls);
     if Assigned(ALog) then
       ALog.Add(Cls);
+  end;
+end;
+
+// E4 (2026-11-14): der Vorindex, wie er bis dahin lief - drei Builds
+// nacheinander ueber den AST-Cache, jeder Baum bleibt bis zum Hauptlauf im
+// Cache. Nur noch hinter dem Testhaken GPreIndexLegacy (Vergleichsweg des
+// Inhaltsgleichheits-Tests); Rumpf unveraendert aus ParseLeaks gezogen.
+procedure BuildPreIndexesLegacy(ACtx: TAnalyzeContext;
+  AIndexFiles: TStringList; var ALastPhase: string);
+begin
+  ALastPhase := 'Pre-Index: DfmRepoIndex.Build';
+  ACtx.DfmRepoIndex := TDfmRepoIndex.Create;
+  try
+    if Assigned(GScanFaultHook) then
+      GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
+    ACtx.DfmRepoIndex.Build(AIndexFiles, ACtx.AstFileCache);
+  except
+    // Acquire re-raist EStackExhausted ausdruecklich - dieser Wrapper
+    // darf ihn nicht eine Ebene hoeher wieder einfangen (Kontrakt
+    // 2026-08-04, Regel unten in RunAllDetectors: gilt fuer ALLE
+    // Verschluck-Stellen, auch kuenftige). Seit 2026-11-14 (E3) gilt
+    // dasselbe fuer erschoepften Speicher: frueher fiel der Index dann
+    // still weg und die Cross-Unit-Detektoren schwiegen, ohne Spur.
+    if IsFatalScanException(ExceptObject) then raise;
+    FreeAndNil(ACtx.DfmRepoIndex);   // ggf. nil (Build-Fehler) - ok
+  end;
+
+  // Symbol-Reference-Index. Konsumenten (Stand 2026-10-24): uVisibility-
+  // Check NUR im fkUnusedPublicMember-Zweig (SCA052 schweigt, wenn eine
+  // andere Unit des Index-Scopes den Member-Namen dotted benutzt) und
+  // uDfmComponentUnused (SCA184, Regel U4). Die drei CanBe*-Varianten
+  // (SCA050/051/107) laufen single-file und lesen ihn nicht.
+  ALastPhase := 'Pre-Index: SymbolRefIndex.Build';
+  ACtx.SymbolRefIndex := TSymbolReferenceIndex.Create;
+  try
+    if Assigned(GScanFaultHook) then
+      GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
+    ACtx.SymbolRefIndex.Build(AIndexFiles, ACtx.AstFileCache);
+  except
+    // s. oben (Kontrakt 2026-08-04, E3)
+    if IsFatalScanException(ExceptObject) then raise;
+    FreeAndNil(ACtx.SymbolRefIndex);     // ggf. nil (Build-Fehler) - ok
+  end;
+
+  // Track C (Konzept_StrukturellePhase): Cross-Unit-Typ-Index. Baut aus
+  // demselben AstFileCache (kein Doppel-Parse). Build-Fehler: FreeAndNil
+  // hier -> Analyse laeuft ohne Typ-Index weiter.
+  ALastPhase := 'Pre-Index: TypeIndex.Build';
+  ACtx.TypeIndex := TTypeIndex.Create;
+  try
+    if Assigned(GScanFaultHook) then
+      GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
+    ACtx.TypeIndex.Build(AIndexFiles, ACtx.AstFileCache);
+  except
+    // s. oben (Kontrakt 2026-08-04, E3)
+    if IsFatalScanException(ExceptObject) then raise;
+    FreeAndNil(ACtx.TypeIndex);          // ggf. nil (Build-Fehler) - ok
+  end;
+end;
+
+// E4 (Nico-Entscheid 2026-11-14, A' + M2): DfmRepo-, SymbolRef- und
+// TypeIndex in EINEM Durchgang je Datei (TAnalyzeContext.
+// BuildCrossUnitIndexes); behalten werden unter 32 Bit nur die Baeume der
+// ersten Analyse-Dateien bis 256 MB (E4b), unter 64 Bit alle - der
+// Hauptlauf parst den Rest neu. Ein nicht-fataler Wurf INNERHALB eines Builders
+// kostet dort nur diesen Index; ein Wurf ausserhalb (Acquire, Testhaken)
+// haette frueher jeden der drei Builds getroffen - dann fallen hier alle
+// drei weg. Stapel/Speicher erschoepft geht durch (E3).
+procedure BuildPreIndexesSinglePass(ACtx: TAnalyzeContext;
+  AIndexFiles, AAnalysisFiles: TStringList; var ALastPhase: string);
+begin
+  ALastPhase := 'Pre-Index: ein Durchgang (DfmRepo/SymbolRef/TypeIndex)';
+  ACtx.DfmRepoIndex   := TDfmRepoIndex.Create;
+  ACtx.SymbolRefIndex := TSymbolReferenceIndex.Create;
+  ACtx.TypeIndex      := TTypeIndex.Create;
+  try
+    if Assigned(GScanFaultHook) then
+      GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
+    // E4b: unter 32 Bit 256 MB geschaetzte AST-Groesse fuer die ersten
+    // Analyse-Dateien, unter 64 Bit unbegrenzt (DefaultAstRetainBudget).
+    ACtx.BuildCrossUnitIndexes(AIndexFiles, AAnalysisFiles,
+      DefaultAstRetainBudget);
+  except
+    if IsFatalScanException(ExceptObject) then raise;
+    FreeAndNil(ACtx.DfmRepoIndex);
+    FreeAndNil(ACtx.SymbolRefIndex);
+    FreeAndNil(ACtx.TypeIndex);
   end;
 end;
 
@@ -2134,80 +2351,37 @@ begin
     if FileList.Count > 0 then
       SafeProgress(0, FileList.Count);
 
-    // E4 (offen, Nico-Entscheid 2026-11-14): die Pre-Index-Builds laden
-    // JEDE Datei der Index-Liste ohne das MaxFileBytes-Tor des Main-Loops
-    // (uDfmRepoIndex.Build, uInterfaceGuidIndex.Build). Seit E3 bricht eine
-    // einzelne Riesendatei, an der der Speicher ausgeht, damit den ganzen
-    // Lauf ab. Das Tor auch hier zu setzen kann Funde anderer Dateien
-    // verschieben (Index-Inhalt) und braucht eine A/B-Messung.
-    LastPhase := 'Pre-Index: DfmRepoIndex.Build';
-    Ctx.DfmRepoIndex := TDfmRepoIndex.Create;
-    try
-      if Assigned(GScanFaultHook) then
-        GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
-      Ctx.DfmRepoIndex.Build(IndexFiles, Ctx.AstFileCache);
-    except
-      // Acquire re-raist EStackExhausted ausdruecklich - dieser Wrapper
-      // darf ihn nicht eine Ebene hoeher wieder einfangen (Kontrakt
-      // 2026-08-04, Regel unten in RunAllDetectors: gilt fuer ALLE
-      // Verschluck-Stellen, auch kuenftige). Seit 2026-11-14 (E3) gilt
-      // dasselbe fuer erschoepften Speicher: frueher fiel der Index dann
-      // still weg und die Cross-Unit-Detektoren schwiegen, ohne Spur.
-      if IsFatalScanException(ExceptObject) then raise;
-      FreeAndNil(Ctx.DfmRepoIndex);   // ggf. nil (Build-Fehler) - ok
-    end;
-
-    // Symbol-Reference-Index. Konsumenten (Stand 2026-10-24): uVisibility-
-    // Check NUR im fkUnusedPublicMember-Zweig (SCA052 schweigt, wenn eine
-    // andere Unit des Index-Scopes den Member-Namen dotted benutzt) und
-    // uDfmComponentUnused (SCA184, Regel U4). Die drei CanBe*-Varianten
-    // (SCA050/051/107) laufen single-file und lesen ihn nicht.
-    LastPhase := 'Pre-Index: SymbolRefIndex.Build';
-    Ctx.SymbolRefIndex := TSymbolReferenceIndex.Create;
-    try
-      if Assigned(GScanFaultHook) then
-        GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
-      Ctx.SymbolRefIndex.Build(IndexFiles, Ctx.AstFileCache);
-    except
-      // Acquire re-raist EStackExhausted ausdruecklich - dieser Wrapper
-      // darf ihn nicht eine Ebene hoeher wieder einfangen (Kontrakt
-      // 2026-08-04, Regel unten in RunAllDetectors: gilt fuer ALLE
-      // Verschluck-Stellen, auch kuenftige).
-      if IsFatalScanException(ExceptObject) then raise;
-      FreeAndNil(Ctx.SymbolRefIndex);     // ggf. nil (Build-Fehler) - ok
-    end;
-
-    // Track C (Konzept_StrukturellePhase): Cross-Unit-Typ-Index. Additiv/
-    // inert - noch kein Detektor konsumiert ihn (nil-Fallback via
-    // CtxTypeIndex), Scan-Verhalten bleibt byte-identisch. Baut aus demselben
-    // AstFileCache (kein Doppel-Parse). Build-Fehler schluckt der Index bzw.
-    // FreeAndNil hier -> Analyse laeuft ohne Typ-Index weiter.
-    LastPhase := 'Pre-Index: TypeIndex.Build';
-    Ctx.TypeIndex := TTypeIndex.Create;
-    try
-      if Assigned(GScanFaultHook) then
-        GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
-      Ctx.TypeIndex.Build(IndexFiles, Ctx.AstFileCache);
-    except
-      // Acquire re-raist EStackExhausted ausdruecklich - dieser Wrapper
-      // darf ihn nicht eine Ebene hoeher wieder einfangen (Kontrakt
-      // 2026-08-04, Regel unten in RunAllDetectors: gilt fuer ALLE
-      // Verschluck-Stellen, auch kuenftige).
-      if IsFatalScanException(ExceptObject) then raise;
-      FreeAndNil(Ctx.TypeIndex);          // ggf. nil (Build-Fehler) - ok
-    end;
+    // Cross-Unit-Indizes DfmRepo/SymbolRef/Type. Seit E4 (Nico-Entscheid
+    // 2026-11-14, A' + M2) in EINEM Durchgang je Datei, ohne alle Baeume bis
+    // zum Hauptlauf zu behalten, und mit dem MaxFileBytes-Tor des Hauptlaufs
+    // (Details an TAnalyzeContext.BuildCrossUnitIndexes). Der alte Weg -
+    // drei Builds nacheinander, jeder Baum im Cache bis zum Hauptlauf -
+    // bleibt hinter dem Testhaken GPreIndexLegacy als Vergleich.
+    if GPreIndexLegacy then
+      BuildPreIndexesLegacy(Ctx, IndexFiles, LastPhase)
+    else
+      BuildPreIndexesSinglePass(Ctx, IndexFiles, FileList, LastPhase);
 
     // SCA198 DuplicateInterfaceGuid: GUID -> Fundstellen, ueber ALLE
-    // Index-Dateien. Baut aus dem FileTextCache (lexikalisch - der Parser
-    // fuehrt die GUID nicht, s. uInterfaceGuidIndex), also unabhaengig vom
-    // AstFileCache. Faellt der Build aus, meldet SCA197 weiter (fehlende
-    // GUIDs sind je Datei entscheidbar) und SCA198 schweigt.
+    // Index-Dateien. Lexikalisch (der Parser fuehrt die GUID nicht, s.
+    // uInterfaceGuidIndex) und BEWUSST OHNE Text-Cache: Build liest jede
+    // Datei selbst ueber TryLoadLinesWithFallback und gibt sie sofort frei
+    // (Begruendung an uInterfaceGuidIndex.Build) - unabhaengig von
+    // AstFileCache und FileTextCache. Bis 2026-11-14 stand hier "baut aus
+    // dem FileTextCache"; das war nie so (E4-Messung). Faellt der Build aus,
+    // meldet SCA197 weiter (fehlende GUIDs sind je Datei entscheidbar) und
+    // SCA198 schweigt.
     LastPhase := 'Pre-Index: InterfaceGuidIndex.Build';
     Ctx.InterfaceGuidIndex := TInterfaceGuidIndex.Create;
     try
       if Assigned(GScanFaultHook) then
         GScanFaultHook(SCAN_FAULT_INDEX_BUILD);   // nur Tests (uCrashDiag)
-      Ctx.InterfaceGuidIndex.Build(IndexFiles);
+      // E4/M2: dasselbe Groessentor wie der Hauptlauf; der Vergleichsweg
+      // (GPreIndexLegacy) liest wie bisher jede Datei.
+      if GPreIndexLegacy then
+        Ctx.InterfaceGuidIndex.Build(IndexFiles)
+      else
+        Ctx.InterfaceGuidIndex.Build(IndexFiles, Ctx.Config.MaxFileBytes);
     except
       // Acquire re-raist EStackExhausted ausdruecklich - dieser Wrapper
       // darf ihn nicht eine Ebene hoeher wieder einfangen (Kontrakt
@@ -2230,7 +2404,8 @@ begin
     // RunParallelMainLoop:
     //   * ParallelScan: opt-in Flag (CLI --parallel / TScanRequest.Parallel).
     //   * Total > 1: Single-File/ssSource lohnt und braucht keinen Pool.
-    //   * AstFileCache: der Parallel-Worker hat keinen eigenen Parser-Pfad.
+    //   * AstFileCache: der Parallel-Worker holt seinen Baum ueber den Cache
+    //     (seit E4 mit eigenem Parser fuer Fehlgriffe: AcquireWithParser).
     //   * not AutoDiscover: Discovery wirkt kumulativ ueber die DATEI-
     //     REIHENFOLGE (Fund in Datei i beeinflusst Datei i+1) - parallel
     //     nicht deterministisch abbildbar.
@@ -2306,10 +2481,13 @@ begin
       end;
 
       // Datei-Existenz pruefen (mit Exception-Schutz - Race-Conditions)
+      // E4: jeder Ausstieg vor dem try gibt einen Vorindex-Baum der Datei
+      // frei (EvictSkippedAst) - das Evict im finally erreicht er nicht.
       try
         if not TFile.Exists(FileName) then
         begin
           AddFileError(FileName, 'Datei nicht gefunden');
+          EvictSkippedAst(Ctx, FileName);
           Continue;
         end;
       except
@@ -2319,6 +2497,7 @@ begin
         begin
           if IsFatalScanException(E) then raise;
           AddFileError(FileName, 'Datei-Existenzpruefung fehlgeschlagen: ' + E.Message);
+          EvictSkippedAst(Ctx, FileName);
           Continue;
         end;
       end;
@@ -2333,6 +2512,7 @@ begin
         begin
           if IsFatalScanException(E) then raise;
           AddFileError(FileName, 'Dateigroesse nicht ermittelbar: ' + E.Message);
+          EvictSkippedAst(Ctx, FileName);
           Continue;
         end;
       end;
@@ -2341,11 +2521,16 @@ begin
       begin
         AddFileError(FileName, Format('Datei zu groß (%.1f MB) – Analyse übersprungen',
                                      [FileSize / (1024 * 1024)]));
+        EvictSkippedAst(Ctx, FileName);
         Continue;
       end;
 
       // Leere Dateien ueberspringen (nichts zu analysieren, kein Fehler)
-      if FileSize = 0 then Continue;
+      if FileSize = 0 then
+      begin
+        EvictSkippedAst(Ctx, FileName);
+        Continue;
+      end;
 
       // Datei einlesen und parsen
       LogLine(Format('[%d/%d] %s (%d KB)',
@@ -2356,13 +2541,18 @@ begin
       // OwnsRoot=False wenn der Cache das Root besitzt (er freet es bei
       // Evict). True wenn lokal geparst -> nach AST-Verarbeitung selbst free.
       var OwnsRoot := False;
+      // E4 (Review m5): True, wenn Acquire hier parsen musste (Fehlgriff) -
+      // dann steht im Log eine Parse-Zeit, keine Cache-Zeit.
+      var ParsedNow := False;
       LastPhase := Format('File %d/%d: Parse/Acquire', [i + 1, Total]);
       try
         try
-          // Cache-Pfad bevorzugen: Pre-Indizes haben das Root schon erzeugt.
+          // Cache-Pfad bevorzugen: der Vorindex hat das Root schon erzeugt -
+          // seit E4 nur noch fuer die Dateien im Budget (ein Fehlgriff parst
+          // hier neu, im Cache, und das finally gibt ihn wieder frei).
           if Assigned(Ctx.AstFileCache) then
           begin
-            Root := Ctx.AstFileCache.Acquire(FileName);
+            Root := Ctx.AstFileCache.Acquire(FileName, ParsedNow);
             OwnsRoot := False;
           end
           else
@@ -2398,17 +2588,12 @@ begin
         end;
 
         ElapsedMs := Watch.ElapsedMilliseconds;
-        // Im Cache-Pfad ist das eine Cache-Lookup-Zeit (~0 ms bei Hit);
-        // im Fallback-Pfad echte Parse-Zeit. Slow-Warning nur fuer letzteres.
-        if OwnsRoot then
-        begin
-          if ElapsedMs > 500 then
-            LogLine(Format('  Parse: %d ms (langsam!)', [ElapsedMs]))
-          else if Assigned(LogStream) then
-            LogLine(Format('  Parse: %d ms', [ElapsedMs]));
-        end
-        else if Assigned(LogStream) then
-          LogLine(Format('  Acquire: %d ms (cache)', [ElapsedMs]));
+        // Bei einem Cache-Treffer ist das eine Lookup-Zeit (~0 ms); im
+        // Fallback-Pfad und bei einem Fehlgriff (seit E4 unter 32 Bit ueber
+        // dem Budget der Normalfall) echte Parse-Zeit - nur dort die
+        // Slow-Warning (ParseLogLine; LogLine ohne LogStream ist ein No-op).
+        if Assigned(LogStream) then
+          LogLine(ParseLogLine(OwnsRoot or ParsedNow, ElapsedMs));
 
         // Detektoren ausfuehren - jeder einzeln geschuetzt, damit ein
         // fehlerhafter Detektor nicht alle anderen blockiert.
@@ -2508,7 +2693,7 @@ begin
             // Logzeile unveraendert: ganze ms (abgeschnitten), Schwelle > 500.
             // Eigener Name: ParseLeaks hat selbst ein ElapsedMs (Parse-Zeit).
             SlowMs := DetectorTicksToWholeMs(ElapsedTicks, TStopwatch.Frequency);
-            if (SlowMs > 500) and Assigned(CaptLogStream) then
+            if (SlowMs > SLOW_LOG_MS) and Assigned(CaptLogStream) then
               try
                 CaptLogStream.WriteLine(Format('  Detektor %s: %d ms (langsam!)',
                   [Name, SlowMs]));
@@ -2653,13 +2838,18 @@ begin
       if LeakySnapshot <> nil then
         LeakyClasses.AddStrings(LeakySnapshot);
     end;
-    // gFileTextCache lebt absichtlich weiter bis zur naechsten Scan-Start-
-    // Phase (oder dem finalization-Block). Suppression-Phase + ContextHash-
-    // Berechnung im SARIF/Baseline-Output rufen AcquireLines fuer jede
-    // Finding-Datei; ohne den Cache haette das 191k+ einzelne LoadFromFile
-    // + UTF-8-Validierungen zur Folge (gemessen +20-60s pro Real-World-
-    // Scan). Per-File-Clear in der Detector-Schleife bleibt, der Cache
-    // fuellt sich im Post-Scan lazy nach.
+    // gFileTextCache (die Instanz) lebt weiter bis zur naechsten Scan-Start-
+    // Phase bzw. dem finalization-Block - er bleibt der Weg der Nachlauf-
+    // Leser (Unterdrueckung, contextHash fuer SARIF/Baseline): ohne ihn
+    // laesen sie je FUND neu, 191k+ LoadFromFile + UTF-8-Validierungen
+    // (gemessen +20-60 s je Realworld-Scan). Seit E4 C (2026-11-14) haelt er
+    // den Text aber nicht mehr fuer alle Fund-Dateien vor: die Leser arbeiten
+    // DATEI FUER DATEI und geben eine Datei frei, sobald sie mit ihr fertig
+    // sind (uSuppression.SwitchTextHost, TFindingFingerprint.
+    // PrefillContextHashMemo). Bis dahin haeufte die Unterdrueckung den Text
+    // aller Fund-Dateien an (Realworld-Korpus ~0,6 GB, die Win32-Spitze des
+    // ganzen Laufs). Jede Datei wird je Leser EINMAL gelesen, nicht je Fund;
+    // jeder weitere Leser (SARIF, Baseline Apply/Write) liest sie neu.
   end;
 
   // Suppression-Kommentare auswerten und Befunde filtern. PreMarkers =

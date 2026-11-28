@@ -64,7 +64,7 @@ switches win over the file for the run they are given in.
 | `MagicNumberTrivials` | String | `0,1,2,-1,10,100` | Numbers SCA014 accepts without a named constant, comma-separated. A value **replaces** this list. |
 | `IncludeTests` | Bool | `0` | Scan test directories too. Off by default - fixtures produce noise. Standalone EXE and IDE plugin only; the CLI uses `--hide-test-fixtures` / `--show-test-fixtures`. |
 | `UsesCheck` | Bool | `0` | Enable the expensive unused-uses detector (SCA007). In the CLI the `strict` profile (`--profile strict` or `Profile=strict`) enables it regardless of this key; the standalone EXE and the IDE plugin read only this key. |
-| `MaxFileMB` | Integer | `5` | Files above this size are skipped. |
+| `MaxFileMB` | Integer | `5` | Files above this size are skipped - by the scan and by the cross-unit indexes. |
 | `LongMethodMaxBodyLines` | Integer | `50` | SCA012 threshold: body lines. |
 | `LongMethodMaxStatements` | Integer | `30` | SCA012 threshold: statements. |
 | `LongParamListMaxParams` | Integer | `5` | SCA013 threshold: parameters. |

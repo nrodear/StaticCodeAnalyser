@@ -83,8 +83,12 @@ type
     /// wegen einer unlesbaren Datei komplett ausfaellt, waere schlechter
     /// als ein unvollstaendiger.</summary>
     /// <remarks>Laedt bewusst OHNE den Text-Cache, s. Kommentar an der
-    /// Implementierung.</remarks>
-    procedure Build(AFiles: TStringList);
+    /// Implementierung. AMaxFileBytes (E4/M2, 2026-11-14): Dateien ueber
+    /// dieser Groesse werden nicht gelesen - dasselbe Tor wie im Hauptlauf
+    /// ([Detectors] MaxFileMB), der sie ohnehin nicht analysiert. Ohne Tor
+    /// konnte eine einzige Riesendatei hier den Speicher erschoepfen und
+    /// damit (E3) den ganzen Lauf abbrechen. -1 = ohne Tor (alter Weg).</remarks>
+    procedure Build(AFiles: TStringList; AMaxFileBytes: Int64 = -1);
 
     /// <summary>Alle Stellen zu einer normalisierten GUID. Leer, wenn
     /// unbekannt.</summary>
@@ -98,6 +102,11 @@ type
     /// <summary>Zahl der erfassten Fundstellen - nicht der GUIDs: eine
     /// mehrfach vergebene GUID zaehlt so oft, wie sie vorkommt.</summary>
     property Count: Integer read FCount;
+
+    /// <summary>E4: deterministischer Textauszug des ganzen Index
+    /// (GUIDs sortiert, Fundstellen in Einfuegereihenfolge) - nur fuer
+    /// Tests (uTestPreIndexSinglePass).</summary>
+    function DumpForTest: string;
 
     /// <summary>Die Interface-Deklarationen EINER Datei. Auch der Detektor
     /// benutzt das - damit gibt es genau eine Stelle, die entscheidet, was
@@ -126,6 +135,7 @@ implementation
 uses
   System.Generics.Defaults,  // Perf Charge R3: einmal geholter Default-Comparer
   System.StrUtils,
+  System.IOUtils,   // TFile.GetSize - Groessentor E4/M2 in Build
   uFileTextCache,   // TryLoadLinesWithFallback - Laden ohne Cache-Eintrag
   uStaticFiles,     // IsUnitLikeFile - Dialekt-Endungen (Lazarus A3)
   uDetectorUtils,
@@ -367,7 +377,32 @@ begin
   Result := FByGuid.Count = 0;
 end;
 
-procedure TInterfaceGuidIndex.Build(AFiles: TStringList);
+function FileSizeOrMinus1(const AFileName: string): Int64;
+// Groesse fuer das E4/M2-Tor in Build; -1, wenn nicht ermittelbar (fehlt,
+// gesperrt) - dann liest Build wie bisher und scheitert dort still.
+// Erschoepfter Stapel/Speicher geht durch (E3).
+begin
+  Result := -1;
+  try
+    if TFile.Exists(AFileName) then
+      Result := TFile.GetSize(AFileName);
+  except
+    // Result ist noch -1 (die Zuweisung faellt mit dem Wurf aus).
+    if IsFatalScanException(ExceptObject) then raise;
+  end;
+end;
+
+function GuidIndexWants(const AFileName: string; AMaxFileBytes: Int64): Boolean;
+// Die Datei-Tore von Build. Lazarus A3: dieselbe Endungsfrage wie im
+// DfmRepoIndex - siehe Kommentar dort. E4/M2: Groessentor wie im Hauptlauf
+// (s. Deklaration); ist die Groesse nicht ermittelbar (-1), entscheidet wie
+// bisher das Lesen selbst.
+begin
+  Result := TStaticFiles.IsUnitLikeFile(AFileName) and
+    ((AMaxFileBytes < 0) or (FileSizeOrMinus1(AFileName) <= AMaxFileBytes));
+end;
+
+procedure TInterfaceGuidIndex.Build(AFiles: TStringList; AMaxFileBytes: Int64);
 // BEWUSST OHNE TEXT-CACHE (Review 2026-08-25, Blocker).
 //
 // AcquireLines legt jede gelesene Datei im prozessweiten Cache ab, und
@@ -392,9 +427,7 @@ begin
   if AFiles = nil then Exit;
   for i := 0 to AFiles.Count - 1 do
   begin
-    // Lazarus A3: dieselbe Endungsfrage wie im DfmRepoIndex - siehe
-    // Kommentar dort.
-    if not TStaticFiles.IsUnitLikeFile(AFiles[i]) then Continue;
+    if not GuidIndexWants(AFiles[i], AMaxFileBytes) then Continue;
     Decls := nil;
     Lines := TStringList.Create;
     try
@@ -424,6 +457,28 @@ begin
       Liste.Add(D);
       Inc(FCount);
     end;
+  end;
+end;
+
+function TInterfaceGuidIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Keys : TArray<string>;
+  K    : string;
+  D    : TInterfaceDecl;
+begin
+  SL := TStringList.Create;
+  try
+    Keys := FByGuid.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      for D in FByGuid[K] do
+        SL.Add(Format('guid %s=%s|%d|%s|%s',
+          [K, D.FileName, D.Line, D.Name, BoolToStr(D.GuidUnparsed, True)]));
+    SL.Add(Format('count=%d', [FCount]));
+    Result := SL.Text;
+  finally
+    SL.Free;
   end;
 end;
 

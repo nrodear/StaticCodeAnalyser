@@ -861,6 +861,22 @@ begin
   end;
 end;
 
+procedure SwitchTextHost(var ACurrent: string; const ANext: string);
+// E4 C (2026-11-14): Wechsel der Datei, deren Text RemoveSuppressedFindings
+// gerade braucht - der Text der bisherigen geht aus dem Text-Cache.
+// Bis dahin blieb der Text JEDER Fund-Datei nach der Pruefung im
+// prozessweiten Cache liegen (Absicht damals: die contextHashes im Export
+// lasen ihn warm). Im Realworld-Korpus waren das rund 0,6 GB im 32-Bit-
+// Prozess und die Spitze des ganzen Laufs (E4-Messung). Die Funde einer
+// Datei stehen in der Liste beisammen (der Hauptlauf arbeitet je Datei),
+// also laedt jede Datei hier einmal; die Hash-Leser laden spaeter selbst
+// je Datei (TFindingFingerprint.PrefillContextHashMemo).
+begin
+  if SameText(ANext, ACurrent) then Exit;
+  ReleaseCachedFileText(ACurrent);
+  ACurrent := ANext;
+end;
+
 class procedure TSuppression.RemoveSuppressedFindings(
   Findings: TObjectList<TLeakFinding>;
   FileMaps: TObjectDictionary<string, TDictionary<Integer, TSuppressedKinds>>;
@@ -885,6 +901,10 @@ var
   Dropped        : Integer;
   r, w           : Integer;
   OldOwns        : Boolean;
+  // E4 C (2026-11-14): Host-Datei, deren Text BuildMap/BuildMarkers
+  // zuletzt in den Text-Cache geladen haben. Ihr Eintrag wird frei, sobald
+  // eine andere Datei an der Reihe ist (und am Ende) - s. SwitchTextHost.
+  TextHost       : string;
 begin
   // Perf (2026-07-05): P5-postfilter-compact - die Entscheidungs-Schleife
   // laeuft unveraendert rueckwaerts (Consumed-Tagging und Telemetrie-
@@ -893,116 +913,128 @@ begin
   // wird nur Drop[i] markiert und danach single-pass kompaktiert.
   SetLength(Drop, Findings.Count); // dyn array -> alles False
   Dropped := 0;
-  for i := Findings.Count - 1 downto 0 do
-  begin
-    F := Findings[i];
-    if (F.FileName = '') or (F.Kind = fkFileReadError) then Continue;
-
-    if not FileMaps.TryGetValue(F.FileName, Map) then
+  TextHost := '';
+  // E4 C (Review m10): die abschliessende Freigabe im finally - auch bei
+  // EAbort oder einem fatalen Fehler bleibt kein Eintrag bis zum naechsten
+  // Scan-Start stehen.
+  try
+    for i := Findings.Count - 1 downto 0 do
     begin
-      Map := BuildMap(F.FileName, AFailedFiles);
-      FileMaps.Add(F.FileName, Map);
-    end;
+      F := Findings[i];
+      if (F.FileName = '') or (F.Kind = fkFileReadError) then Continue;
 
-    Line := StrToIntDef(F.LineNumber, 0);
+      if not FileMaps.TryGetValue(F.FileName, Map) then
+      begin
+        // BuildMap liest den Marker-HOST (fuer .dfm/.lfm die Schwester-Unit).
+        SwitchTextHost(TextHost, ResolveMarkerHostFile(F.FileName));
+        Map := BuildMap(F.FileName, AFailedFiles);
+        FileMaps.Add(F.FileName, Map);
+      end;
 
-    // Match-Strategie:
-    //   1. File-Wide-Marker (Map[0]) wirkt unabhaengig von Line-Wert.
-    //   2. Per-Line-Marker (Map[Line]) - nur wenn Line > 0.
-    // TargetForMark fuehrt zur passenden Marker-TargetLine im Consumed-
-    // Tagging: 0 = file-wide, sonst Line.
-    // Bereichsfunde: ein Fund kann mehrere Zeilen umfassen (SCA021 seit
-    // dem Mehrzeilen-Umbau). SpanEnd klemmt auf >= Line, ist bei
-    // einzeiligen Funden also gleich Line - der Normalfall bleibt exakt
-    // eine Dictionary-Abfrage.
-    SpanEnd := F.SpanEnd;
+      Line := StrToIntDef(F.LineNumber, 0);
 
-    Match := False;
-    TargetForMark := 0;
-    if Map.TryGetValue(0, FileWideKinds) and (F.Kind in FileWideKinds) then
-    begin
-      Match := True;
+      // Match-Strategie:
+      //   1. File-Wide-Marker (Map[0]) wirkt unabhaengig von Line-Wert.
+      //   2. Per-Line-Marker (Map[Line]) - nur wenn Line > 0.
+      // TargetForMark fuehrt zur passenden Marker-TargetLine im Consumed-
+      // Tagging: 0 = file-wide, sonst Line.
+      // Bereichsfunde: ein Fund kann mehrere Zeilen umfassen (SCA021 seit
+      // dem Mehrzeilen-Umbau). SpanEnd klemmt auf >= Line, ist bei
+      // einzeiligen Funden also gleich Line - der Normalfall bleibt exakt
+      // eine Dictionary-Abfrage.
+      SpanEnd := F.SpanEnd;
+
+      Match := False;
       TargetForMark := 0;
-    end
-    else if Line > 0 then
-    begin
-      // Ein Marker IRGENDWO im Bereich zaehlt.
-      //
-      // Der Nutzer sieht einen Befund, der die Zeilen 513-533 markiert.
-      // Setzt er den Marker auf 520, meint er diesen Befund - dass der
-      // Anker zufaellig auf 513 sitzt, ist eine Interna. Vorher wirkte
-      // nur ein Marker exakt auf der Ankerzeile.
-      for SpanLine := Line to SpanEnd do
+      if Map.TryGetValue(0, FileWideKinds) and (F.Kind in FileWideKinds) then
       begin
-        if Map.TryGetValue(SpanLine, Suppressed)
-           and (F.Kind in Suppressed) then
+        Match := True;
+        TargetForMark := 0;
+      end
+      else if Line > 0 then
+      begin
+        // Ein Marker IRGENDWO im Bereich zaehlt.
+        //
+        // Der Nutzer sieht einen Befund, der die Zeilen 513-533 markiert.
+        // Setzt er den Marker auf 520, meint er diesen Befund - dass der
+        // Anker zufaellig auf 513 sitzt, ist eine Interna. Vorher wirkte
+        // nur ein Marker exakt auf der Ankerzeile.
+        for SpanLine := Line to SpanEnd do
         begin
-          Match := True;
-          TargetForMark := SpanLine;
-          Break;
+          if Map.TryGetValue(SpanLine, Suppressed)
+             and (F.Kind in Suppressed) then
+          begin
+            Match := True;
+            TargetForMark := SpanLine;
+            Break;
+          end;
         end;
       end;
-    end;
-    if not Match then Continue;
+      if not Match then Continue;
 
-    // Marker-Liste fuer das Consumed-Tagging. Key ist seit 2026-07-05
-    // IMMER der Marker-HOST-Pfad (Audit #2b: .dfm-Findings -> .pas), damit
-    // .dfm- und .pas-Findings DIESELBE Liste taggen und die Unused-
-    // Emission auf die Host-Datei zeigt (vorher: zwei getrennte Listen-
-    // Kopien unter .dfm- und .pas-Key, Emission auf die .dfm).
-    HostFile := ResolveMarkerHostFile(F.FileName);
-    if not FileMarkers.TryGetValue(HostFile, Markers) then
-    begin
-      if APreBuilt then
-        // Scan-Zeit-Collection kennt diese Datei nicht (Host lag nicht in
-        // der Scan-Liste). Defensiv: kein Tagging, aber auch keine Unused-
-        // Emission fuer die Datei (nicht im Dictionary) -> kein Rauschen.
-        Markers := nil
-      else
+      // Marker-Liste fuer das Consumed-Tagging. Key ist seit 2026-07-05
+      // IMMER der Marker-HOST-Pfad (Audit #2b: .dfm-Findings -> .pas), damit
+      // .dfm- und .pas-Findings DIESELBE Liste taggen und die Unused-
+      // Emission auf die Host-Datei zeigt (vorher: zwei getrennte Listen-
+      // Kopien unter .dfm- und .pas-Key, Emission auf die .dfm).
+      HostFile := ResolveMarkerHostFile(F.FileName);
+      if not FileMarkers.TryGetValue(HostFile, Markers) then
       begin
-        Markers := TList<TSuppressionMarker>.Create;
-        BuildMarkers(HostFile, Markers, AFailedFiles);
-        FileMarkers.Add(HostFile, Markers);
-      end;
-    end;
-    // Consumed-Tagging (Audit #2c, 2026-07-05): ALLE Marker taggen, die
-    // das Finding abdecken - file-wide (TargetLine=0) UND per-line.
-    // Vorher exklusiv nur die Match-Ebene (TargetForMark): deckte ein
-    // file-wide-Marker das Finding ab, blieb ein ebenfalls zutreffender
-    // Per-Line-Marker Consumed=False und wurde faelschlich als unused
-    // gemeldet. Das ENTFERNEN des Findings (Match oben) ist unveraendert -
-    // einmal ist einmal.
-    var ConsumedMarkerLine := 0;
-    if Markers <> nil then
-      for j := 0 to Markers.Count - 1 do
-      begin
-        M := Markers[j];
-        // Consumed auch fuer Marker INNERHALB des Bereichs - sonst
-        // meldet SCA165 sie als unbenutzt, obwohl sie genau den Befund
-        // stillgelegt haben, den der Nutzer meinte. Genau dieser Effekt
-        // trat nach dem Zusammenfassen der DuplicateBlock-Fenster auf:
-        // aus 18 einzeln gesetzten Markern wurden 17 "unbenutzte".
-        if (F.Kind in M.Kinds) and
-           ((M.TargetLine = 0) or
-            ((Line > 0) and (M.TargetLine >= Line)
-                        and (M.TargetLine <= SpanEnd))) then
+        if APreBuilt then
+          // Scan-Zeit-Collection kennt diese Datei nicht (Host lag nicht in
+          // der Scan-Liste). Defensiv: kein Tagging, aber auch keine Unused-
+          // Emission fuer die Datei (nicht im Dictionary) -> kein Rauschen.
+          Markers := nil
+        else
         begin
-          M.Consumed := True;
-          Markers[j] := M;
-          // Telemetrie-Zeile wie bisher: erster Marker der PRIMAEREN
-          // Match-Ebene (TargetForMark), nicht irgendein Co-Marker.
-          if (ConsumedMarkerLine = 0) and (M.TargetLine = TargetForMark) then
-            ConsumedMarkerLine := M.MarkerLine;
+          Markers := TList<TSuppressionMarker>.Create;
+          SwitchTextHost(TextHost, HostFile);   // E4 C - meist derselbe Host wie BuildMap
+          BuildMarkers(HostFile, Markers, AFailedFiles);
+          FileMarkers.Add(HostFile, Markers);
         end;
       end;
-    // C.5 Telemetrie: pro suppressed Finding eine CSV-Zeile sammeln
-    // (wenn aktiviert via --telemetry-csv). Niedriger Overhead durch
-    // nil-check.
-    if Assigned(gSuppressionTelemetry) then
-      gSuppressionTelemetry.Append(KindName(F.Kind), F.FileName,
-        Line, ConsumedMarkerLine);
-    Drop[i] := True;
-    Inc(Dropped);
+      // Consumed-Tagging (Audit #2c, 2026-07-05): ALLE Marker taggen, die
+      // das Finding abdecken - file-wide (TargetLine=0) UND per-line.
+      // Vorher exklusiv nur die Match-Ebene (TargetForMark): deckte ein
+      // file-wide-Marker das Finding ab, blieb ein ebenfalls zutreffender
+      // Per-Line-Marker Consumed=False und wurde faelschlich als unused
+      // gemeldet. Das ENTFERNEN des Findings (Match oben) ist unveraendert -
+      // einmal ist einmal.
+      var ConsumedMarkerLine := 0;
+      if Markers <> nil then
+        for j := 0 to Markers.Count - 1 do
+        begin
+          M := Markers[j];
+          // Consumed auch fuer Marker INNERHALB des Bereichs - sonst
+          // meldet SCA165 sie als unbenutzt, obwohl sie genau den Befund
+          // stillgelegt haben, den der Nutzer meinte. Genau dieser Effekt
+          // trat nach dem Zusammenfassen der DuplicateBlock-Fenster auf:
+          // aus 18 einzeln gesetzten Markern wurden 17 "unbenutzte".
+          if (F.Kind in M.Kinds) and
+             ((M.TargetLine = 0) or
+              ((Line > 0) and (M.TargetLine >= Line)
+                          and (M.TargetLine <= SpanEnd))) then
+          begin
+            M.Consumed := True;
+            Markers[j] := M;
+            // Telemetrie-Zeile wie bisher: erster Marker der PRIMAEREN
+            // Match-Ebene (TargetForMark), nicht irgendein Co-Marker.
+            if (ConsumedMarkerLine = 0) and (M.TargetLine = TargetForMark) then
+              ConsumedMarkerLine := M.MarkerLine;
+          end;
+        end;
+      // C.5 Telemetrie: pro suppressed Finding eine CSV-Zeile sammeln
+      // (wenn aktiviert via --telemetry-csv). Niedriger Overhead durch
+      // nil-check.
+      if Assigned(gSuppressionTelemetry) then
+        gSuppressionTelemetry.Append(KindName(F.Kind), F.FileName,
+          Line, ConsumedMarkerLine);
+      Drop[i] := True;
+      Inc(Dropped);
+    end;
+  finally
+    // E4 C: auch den Text der letzten Datei nicht stehen lassen.
+    ReleaseCachedFileText(TextHost);
   end;
 
   if Dropped = 0 then Exit; // nichts zu entfernen -> Kompaktierung sparen

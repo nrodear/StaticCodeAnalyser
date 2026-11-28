@@ -10,9 +10,12 @@ unit uTypeIndex;
 //     z.B. um "erbt von TThread / TComponent" cross-unit aufzuloesen.
 //
 // Aufbau-Modell (1:1 analog uSymbolReferenceIndex), single-Pass:
-//   * Aufrufer (TStaticAnalyzer2) ruft Build(FileList, AstFileCache) einmal
-//     pro Scan - aus DEMSELBEN AstFileCache wie SymbolRefIndex/DfmRepoIndex,
-//     also KEIN Doppel-Parse (nur ein zusaetzlicher AST-Walk pro Datei).
+//   * Im Scan (seit E4, 2026-11-14): TAnalyzeContext.BuildCrossUnitIndexes
+//     ruft je Datei AddUnit mit dem Baum, den es fuer alle Cross-Unit-Indizes
+//     einmal geparst hat, und am Ende EndBuild (RTL-Vorbelegung).
+//   * Build(FileList, AstFileCache) - der eigene Durchgang ueber denselben
+//     AstFileCache - bleibt fuer Tests und den Vergleichsweg
+//     (GPreIndexLegacy).
 //   * Pro Datei: FindAll(nkClass/nkRecord/nkEnumType/nkTypeAlias) und
 //     Name->Kind + Klassenname->Parent in interne Dictionaries eintragen
 //     (Keys durchgaengig lowercased).
@@ -79,6 +82,20 @@ type
 
     // Repo-weiten Scan ueber alle Pas-Dateien durchfuehren (einmal pro Scan).
     procedure Build(FileList: TStringList; ACache: TAstFileCache = nil);
+
+    // E4 (Nico-Entscheid 2026-11-14, A'): Ein-Durchgang-Aufbau auf einem
+    // FRISCHEN Index - je Datei AddUnit mit dem Baum, den der Aufrufer
+    // geparst hat und weiter besitzt (in Dateilisten-Reihenfolge und nur
+    // fuer existierende Dateien, wie Build), danach EndBuild (RTL-Vorbelegung
+    // wie am Ende von Build). Inhaltsgleich zu Build: der Index haengt nur an
+    // der Reihenfolge SEINER eigenen Eintraege.
+    procedure AddUnit(Root: TAstNode);
+    // Abschluss: RTL-Vorbelegung, wie am Ende von Build.
+    procedure EndBuild;
+
+    // E4: deterministischer Textauszug des ganzen Index (Kinds und
+    // Elternkanten, sortiert) - nur fuer Tests (uTestPreIndexSinglePass).
+    function DumpForTest: string;
 
     // Kind eines Typnamens (case-insensitiv). tkiUnknown wenn unbekannt.
     function TypeKindOf(const NameLow: string): TTypeIndexKind;
@@ -387,6 +404,39 @@ begin
     for i := 0 to FileList.Count - 1 do
       ScanUnitForTypes(FileList[i]);
   SeedKnownTypes;
+end;
+
+procedure TTypeIndex.AddUnit(Root: TAstNode);
+begin
+  // nil-sicher wie AddTypesFromNode selbst
+  AddTypesFromNode(Root);
+end;
+
+procedure TTypeIndex.EndBuild;
+begin
+  SeedKnownTypes;
+end;
+
+function TTypeIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Keys : TArray<string>;
+  K    : string;
+begin
+  SL := TStringList.Create;
+  try
+    Keys := FKinds.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add(Format('kind %s=%d', [K, Ord(FKinds[K])]));
+    Keys := FParents.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('parent ' + K + '=' + FParents[K]);
+    Result := SL.Text;
+  finally
+    SL.Free;
+  end;
 end;
 
 function TTypeIndex.TypeKindOf(const NameLow: string): TTypeIndexKind;

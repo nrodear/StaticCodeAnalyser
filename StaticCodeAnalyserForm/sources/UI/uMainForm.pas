@@ -1598,9 +1598,11 @@ begin
     // selbst nach, aber erst NACH dem Umbau.
     RefreshBaselineSet;
     // SCAN-NACHLAUF (2026-08-28): die contextHashes der Funde EINMAL
-    // rechnen, solange der Text-Cache noch warm ist. EndAnalysisUI leert ihn
-    // gleich (G2-5-Hook), und der Anzeige-Filter darf pro Fund keine Datei
-    // lesen - deshalb hier und nicht in TBaselineSet.Contains. Ohne diesen
+    // rechnen - der Anzeige-Filter darf pro Fund keine Datei lesen,
+    // deshalb hier und nicht in TBaselineSet.Contains. Seit E4 C
+    // (2026-11-14) ist der Text-Cache hier nicht mehr warm: mit Baseline
+    // liest PrepareContextHashes jede Fund-Datei neu, Datei fuer Datei (auf
+    // dem UI-Thread wie der ganze Scan hier). Ohne diesen
     // Aufruf verliert der Filter nur seine zweite Match-Quelle und arbeitet
     // wie frueher allein ueber den Fingerprint; die Rechnung selbst kostet
     // nichts, wenn keine Baseline mit contextHashes geladen ist.

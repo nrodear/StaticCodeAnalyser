@@ -12,11 +12,24 @@
 // Der Single-File-Pfad ist suite-erprobt (uTestComboChecks ruft AnalyzeLeaks
 // auf Temp-Dateien). Die Facade leitet ssRecursive nur 1:1 an die Engine weiter;
 // Produktiv (CLI/IDE) ist der rekursive Pfad bereits massiv abgedeckt.
+//
+// SCAN-LOG (2026-11-15): jeder Engine-Lauf schreibt (ParseLeaks), kappt
+// (CapScanLog) oder rotiert (Index-Walk) das Scan-Log
+// %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log. Setup lenkt
+// APPDATA des Prozesses je Test in ein eigenes Temp-Verzeichnis um,
+// TearDown stellt sie wieder her - wie uTestStaticFiles. Bis dahin standen
+// nach jedem TestProject-Lauf die sca_engineapi_*- und sca_hook_*-Laeufe
+// dieser Fixture (samt den ABBRUCH-Zeilen der Fehlerinjektion) im Scan-Log
+// des Entwicklers.
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung) - VOR
+                    // System.SysUtils (implementation-uses), damit dessen
+                    // gleichnamige Routinen (GetEnvironmentVariable u. a.)
+                    // gewinnen
   uEngineApi, uIgnoreList;
 
 type
@@ -24,6 +37,11 @@ type
   TTestEngineApi = class
   private
     FDir: string;
+    // APPDATA-Umleitung (s. Unit-Kopf): Ziel, alter Wert, und ob Setup sie
+    // gesetzt hat - nur dann stellt TearDown zurueck.
+    FAppDataDir : string;
+    FAppDataAlt : string;
+    FAppDataSet : Boolean;
     function RunSingle(const ASrc, AProfile: string): TScanResult;
     // IgnoreList-Facade-Tests (ssProject): 2 Bug-Units + minimale .dproj.
     function BuildIgnoreFixture: string;
@@ -106,13 +124,29 @@ type
     // TTask-Worker) bricht mit der echten Klasse ab. Listen-Pfad (ssFileList)
     // wie RunProject - der rekursive Pfad bleibt tabu (Unit-Kopf).
     [Test] procedure FaultOom_InParallelWorker_AbortsScan;
+    // E4c (2026-11-14): eine gescheiterte Thread-Erzeugung ist fatal UND
+    // zaehlt als Speicher - andere EThread bleiben gewoehnlich.
+    [Test] procedure ThreadCreationFailure_IsFatalAndMemory;
+    // ... und bricht den Parallel-Scan ab - auch in der echten RTL-Lage
+    // (Review M1): der Task ist schon EINGEREIHT, wenn die Thread-Erzeugung
+    // scheitert, und laeuft spaeter trotzdem an. Nach dem Ruecksprung darf
+    // kein Worker mehr durchs E4c-Tor kommen (sonst griffe er auf
+    // freigegebene Slots/Kontext/Cache zu).
+    [Test] procedure FaultThreadCreation_AfterQueue_NoWorkerAfterAbort;
+    // E4 (Review m7): Gegenstueck zu AstCacheAddFailure_DoesNotLeakTree
+    // fuer den Parallel-Weg AcquireWithParser.
+    [Test] procedure AcquireWithParserAddFailure_DoesNotLeakTree;
   end;
 
 implementation
 
 uses
   System.SysUtils, System.Classes,   // TStringList - AcquireLines-Probe (G2-5-Test)
+  System.RTLConsts,   // SThreadCreateError - die echte Meldung von TThread.Create (E4c)
+  System.SyncObjs,    // TInterlocked - Zaehler des E4c-Tor-Tests (Pool-Threads)
+  System.Diagnostics, // TStopwatch - Frist im E4c-Tor-Test
   System.IOUtils, System.Generics.Collections,
+  uParser2,           // TParser2 - AcquireWithParser-Lecktest
   uSCAConsts, uMethodd12,
   uAnalyzeContext, uAstFileCache, uFileTextCache, uSymbolReferenceIndex,
   uGateStats,   // Gate/GateHit/GateStatsReport
@@ -151,6 +185,30 @@ procedure RaiseOomAtFaultPoint(const AWhere: string);
 begin
   if AWhere = GFaultAt then
     OutOfMemoryError;
+end;
+
+var
+  // E4c-Tor-Test (Review M1). Die Haken laufen auch auf Pool-Threads -
+  // die Zaehler daher nur per Interlocked.
+  GQueuedCalls  : Integer = 0;
+  GWorkerEnter  : Integer = 0;
+  GWorkerReject : Integer = 0;
+
+procedure ThreadErrorAfterSecondQueue(const AWhere: string);
+// Stellt die RTL-Lage nach (System.Threading, D13): der zweite Task ist
+// schon EINGEREIHT (TThreadPool.QueueWorkItem), dann scheitert die Thread-
+// Erzeugung (GrowWorkerPool) - mit der Meldung, die TThread.Create baut.
+// Zaehlt dazu, wie viele Worker durch das E4c-Tor kommen und wie viele es
+// geschlossen finden.
+begin
+  if AWhere = SCAN_FAULT_WORKER_ENTER then
+    TInterlocked.Increment(GWorkerEnter)
+  else if AWhere = SCAN_FAULT_WORKER_REJECT then
+    TInterlocked.Increment(GWorkerReject)
+  else if (AWhere = SCAN_FAULT_TASK_QUEUED)
+          and (TInterlocked.Increment(GQueuedCalls) = 2) then
+    raise EThread.CreateResFmt(@SThreadCreateError,
+      ['Zur Verarbeitung dieses Befehls sind nicht genuegend Speicherressourcen verfuegbar']);
 end;
 
 // Belegte Bytes des Speichermanagers (klein + mittel + gross).
@@ -296,6 +354,10 @@ begin
   end;
 end;
 
+const
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs bildet.
+  APPDATA_VAR = 'APPDATA';
+
 procedure TTestEngineApi.Setup;
 begin
   ResetEngineGlobals;
@@ -310,13 +372,31 @@ begin
   FDir := TPath.Combine(TPath.GetTempPath,
     'sca_engineapi_' + TGuid.NewGuid.ToString);
   TDirectory.CreateDirectory(FDir);
+  // Scan-Log umlenken (s. Unit-Kopf) - NEBEN FDir, nicht darin: die
+  // ssProject-Tests sammeln unterhalb ihrer Wurzel (Index-Walk, SCA194).
+  FAppDataDir := FDir + '_appdata';
+  TDirectory.CreateDirectory(FAppDataDir);
+  FAppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  FAppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataDir));
 end;
 
 procedure TTestEngineApi.TearDown;
 begin
   ResetEngineGlobals;
+  if FAppDataSet then
+  begin
+    if FAppDataAlt <> '' then
+      SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataAlt))
+    else
+      SetEnvironmentVariable(APPDATA_VAR, nil);
+    FAppDataSet := False;
+  end;
   if (FDir <> '') and TDirectory.Exists(FDir) then
     try TDirectory.Delete(FDir, True); except end;
+  // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht rot
+  // machen.
+  if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
+    try TDirectory.Delete(FAppDataDir, True); except end;
 end;
 
 { Tests }
@@ -1445,6 +1525,182 @@ begin
   end;
   Assert.AreEqual<string>('', gParallelDeclineReason,
     'der Parallel-Pfad lief: ' + gParallelDeclineReason);
+end;
+
+procedure TTestEngineApi.ThreadCreationFailure_IsFatalAndMemory;
+var
+  E    : Exception;
+  Seen : Boolean;
+begin
+  E := EThread.CreateResFmt(@SThreadCreateError, ['Test']);
+  try
+    Assert.IsTrue(IsThreadCreationFailure(E), 'die Meldung von TThread.Create');
+    Assert.IsTrue(IsFatalScanException(E), 'ist fatal (E4c)');
+    Assert.IsTrue(IsMemoryExhaustion(E), 'und zaehlt als Speicher');
+  finally
+    E.Free;
+  end;
+  // Fehlbedienung eines Threads ist ein Programmfehler, kein Speicher-Abbruch.
+  E := EThread.Create('Cannot call Start on a running or suspended thread');
+  try
+    Assert.IsFalse(IsThreadCreationFailure(E), 'anderer EThread-Text');
+    Assert.IsFalse(IsFatalScanException(E), 'nicht fatal');
+    Assert.IsFalse(IsMemoryExhaustion(E), 'kein Speicher');
+  finally
+    E.Free;
+  end;
+  // EOutOfMemory zaehlt wie bisher; eine gewoehnliche Ausnahme nicht.
+  Seen := False;
+  try
+    OutOfMemoryError;
+  except
+    on X: EOutOfMemory do
+    begin
+      Seen := True;
+      Assert.IsTrue(IsMemoryExhaustion(X), 'EOutOfMemory ist Speicher');
+    end;
+  end;
+  Assert.IsTrue(Seen, 'OutOfMemoryError hat geworfen');
+  E := Exception.Create('Test');
+  try
+    Assert.IsFalse(IsMemoryExhaustion(E), 'gewoehnliche Ausnahme');
+  finally
+    E.Free;
+  end;
+  Assert.IsFalse(IsMemoryExhaustion(nil), 'nil');
+end;
+
+procedure TTestEngineApi.FaultThreadCreation_AfterQueue_NoWorkerAfterAbort;
+// Zwei Worker. Der Haken wirft NACH dem zweiten TTask.Run - der Task ist da
+// schon eingereiht, wie in der RTL, wenn GrowWorkerPool scheitert. Erwartet:
+//   * der Scan bricht mit der EThread ab, Originaltext und als Speicher
+//     erkannt (kein Ergebnis, kein Analyseabbruch-Fund);
+//   * beide eingereihten Worker laufen frueher oder spaeter an - der eine
+//     ggf. erst nach dem Ruecksprung, dann findet er das Tor zu;
+//   * NACH dem Ruecksprung kommt kein Worker mehr durchs Tor. Vorher (ohne
+//     Tor) lief ein solcher Worker auf freigegebenen Slots, Kontext und Cache.
+var
+  Files         : TArray<string>;
+  Raised        : Boolean;
+  EnterAtReturn : Integer;
+  SW            : TStopwatch;
+begin
+  Files := [TPath.Combine(FDir, 'ThrA.pas'), TPath.Combine(FDir, 'ThrB.pas'),
+            TPath.Combine(FDir, 'ThrC.pas')];
+  TFile.WriteAllText(Files[0],
+    StringReplace(BUG_SRC, 'SampleBug', 'ThrA', []), TEncoding.UTF8);
+  TFile.WriteAllText(Files[1],
+    StringReplace(BUG_SRC, 'SampleBug', 'ThrB', []), TEncoding.UTF8);
+  TFile.WriteAllText(Files[2],
+    StringReplace(BUG_SRC, 'SampleBug', 'ThrC', []), TEncoding.UTF8);
+  GQueuedCalls  := 0;
+  GWorkerEnter  := 0;
+  GWorkerReject := 0;
+  Raised        := False;
+  EnterAtReturn := -1;
+  GScanFaultHook := ThreadErrorAfterSecondQueue;
+  try
+    try
+      var Req := TScanRequest.Init;
+      Req.Scope           := ssFileList;
+      Req.Files           := Files;
+      Req.Parallel        := True;
+      Req.ParallelWorkers := 2;
+      var Ses := TAnalysisSession.Create;
+      try
+        Ses.Run(Req).Free;   // nur erreicht, wenn der Scan NICHT abbricht
+      finally
+        Ses.Free;
+      end;
+    except
+      on E: EThread do
+      begin
+        Raised := True;
+        // Stand BEIM Ruecksprung - danach darf keiner mehr durchs Tor.
+        EnterAtReturn := TInterlocked.CompareExchange(GWorkerEnter, 0, 0);
+        Assert.IsTrue(IsThreadCreationFailure(E),
+          'die EThread kommt mit ihrem Originaltext an: ' + E.Message);
+        Assert.IsTrue(IsMemoryExhaustion(E), 'und zaehlt als Speicher');
+      end;
+    end;
+    Assert.IsTrue(Raised,
+      'eine gescheiterte Thread-Erzeugung bricht den Scan ab');
+    // Beide Tasks sind eingereiht und laufen an - durchs Tor oder abgewiesen.
+    SW := TStopwatch.StartNew;
+    while (TInterlocked.CompareExchange(GWorkerEnter, 0, 0)
+           + TInterlocked.CompareExchange(GWorkerReject, 0, 0) < 2)
+          and (SW.ElapsedMilliseconds < 10000) do
+      TThread.Sleep(10);
+    Assert.AreEqual<Integer>(2, GWorkerEnter + GWorkerReject,
+      'beide eingereihten Worker liefen an');
+    Assert.AreEqual<Integer>(EnterAtReturn, GWorkerEnter,
+      'nach dem Abbruch kam kein Worker mehr durchs Tor');
+  finally
+    GScanFaultHook := nil;
+  end;
+  Assert.AreEqual<string>('', gParallelDeclineReason,
+    'der Parallel-Pfad lief: ' + gParallelDeclineReason);
+end;
+
+procedure TTestEngineApi.AcquireWithParserAddFailure_DoesNotLeakTree;
+// Wie AstCacheAddFailure_DoesNotLeakTree, nur ueber AcquireWithParser (der
+// Weg der Parallel-Worker seit E4): wirft FCache.Add, gibt der Cache den
+// frisch geparsten Baum frei, statt ihn als Leck liegen zu lassen.
+const
+  ROUNDS = 5;
+var
+  Fn         : string;
+  Cache      : TAstFileCache;
+  Parser     : TParser2;
+  Before     : Int64;
+  Held       : Int64;
+  AfterFails : Int64;
+  Fails      : Integer;
+  i          : Integer;
+begin
+  Fn := TPath.Combine(FDir, 'BigUnitWp.pas');
+  TFile.WriteAllText(Fn, BigUnitSource(400), TEncoding.UTF8);
+  Parser := TParser2.Create;
+  try
+    // Groesse EINES Baums: was ein erfolgreicher Aufruf im Cache haelt.
+    Cache := TAstFileCache.Create;
+    try
+      Before := AllocatedBytes;
+      Assert.IsNotNull(Cache.AcquireWithParser(Fn, Parser), 'Kontrolle: die Datei parst');
+      Held := AllocatedBytes - Before;
+    finally
+      Cache.Free;
+    end;
+    Assert.IsTrue(Held > 100000,
+      Format('Baum gross genug fuer die Messung (%d Byte)', [Held]));
+    GFaultAt := SCAN_FAULT_AST_CACHE_ADD;
+    GScanFaultHook := RaiseOomAtFaultPoint;
+    Fails := 0;
+    Cache := TAstFileCache.Create;
+    try
+      Before := AllocatedBytes;
+      for i := 1 to ROUNDS do
+        try
+          Cache.AcquireWithParser(Fn, Parser);
+          Assert.Fail('AcquireWithParser haette werfen muessen');
+        except
+          // Erwartet - der Baum muss trotzdem frei sein. Assert.Fail oben
+          // ist keine EOutOfMemory und geht durch.
+          on EOutOfMemory do Inc(Fails);
+        end;
+      AfterFails := AllocatedBytes - Before;
+    finally
+      GScanFaultHook := nil;
+      GFaultAt := '';
+      Cache.Free;
+    end;
+    Assert.AreEqual<Integer>(ROUNDS, Fails, 'jeder Aufruf warf EOutOfMemory');
+    Assert.IsTrue(AfterFails < Held div 2,
+      Format('%d fehlgeschlagene AcquireWithParser hinterliessen %d Byte (ein Baum: %d)',
+        [ROUNDS, AfterFails, Held]));
+  finally
+    Parser.Free;
+  end;
 end;
 
 initialization

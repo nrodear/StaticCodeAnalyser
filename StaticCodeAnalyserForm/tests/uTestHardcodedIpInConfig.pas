@@ -10,11 +10,21 @@ unit uTestHardcodedIpInConfig;
 // direkt geprueft, die Engine ueber ssSingleFile, ssFileList und ssProject.
 // (Review 2026-10-09: ein ssRecursive-Test war hier hineingeraten - ersetzt
 // durch denselben Fall ueber ssFileList.)
+//
+// SCAN-LOG (E4 Punkt 7, 2026-11-14): jeder Engine-Lauf schreibt und
+// rotiert %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log. Setup
+// lenkt APPDATA des Prozesses je Test in ein eigenes Temp-Verzeichnis um,
+// TearDown stellt sie wieder her - wie uTestStaticFiles. Bis dahin rotierte
+// jeder TestProject-Lauf das Scan-Log des Entwicklers (beim Bau vom
+// 2026-11-14 mussten Nicos Handtest-Logs aus der Sicherung zurueck).
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung) - VOR
+                    // System.SysUtils, damit dessen gleichnamige Routinen
+                    // (GetEnvironmentVariable u. a.) gewinnen
   System.SysUtils, System.Classes, System.Generics.Collections,
   uSCAConsts, uMethodd12, uEngineApi;
 
@@ -23,6 +33,11 @@ type
   TTestHardcodedIpInConfig = class
   private
     FDir : string;
+    // APPDATA-Umleitung (s. Unit-Kopf): Ziel, alter Wert, und ob Setup sie
+    // gesetzt hat - nur dann stellt TearDown zurueck.
+    FAppDataDir : string;
+    FAppDataAlt : string;
+    FAppDataSet : Boolean;
     function WriteFile(const ARelPath, AText: string): string;
     function Run(AScope: TScanScope; const APath: string;
       const AFiles: TArray<string>;
@@ -74,18 +89,43 @@ const
     'end;'#13#10 +
     'end.';
 
+const
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs bildet.
+  APPDATA_VAR = 'APPDATA';
+
 procedure TTestHardcodedIpInConfig.Setup;
 begin
   uSCAConsts.ResetEngineConfigDefaults;
   FDir := TPath.Combine(TPath.GetTempPath, 'sca_ini_' + TGuid.NewGuid.ToString);
   TDirectory.CreateDirectory(FDir);
+  // Scan-Log umlenken (s. Unit-Kopf) - NEBEN FDir, nicht darin: die
+  // ssProject-Tests sammeln unterhalb ihrer Wurzel.
+  FAppDataDir := FDir + '_appdata';
+  TDirectory.CreateDirectory(FAppDataDir);
+  FAppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  FAppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataDir));
 end;
 
 procedure TTestHardcodedIpInConfig.TearDown;
 begin
   uSCAConsts.ResetEngineConfigDefaults;
+  if FAppDataSet then
+  begin
+    if FAppDataAlt <> '' then
+      SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataAlt))
+    else
+      SetEnvironmentVariable(APPDATA_VAR, nil);
+    FAppDataSet := False;
+  end;
   if (FDir <> '') and TDirectory.Exists(FDir) then
     TDirectory.Delete(FDir, True);
+  try
+    if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
+      TDirectory.Delete(FAppDataDir, True);
+  // noinspection EmptyExcept
+  // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht kippen.
+  except
+  end;
 end;
 
 function TTestHardcodedIpInConfig.WriteFile(const ARelPath, AText: string): string;

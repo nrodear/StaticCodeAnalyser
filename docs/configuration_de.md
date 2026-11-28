@@ -67,7 +67,7 @@ sie angegeben werden.
 | `MagicNumberTrivials` | String | `0,1,2,-1,10,100` | Zahlen, die SCA014 ohne benannte Konstante durchgehen laesst, kommagetrennt. Ein Wert **ersetzt** diese Liste. |
 | `IncludeTests` | Bool | `0` | Testverzeichnisse mitscannen. Standardmaessig aus - Fixtures erzeugen Rauschen. Nur eigenständige EXE und IDE-Plugin; die CLI nimmt `--hide-test-fixtures` / `--show-test-fixtures`. |
 | `UsesCheck` | Bool | `0` | Den teuren Unused-Uses-Detektor (SCA007) einschalten. In der CLI aktiviert ihn das Profil `strict` (`--profile strict` oder `Profile=strict`) unabhängig von diesem Schlüssel; eigenständige EXE und IDE-Plugin lesen nur diesen Schlüssel. |
-| `MaxFileMB` | Integer | `5` | Groessere Dateien werden uebersprungen. |
+| `MaxFileMB` | Integer | `5` | Groessere Dateien werden uebersprungen - vom Scan und von den Cross-Unit-Indizes. |
 | `LongMethodMaxBodyLines` | Integer | `50` | Schwelle SCA012: Rumpfzeilen. |
 | `LongMethodMaxStatements` | Integer | `30` | Schwelle SCA012: Anweisungen. |
 | `LongParamListMaxParams` | Integer | `5` | Schwelle SCA013: Parameter. |

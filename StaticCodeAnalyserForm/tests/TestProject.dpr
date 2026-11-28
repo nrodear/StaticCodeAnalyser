@@ -307,7 +307,8 @@ uses
   uTestFindingCopyText in 'uTestFindingCopyText.pas',
   uTestHintTextLayout in 'uTestHintTextLayout.pas',
   uTestHitCacheRepair in 'uTestHitCacheRepair.pas',
-  uTestIniComments in 'uTestIniComments.pas';
+  uTestIniComments in 'uTestIniComments.pas',
+  uTestPreIndexSinglePass in 'uTestPreIndexSinglePass.pas';
 
 { keep comment here to protect the following conditional from being removed by the IDE when adding a unit }
 {$IFNDEF TESTINSIGHT}

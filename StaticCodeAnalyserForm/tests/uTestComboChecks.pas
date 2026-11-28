@@ -2,11 +2,21 @@
 
 // Tests fuer den NilDeref/MissingFinally/DivByZero/DeadCode/LongMethod/
 // DeepNesting/Robust/Suppression-Komplex (TTestNewChecks).
+//
+// SCAN-LOG (2026-11-15): die Suppression-, Robust- und MethodName-Tests
+// fahren TStaticAnalyzer2.AnalyzeLeaks auf Temp-Dateien - jeder Lauf kappt
+// (CapScanLog) und beschreibt (ParseLeaks)
+// %APPDATA%\StaticCodeAnalyser\StaticCodeAnalyser_scan.log. Setup lenkt
+// APPDATA des Prozesses je Test in ein eigenes Temp-Verzeichnis um,
+// TearDown stellt sie wieder her - wie uTestStaticFiles.
 
 interface
 
 uses
   DUnitX.TestFramework,
+  Winapi.Windows,   // SetEnvironmentVariable (APPDATA-Umleitung) - VOR
+                    // System.SysUtils, damit dessen gleichnamige Routinen
+                    // (DeleteFile, GetEnvironmentVariable u. a.) gewinnen
   System.SysUtils, System.Classes, System.Generics.Collections,
   System.IOUtils,
   uSCAConsts, uMethodd12,
@@ -18,7 +28,15 @@ type
   // ---- NilDeref / MissingFinally / DivByZero / DeadCode -------------------------------
   [TestFixture]
   TTestNewChecks = class
+  private
+    // APPDATA-Umleitung (s. Unit-Kopf): Ziel, alter Wert, und ob Setup sie
+    // gesetzt hat - nur dann stellt TearDown zurueck.
+    FAppDataDir : string;
+    FAppDataAlt : string;
+    FAppDataSet : Boolean;
   public
+    [Setup]    procedure Setup;
+    [TearDown] procedure TearDown;
     // NilDeref
     [Test] procedure NilDeref_NilThenDot_ReportsError;
     [Test] procedure NilDeref_AssignedGuard_NoFinding;
@@ -107,6 +125,41 @@ type
   end;
 
 implementation
+
+const
+  // Die Variable, aus der ScaConfigDir die Ablage des Scan-Logs bildet.
+  APPDATA_VAR = 'APPDATA';
+
+{ ---- Setup/TearDown ---- }
+
+procedure TTestNewChecks.Setup;
+begin
+  // Scan-Log umlenken (s. Unit-Kopf).
+  FAppDataDir := TPath.Combine(TPath.GetTempPath, 'sca_combo_appdata_' +
+    TGuid.NewGuid.ToString.Replace('{', '').Replace('}', ''));
+  TDirectory.CreateDirectory(FAppDataDir);
+  FAppDataAlt := GetEnvironmentVariable(APPDATA_VAR);
+  FAppDataSet := SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataDir));
+end;
+
+procedure TTestNewChecks.TearDown;
+begin
+  if FAppDataSet then
+  begin
+    if FAppDataAlt <> '' then
+      SetEnvironmentVariable(APPDATA_VAR, PChar(FAppDataAlt))
+    else
+      SetEnvironmentVariable(APPDATA_VAR, nil);
+    FAppDataSet := False;
+  end;
+  try
+    if (FAppDataDir <> '') and TDirectory.Exists(FAppDataDir) then
+      TDirectory.Delete(FAppDataDir, True);
+  except
+    // Aufraeumen ist Komfort - ein gesperrtes Log darf den Test nicht
+    // rot machen.
+  end;
+end;
 
 { ---- NilDeref ---- }
 

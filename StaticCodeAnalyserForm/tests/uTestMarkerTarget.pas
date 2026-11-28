@@ -47,6 +47,9 @@ type
     // wieder dlDelphi, die .lfm bleibt Formdatei - Marker in die .pas bzw.
     // .pp, nie in die .lfm; der naechste FPC-Scan liest ihn.
     [Test] procedure Lfm_DelphiDialect_FileWideMarkerInPasOrPp_NeverInForm;
+    // E4 C (2026-11-14): nach der Unterdrueckungs-Pruefung bleibt kein
+    // Fund-Datei-Text im Text-Cache; die Unterdrueckung wirkt wie zuvor.
+    [Test] procedure ApplyToFindings_ReleasesFileTextPerFile;
   end;
 
 implementation
@@ -104,6 +107,43 @@ function TTestMarkerTarget.WriteFile(const ARelPath, AText: string): string;
 begin
   Result := TPath.Combine(FDir, ARelPath);
   TFile.WriteAllText(Result, AText, TEncoding.UTF8);
+end;
+
+procedure TTestMarkerTarget.ApplyToFindings_ReleasesFileTextPerFile;
+// Bis 2026-11-14 blieb jede hier gelesene Datei im Text-Cache - im
+// Realworld-Korpus ~0,6 GB im 32-Bit-Prozess, die Spitze des ganzen Laufs
+// (E4-Messung). Zwei Dateien, eine mit Marker: der markierte Fund geht, der
+// andere bleibt, und der Cache der Fixture ist danach leer.
+const
+  // Zeile 6 Marker, Zeile 7 der Fund.
+  MARKED_SRC =
+    'unit UnitA;'#13#10 +
+    'interface'#13#10 +
+    'implementation'#13#10 +
+    'procedure Run;'#13#10 +
+    'begin'#13#10 +
+    '  // noinspection HardcodedIpAddress'#13#10 +
+    '  Host := ''10.9.8.7'';'#13#10 +
+    'end;'#13#10 +
+    'end.';
+var
+  A, B : string;
+  List : TObjectList<TLeakFinding>;
+begin
+  A := WriteFile('UnitA.pas', MARKED_SRC);
+  B := WriteFile('UnitB.pas', UNIT_SRC);
+  List := TObjectList<TLeakFinding>.Create(True);
+  try
+    List.Add(TLeakFinding.New(A, '', 7, 'IP', fkHardcodedIpAddress));
+    List.Add(TLeakFinding.New(B, '', 6, 'IP', fkHardcodedIpAddress));
+    TSuppression.ApplyToFindings(List);
+    Assert.AreEqual<Integer>(1, List.Count, 'der markierte Fund ist weg');
+    Assert.AreEqual(B, List[0].FileName, 'der Fund ohne Marker bleibt');
+    Assert.AreEqual<Integer>(0, gFileTextCache.EntryCount,
+      'kein Fund-Datei-Text bleibt im Text-Cache (vorher: 2 Eintraege)');
+  finally
+    List.Free;
+  end;
 end;
 
 procedure TTestMarkerTarget.PasAndIni_SameFileSameLine;

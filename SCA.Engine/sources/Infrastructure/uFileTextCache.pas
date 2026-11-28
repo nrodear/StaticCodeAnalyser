@@ -281,6 +281,19 @@ function LoadFileSmart(const FileName: string; SL: TStringList;
 /// Details und Zahlen: Todo_Review_G2_EngineInfra_2026-08-25 (lokal).</remarks>
 procedure ReleaseTransientCaches;
 
+/// <summary>Gibt den Eintrag EINER Datei im prozessweiten Text-Cache frei
+/// (nil-sicher, Semantik von TFileTextCache.RemoveFile: ein Leser, der die
+/// Zeilen gerade haelt, behaelt sie bis zu seinem ReleaseLines). Fuer die
+/// Leser im Scan-Nachlauf (Unterdrueckungs-Pruefung, contextHash fuer
+/// SARIF/Baseline), die Datei fuer Datei arbeiten.</summary>
+/// <remarks>E4 C (Nico-Entscheid 2026-11-14): bis dahin fuellte jeder
+/// dieser Leser den Cache mit dem Text JEDER Fund-Datei und liess ihn
+/// stehen - im Realworld-Korpus (7.001 Units mit Funden) rund 0,6 GB im
+/// 32-Bit-Prozess, die Spitze des ganzen Laufs. Jetzt liest jeder Leser
+/// eine Datei einmal und gibt sie danach frei; ein spaeterer Leser laedt
+/// sie neu (Kommandozeile mit SARIF: rund +2-4 s auf 217 MB).</remarks>
+procedure ReleaseCachedFileText(const AFileName: string);
+
 /// <summary>Zahl der eingehaengten Cache-Eintraege (ausgehaengte, die
 /// ein Leser noch haelt, zaehlen nicht) - fuer die Messbarkeit
 /// des Hooks (Test + Diagnose), nicht fuer Ablauflogik.</summary>
@@ -952,6 +965,14 @@ begin
   // nachgeladen, gehaltene Zeilen bleiben bis zum ReleaseLines gueltig).
   if Assigned(gFileTextCache) then
     gFileTextCache.Clear;
+end;
+
+procedure ReleaseCachedFileText(const AFileName: string);
+begin
+  // Kein Generation-Bump (RemoveFile): die uebrigen Eintraege bleiben
+  // Snapshot-gueltig. '' traefe nie einen Eintrag - spart den Key-Weg.
+  if (AFileName <> '') and Assigned(gFileTextCache) then
+    gFileTextCache.RemoveFile(AFileName);
 end;
 
 function TransientCacheCount: Integer;

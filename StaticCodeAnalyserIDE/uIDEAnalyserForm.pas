@@ -2847,12 +2847,14 @@ begin
     // hat) - vor ApplyFilter, damit der erste Rebuild schon filtert.
     RefreshBaselineSet;
     // SCAN-NACHLAUF (2026-08-28): die contextHashes der Funde EINMAL
-    // rechnen, solange der Text-Cache noch warm ist. Der Aufrufer
-    // (TAnalyseRunner.HandleScanDone) leert ihn direkt nach dieser Routine
-    // ueber den G2-5-Hook, und der Anzeige-Filter darf pro Fund keine Datei
-    // lesen - deshalb hier und nicht in TBaselineSet.Contains. Ohne den
-    // Aufruf verliert der Filter nur seine zweite Match-Quelle; ohne
-    // geladene Baseline mit contextHashes kostet er nichts.
+    // rechnen - der Anzeige-Filter darf pro Fund keine Datei lesen, deshalb
+    // hier und nicht in TBaselineSet.Contains. Ohne den Aufruf verliert der
+    // Filter nur seine zweite Match-Quelle; ohne geladene Baseline mit
+    // contextHashes kostet er nichts. Seit E4 C (2026-11-14) ist der
+    // Text-Cache hier NICHT mehr warm (die Unterdrueckung gibt jede Datei
+    // frei): mit 'nur neue Funde' liest PrepareContextHashes jede Fund-Datei
+    // neu, Datei fuer Datei - auf dem UI-Thread (wir laufen im Synchronize
+    // von DeliverResults); spuerbar nur bei sehr grossen Scans.
     if Assigned(FBaselineSet) then
       FBaselineSet.PrepareContextHashes(FAllFindings);
     // Filter-Combos auf Eintraege mit > 0 Treffern reduzieren - vor

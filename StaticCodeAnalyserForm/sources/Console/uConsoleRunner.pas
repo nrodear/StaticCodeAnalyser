@@ -174,9 +174,17 @@ type
     // 2026-11-14, m13): beim Speicher-Abbruch der Ausweg - je Bitbreite,
     // der 64-Bit-Build empfahl bis dahin sich selbst.
     class function ToolErrorHint(AClass: TClass): string; static;
+    // E4c (Review m4, 2026-11-14): zweite Zusatzzeile, wenn der Abbruch eine
+    // gescheiterte Thread-Erzeugung des Parallelpfads war - dort ist der
+    // naechste Ausweg, weniger Worker zu nehmen ('' sonst). Public fuer die
+    // Tests.
+    class function ParallelThreadHint(E: TObject; AParallel: Boolean): string; static;
   private
     class procedure WriteHelp; static;
     class procedure WriteVersion; static;
+    // Die Zusatzzeilen zur 'Tool error'-Meldung auf stderr (ToolErrorHint,
+    // ParallelThreadHint).
+    class procedure WriteToolErrorHints(E: Exception; AParallel: Boolean); static;
     class procedure WriteSummary(const Findings: TObjectList<TLeakFinding>;
       Quiet: Boolean); static;
   end;
@@ -332,6 +340,7 @@ uses
   uBaseline,
   uSuppressionTelemetry,              // C.5 Telemetrie
   uGateStats,                         // --gate-stats: gGateHits / GateStatsReport
+  uCrashDiag,                         // IsMemoryExhaustion (E4c) - Ausweg-Hinweis
   uLexer;                             // A.5 Phase 1b-Wiring: gLexerIfdefSkipEnabled etc.
 
 // Liest die Stack-Reserve aus dem PE-Header von AExePath (in MB),
@@ -2244,10 +2253,12 @@ begin
         // E3 (2026-11-14): erschoepfter Speicher bricht den Scan in der
         // Engine ab, statt ein lueckenhaftes Ergebnis (SCA006 je Datei) zu
         // liefern - Exit 99, kein Bericht. Der Ausweg gehoert zur Meldung
-        // (ToolErrorHint, je Bitbreite).
-        var Hint := ToolErrorHint(E.ClassType);
-        if Hint <> '' then
-          WriteLn(ErrOutput, Hint);
+        // (ToolErrorHint, je Bitbreite). E4c (2026-11-14, Review m4): eine
+        // gescheiterte Thread-Erzeugung ist derselbe Speicher-Abbruch; die
+        // Engine reicht die EThread unveraendert durch, damit ihr Text
+        // (Windows-Fehler) oben in der 'Tool error'-Zeile steht. Bei
+        // --parallel kommt der naehere Ausweg dazu: weniger Worker.
+        WriteToolErrorHints(E, Args.Parallel);
         Exit(Integer(cecToolError));
       end;
     end;
@@ -2614,6 +2625,35 @@ begin
     Result := 'The scan ran out of memory and was aborted; no report was ' +
       'written. Narrow --path.';
     {$ENDIF}
+end;
+
+class function TConsoleRunner.ParallelThreadHint(E: TObject;
+  AParallel: Boolean): string;
+begin
+  Result := '';
+  if AParallel and IsThreadCreationFailure(E) then
+    Result := 'With --parallel every worker reserves its own stack: use ' +
+      'fewer --parallel-workers, or run without --parallel (it is not ' +
+      'faster on large trees).';
+end;
+
+class procedure TConsoleRunner.WriteToolErrorHints(E: Exception;
+  AParallel: Boolean);
+// Der Ausweg je Bitbreite (ToolErrorHint) - eine gescheiterte Thread-
+// Erzeugung zaehlt dabei als Speicher (E4c, IsMemoryExhaustion) -, bei
+// --parallel dazu der naehere Ausweg, weniger Worker (ParallelThreadHint).
+var
+  Hint : string;
+begin
+  if IsMemoryExhaustion(E) then
+    Hint := ToolErrorHint(EOutOfMemory)
+  else
+    Hint := ToolErrorHint(E.ClassType);
+  if Hint <> '' then
+    WriteLn(ErrOutput, Hint);
+  Hint := ParallelThreadHint(E, AParallel);
+  if Hint <> '' then
+    WriteLn(ErrOutput, Hint);
 end;
 
 class procedure TConsoleRunner.WriteSummary(

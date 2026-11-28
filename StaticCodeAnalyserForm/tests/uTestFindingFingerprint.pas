@@ -46,6 +46,12 @@ type
     [Test] procedure PathMode_DistinguishesSameFileNameInFolders;
     [Test] procedure PathMode_EmptyRootFallsBackToFileName;
     [Test] procedure PathMode_MarkerMismatch_Warns;
+
+    // E4 C (2026-11-14): PrefillContextHashMemo - dieselben Hashes und
+    // dieselbe Zaehlung wie der Einzelaufruf je Fund, Datei fuer Datei
+    // gelesen, kein Text bleibt im Cache (auch bei gemischter Liste).
+    [Test] procedure Prefill_SameHashesAndCount_ReleasesText;
+    [Test] procedure Prefill_WithoutSkip_HashesReadErrorsToo;
   end;
 
 implementation
@@ -55,7 +61,8 @@ implementation
 // Guard-Einzeiler - idiomatisches Testmuster dieser Unit.
 
 uses
-  System.JSON;
+  System.JSON,
+  uFileTextCache;   // TFileTextCache/gFileTextCache - eigener Cache je Prefill-Test
 
 const
   // Fixture-Pfade dynamisch (kein C:-Literal -> HardcodedPath still),
@@ -451,6 +458,117 @@ begin
     end;
   finally
     if TFile.Exists(Baseline) then TFile.Delete(Baseline);
+  end;
+end;
+
+{ E4 C: PrefillContextHashMemo }
+
+const
+  // Zwei kleine Units; Zeile 6/7 tragen Code, der Hash ist dort nie leer.
+  PREFILL_SRC_A =
+    'unit a;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'  Y := 2;'#13#10 +
+    'end;'#13#10'end.'#13#10;
+  PREFILL_SRC_B =
+    'unit b;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure Q;'#13#10'begin'#13#10'  Z := 3;'#13#10'end;'#13#10 +
+    'end.'#13#10;
+
+procedure TTestFindingFingerprint.Prefill_SameHashesAndCount_ReleasesText;
+// Gemischte Liste (A, B, A, A-Dublette, Lesefehler auf A). Referenz ist
+// der bisherige Weg - ContextHashMemo je Fund -, der beide Dateien im
+// Cache stehen laesst. Der neue Weg liefert dieselben Schluessel, Werte
+// und dieselbe Zaehlung wie ComputeContextHashes bisher (Dublette zaehlt
+// zweimal, Lesefehler gar nicht) und laesst den Cache leer.
+var
+  A, B     : string;
+  List     : TObjectList<TLeakFinding>;
+  Ref, Pre : TDictionary<string, string>;
+  OldCache : TFileTextCache;
+  F, Err   : TLeakFinding;
+  N        : Integer;
+begin
+  A := WriteTempPas(PREFILL_SRC_A);
+  B := WriteTempPas(PREFILL_SRC_B);
+  OldCache := gFileTextCache;
+  gFileTextCache := TFileTextCache.Create;
+  List := TObjectList<TLeakFinding>.Create(True);
+  Ref  := TDictionary<string, string>.Create;
+  Pre  := TDictionary<string, string>.Create;
+  try
+    List.Add(MakeFinding(A, 6));
+    List.Add(MakeFinding(B, 6));
+    List.Add(MakeFinding(A, 7));
+    List.Add(MakeFinding(A, 7));
+    Err := MakeFinding(A, 0);
+    Err.Kind := fkFileReadError;
+    List.Add(Err);
+    N := 0;
+    for F in List do
+    begin
+      if F.Kind = fkFileReadError then Continue;
+      if TFindingFingerprint.ContextHashMemo(F, Ref, True) <> '' then
+        Inc(N);
+    end;
+    Assert.AreEqual<Integer>(4, N, 'Referenz: vier Funde mit Hash');
+    Assert.AreEqual<Integer>(2, gFileTextCache.EntryCount,
+      'Vorbedingung: der Einzelaufruf laesst beide Dateien im Cache');
+    gFileTextCache.Clear;
+    Assert.AreEqual<Integer>(N,
+      TFindingFingerprint.PrefillContextHashMemo(List, Pre, True,
+        [fkFileReadError]),
+      'dieselbe Zaehlung wie der Einzelaufruf');
+    Assert.AreEqual<Integer>(0, gFileTextCache.EntryCount,
+      'kein Fund-Datei-Text bleibt im Cache');
+    Assert.AreEqual<Integer>(Ref.Count, Pre.Count, 'dieselben Schluessel');
+    for var Pair in Ref do
+      Assert.AreEqual(Pair.Value, Pre[Pair.Key], 'gleicher Hash fuer ' + Pair.Key);
+    Assert.IsFalse(Pre.ContainsKey(TFindingFingerprint.MemoKey(Err)),
+      'der Lesefehler wird nicht gehasht');
+  finally
+    Pre.Free;
+    Ref.Free;
+    List.Free;
+    gFileTextCache.Free;
+    gFileTextCache := OldCache;
+    TFile.Delete(A);
+    TFile.Delete(B);
+  end;
+end;
+
+procedure TTestFindingFingerprint.Prefill_WithoutSkip_HashesReadErrorsToo;
+// Der SARIF-Export hasht JEDEN Fund (auch Lesefehler) - ASkipKinds = []
+// muss sie mitnehmen, sonst trafe der Export sie spaeter als Memo-Fehlgriff
+// und luede die Datei doch wieder in den Cache.
+var
+  A        : string;
+  List     : TObjectList<TLeakFinding>;
+  Pre      : TDictionary<string, string>;
+  OldCache : TFileTextCache;
+  Err      : TLeakFinding;
+begin
+  A := WriteTempPas(PREFILL_SRC_A);
+  OldCache := gFileTextCache;
+  gFileTextCache := TFileTextCache.Create;
+  List := TObjectList<TLeakFinding>.Create(True);
+  Pre  := TDictionary<string, string>.Create;
+  try
+    Err := MakeFinding(A, 6);
+    Err.Kind := fkFileReadError;
+    List.Add(Err);
+    Assert.AreEqual<Integer>(1,
+      TFindingFingerprint.PrefillContextHashMemo(List, Pre, False, []),
+      'der Lesefehler zaehlt mit');
+    Assert.IsTrue(Pre.ContainsKey(TFindingFingerprint.MemoKey(Err)),
+      'und steht im Memo');
+    Assert.AreEqual<Integer>(0, gFileTextCache.EntryCount,
+      'kein Text bleibt im Cache');
+  finally
+    Pre.Free;
+    List.Free;
+    gFileTextCache.Free;
+    gFileTextCache := OldCache;
+    TFile.Delete(A);
   end;
 end;
 

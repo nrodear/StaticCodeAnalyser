@@ -5,11 +5,13 @@
 // (z.B. fkDfmCrossFormCoupling: 'Form1.Edit1.Text' in Form2-Code).
 //
 // Aufbau-Modell:
-//   * Aufrufer (typisch TStaticAnalyzer2.ParseLeaks) ruft Build(FileList)
-//     einmal pro Scan.
-//   * Build geht ueber alle .pas-Dateien, parst sie mit TParser2 und
-//     sammelt aus den interface-/unit-level Var-Sections globale Variablen
-//     mit T-Praefix-Typ. Das deckt das Delphi-Standard-Pattern
+//   * Im Scan (seit E4, 2026-11-14): TAnalyzeContext.BuildCrossUnitIndexes
+//     ruft BeginBuild und je Unit AddUnit mit dem Baum, den es fuer ALLE
+//     Cross-Unit-Indizes einmal geparst hat. Build(FileList) - der eigene
+//     Durchgang ueber den AST-Cache - bleibt fuer Tests und den
+//     Vergleichsweg (GPreIndexLegacy).
+//   * Je Unit werden aus den interface-/unit-level Var-Sections globale
+//     Variablen mit T-Praefix-Typ gesammelt. Das deckt das Delphi-Standard-Pattern
 //       var Form2: TForm2;
 //     ab, in dem die IDE Auto-Created-Form-Variablen anlegt.
 //   * Pro Form-Klasse wird zusaetzlich die zugehoerige Unit gemerkt -
@@ -77,6 +79,21 @@ type
 
     procedure Build(FileList: TStringList; ACache: TAstFileCache = nil);
 
+    // E4 (Nico-Entscheid 2026-11-14, A'): Ein-Durchgang-Vorindex
+    // (TAnalyzeContext.BuildCrossUnitIndexes). BeginBuild leert den Index wie
+    // Build; AddUnit nimmt den Baum einer Unit, den der Aufrufer schon
+    // geparst hat und weiter besitzt - derselbe Rumpf, den ScanUnit im
+    // Mehr-Durchgang-Weg aufruft. Der Aufrufer ruft AddUnit in der
+    // Reihenfolge der Dateiliste und nur fuer IsUnitLikeFile-Dateien (das
+    // Tor von Build), damit "erster Treffer gewinnt" gleich bleibt.
+    procedure BeginBuild;
+    procedure AddUnit(const PasFileName: string; Root: TAstNode);
+
+    // E4: deterministischer Textauszug des GANZEN Index (sortierte
+    // Schluessel, Listen in Einfuegereihenfolge) - nur fuer Tests: der
+    // Vergleich Mehr-Durchgang gegen Ein-Durchgang (uTestPreIndexSinglePass).
+    function DumpForTest: string;
+
     // Lookup: liefert ClassRef und Unitname zur gegebenen Var (z.B. 'Form2'
     // -> 'TForm2' / 'C:\repo\uForm2.pas'). False wenn unbekannt.
     function TryGetVarType(const VarName: string;
@@ -136,16 +153,21 @@ begin
   inherited;
 end;
 
+procedure TDfmRepoIndex.BeginBuild;
+begin
+  FVars.Clear;
+  FClassUnit.Clear;
+  FClassAmbig.Clear;
+  FClassDeclUnits.Clear;
+end;
+
 procedure TDfmRepoIndex.Build(FileList: TStringList; ACache: TAstFileCache);
 var
   I: Integer;
   FN: string;
 begin
   FAstCache := ACache;
-  FVars.Clear;
-  FClassUnit.Clear;
-  FClassAmbig.Clear;
-  FClassDeclUnits.Clear;
+  BeginBuild;
   if FileList = nil then Exit;
 
   for I := 0 to FileList.Count - 1 do
@@ -314,7 +336,6 @@ procedure TDfmRepoIndex.ScanUnit(const PasFileName: string);
 var
   Parser  : TParser2;
   Root    : TAstNode;
-  IFace   : TAstNode;
   OwnsRoot: Boolean;
 begin
   OwnsRoot := False;
@@ -338,19 +359,27 @@ begin
   end;
 
   try
-    if Root = nil then Exit;
-    IFace := Root.FindFirst(nkInterface);
-    // Wenn die Unit keine getrennte Interface-Section hat (eigentlich
-    // ungewoehnlich, aber zur Sicherheit), nutzen wir den Root direkt.
-    if IFace = nil then IFace := Root;
-
-    CollectVarsAt(IFace, PasFileName);
-    CollectClassesAt(IFace, PasFileName);
-    if not IsHeaderStubUnit(Root, PasFileName) then
-      CollectVisibleClassDecls(IFace, PasFileName);
+    AddUnit(PasFileName, Root);
   finally
     if OwnsRoot then Root.Free;
   end;
+end;
+
+procedure TDfmRepoIndex.AddUnit(const PasFileName: string; Root: TAstNode);
+// Rumpf von ScanUnit ab dem fertigen Baum - s. Deklaration (E4).
+var
+  IFace : TAstNode;
+begin
+  if Root = nil then Exit;
+  IFace := Root.FindFirst(nkInterface);
+  // Wenn die Unit keine getrennte Interface-Section hat (eigentlich
+  // ungewoehnlich, aber zur Sicherheit), nutzen wir den Root direkt.
+  if IFace = nil then IFace := Root;
+
+  CollectVarsAt(IFace, PasFileName);
+  CollectClassesAt(IFace, PasFileName);
+  if not IsHeaderStubUnit(Root, PasFileName) then
+    CollectVisibleClassDecls(IFace, PasFileName);
 end;
 
 procedure TDfmRepoIndex.CollectVarsAt(Section: TAstNode;
@@ -511,6 +540,41 @@ begin
     end;
   finally
     Classes.Free;
+  end;
+end;
+
+function TDfmRepoIndex.DumpForTest: string;
+var
+  SL   : TStringList;
+  Keys : TArray<string>;
+  K    : string;
+  Info : TFormVarInfo;
+begin
+  SL := TStringList.Create;
+  try
+    Keys := FVars.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+    begin
+      Info := FVars[K];
+      SL.Add(Format('var %s=%s|%s|%s|%d',
+        [K, Info.VarName, Info.ClassRef, Info.Unitname, Info.Line]));
+    end;
+    Keys := FClassUnit.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('class ' + K + '=' + FClassUnit[K]);
+    Keys := FClassAmbig.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('ambig ' + K);
+    Keys := FClassDeclUnits.Keys.ToArray;
+    TArray.Sort<string>(Keys);
+    for K in Keys do
+      SL.Add('decl ' + K + '=' + FClassDeclUnits[K].DelimitedText);
+    Result := SL.Text;
+  finally
+    SL.Free;
   end;
 end;
 
