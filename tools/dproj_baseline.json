@@ -53,7 +53,7 @@
   },
   "reDelphix/tests/reDelphix.Test.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "reDelphix/tools/probe/RdxActionProbe.dproj": {
     "platform": "Win64",
