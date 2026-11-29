@@ -116,10 +116,8 @@ procedure TComGuard.Init;
 begin
   {$IFDEF MSWINDOWS}
   CoInitializeEx(nil, COINIT_APARTMENTTHREADED);   // Ergebnis bewusst ignoriert
-  {$ELSE}
-  // POSIX: kein COM. LoadXMLDocument nimmt DefaultDOMVendor - hier OmniXML.
-  DefaultDOMVendor := sOmniXmlVendor;
   {$ENDIF}
+  // POSIX: kein COM; der DOM-Vendor wird EINMAL in initialization gesetzt.
 end;
 
 procedure TComGuard.Done;
@@ -596,5 +594,13 @@ begin
     Doc := nil;
   end;
 end;
+
+{$IFNDEF MSWINDOWS}
+initialization
+  // POSIX (Linux-CLI): kein MSXML/COM. LoadXMLDocument nimmt
+  // DefaultDOMVendor - EINMAL beim Laden der Unit auf OmniXML setzen statt
+  // je TComGuard.Init aus parallelen Workern (globale Variable, Review m6).
+  DefaultDOMVendor := sOmniXmlVendor;
+{$ENDIF}
 
 end.
