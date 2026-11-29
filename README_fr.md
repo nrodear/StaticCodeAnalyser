@@ -1030,6 +1030,13 @@ docker build -f docker/Dockerfile -t sca:fake .
 docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
+| Plateforme | Interface (autonome, plug-in IDE) | Ligne de commande |
+|---|---|---|
+| Windows Win32 / Win64 | oui | oui (`StaticCodeAnalyser.d12.exe`, `SCA.CLI.exe`) |
+| Linux x64 | non | dans le conteneur uniquement, à partir de la compilation Delphi Linux64 de `SCA.CLI` (**à venir** ; d'ici là la CLI FAKE) |
+
+Les codes de sortie, `--fail-on` et la baseline fonctionnent comme sous Windows ; une baseline `.sca/<name>.baseline.json` dans le dépôt analysé est aussi prise en compte dans le conteneur. Lancez le conteneur avec `--ulimit stack=33554432` - avec la valeur Linux par défaut de 8 Mo, une analyse perd des résultats sans le signaler. Une release ne publie l'image qu'après le contrôle de parité : `docker-publish.yml` analyse `examples/ShowcaseDemo` avec `SCA.CLI.exe` Win64 et avec l'image Linux et compare les résultats avec `tools/sarif_parity.py` (règle, gravité, message, emplacement, empreintes ; séparateurs de chemin et fins de ligne normalisés). Toute différence, un binaire fake ou un `--version` qui ne correspond pas au tag de la release bloque la publication. Le tag de l'image est la version de la release sans le `v` (plus `latest`).
+
 ### `--parallel` — correct, mais sans intérêt
 
 > **Corrigé le 2026-09-15.** Il était écrit ici « défectueux, ne pas

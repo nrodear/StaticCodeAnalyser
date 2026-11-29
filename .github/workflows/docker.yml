@@ -47,3 +47,18 @@ jobs:
         run: |
           test "$SCA_RC" = "0" || { echo "fail-on none muss 0 liefern, war $SCA_RC"; exit 1; }
           python3 -c "import json; d=json.load(open('sca-action.sarif')); n=d['runs'][0]['tool']['driver']['name']; assert 'FAKE' in n, n; print('ok', n)"
+
+      - name: Paritaets-Vergleicher (Selbsttest + Fake nativ gegen Container)
+        run: |
+          python3 tools/sarif_parity.py --selftest
+          sh docker/fake/sca --path examples/ShowcaseDemo --base-dir "$PWD" --quiet \
+            --fail-on none --report-sarif native.sarif
+          docker run --rm --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
+            -v "$PWD:/src" -w /src sca:fake --path examples/ShowcaseDemo --base-dir /src \
+            --quiet --fail-on none --report-sarif container.sarif
+          # Das Tor muss FAKE-Laeufe ablehnen (Exit 3) ...
+          set +e; python3 tools/sarif_parity.py native.sarif container.sarif; rc=$?; set -e
+          test "$rc" = "3" || { echo "FAKE muss abgelehnt werden, rc=$rc"; exit 1; }
+          # ... und mit --allow-fake gleiche Funde erkennen.
+          python3 tools/sarif_parity.py native.sarif container.sarif --allow-fake \
+            --base-dir-a "$PWD" --base-dir-b /src

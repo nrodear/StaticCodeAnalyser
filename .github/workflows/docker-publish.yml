@@ -1,12 +1,20 @@
-# GitHub Actions workflow: Container-Image veroeffentlichen (Stufe 4 von
-# Konzept_DockerCLI).
+# GitHub Actions workflow: Container-Image veroeffentlichen (Stufen 4 und 5
+# von Konzept_DockerCLI).
 #
-# Laeuft NUR bei einem veroeffentlichten Release (oder von Hand). Holt das
-# Release-Asset SCA.CLI-linux-x64 (Delphi-Linux64-Bau von SCA.CLI, entsteht
-# nicht in der CI), baut das Image, prueft es und pusht nach
-# ghcr.io/<owner>/static-code-analyser:<version> und :latest.
-# Fehlt das Asset oder meldet die Exe eine FAKE-Version, bricht der Lauf
-# ab - die Fake-CLI wird nie veroeffentlicht.
+# Laeuft NUR bei einem veroeffentlichten Release (oder von Hand). Ablauf:
+#   windows  - laedt das Win64-ZIP des Release, scannt den Fixture-Ordner
+#              mit SCA.CLI.exe (Referenz)
+#   linux    - laedt das Release-Asset SCA.CLI-linux-x64 (Delphi-Linux64-
+#              Bau von SCA.CLI, entsteht nicht in der CI), baut das Image,
+#              prueft Version (= Release-Tag, nie "fake") und Rauchtest,
+#              scannt denselben Fixture-Ordner im Container
+#   parity   - Paritaets-Tor "Linux = Windows": tools/sarif_parity.py
+#              vergleicht die Funde beider Laeufe; Abweichung = rot
+#   publish  - nur wenn alles gruen ist: Image bauen und nach
+#              ghcr.io/<owner>/static-code-analyser:<version> und :latest
+#              pushen
+# Fehlt ein Asset, meldet die Exe eine FAKE-Version oder eine andere als
+# das Tag, oder weichen die Funde ab, wird nichts veroeffentlicht.
 
 name: Docker Publish
 
@@ -16,15 +24,66 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release-Tag, dessen Asset SCA.CLI-linux-x64 verwendet wird
+        description: Release-Tag (z. B. v0.9.20), dessen Assets verwendet werden
         required: true
 
 permissions:
   contents: read
   packages: write
 
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  # Fester, kleiner, deterministischer Fixture-Ordner fuer das Paritaets-Tor.
+  PARITY_PATH: examples/ShowcaseDemo
+
 jobs:
-  publish:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Win64-ZIP laden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${TAG#v}
+          zip="StaticCodeAnalyser-v$version-Win64.zip"
+          mkdir -p win
+          gh release download "$TAG" --pattern "$zip" --dir win \
+            || { echo "::error::Release $TAG hat kein Asset $zip"; exit 1; }
+          cd win && python -m zipfile -e "$zip" .
+          test -f SCA.CLI.exe || { echo "::error::$zip enthaelt kein SCA.CLI.exe"; exit 1; }
+
+      - name: Version pruefen
+        run: |
+          version=${TAG#v}
+          v=$(win/SCA.CLI.exe --version | tr -d '\r')
+          echo "$v"
+          echo "$v" | grep -qF "v$version" || { echo "::error::SCA.CLI.exe meldet nicht v$version"; exit 1; }
+
+      - name: Fixture-Ordner scannen (Referenz Windows)
+        run: |
+          set +e
+          win/SCA.CLI.exe --path "$PARITY_PATH" --base-dir "$GITHUB_WORKSPACE" --full \
+            --profile strict --min-severity hint --quiet --report-sarif windows.sarif
+          rc=$?
+          echo "Exit $rc"
+          case "$rc" in 0|1|2|3|4) ;; *) echo "::error::Scan Windows Exit $rc"; exit 1 ;; esac
+          test -s windows.sarif || { echo "::error::windows.sarif fehlt"; exit 1; }
+          # Basis des Laufs fuer den Vergleich (falls die Exe absolute URIs schreibt)
+          printf '%s' "$GITHUB_WORKSPACE" > windows.base
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarif-windows
+          path: |
+            windows.sarif
+            windows.base
+
+  linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +91,6 @@ jobs:
       - name: ELF-Asset laden
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           mkdir -p docker/bin
           gh release download "$TAG" --pattern 'SCA.CLI-linux-x64' --dir docker/bin \
@@ -44,22 +102,82 @@ jobs:
       - name: Image bauen
         run: docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca:release .
 
-      - name: Keine Fake-CLI veroeffentlichen
+      - name: Version pruefen (Release-Tag, nie FAKE)
         run: |
+          version=${TAG#v}
           v=$(docker run --rm sca:release --version)
           echo "$v"
           if echo "$v" | grep -qi fake; then echo "::error::Image meldet eine FAKE-Version"; exit 1; fi
+          echo "$v" | grep -qF "v$version" || { echo "::error::Image meldet nicht v$version"; exit 1; }
 
       - name: Rauchtest
         run: sh docker/smoke-test.sh sca:release real
 
+      - name: Fixture-Ordner scannen (Linux-Container)
+        run: |
+          set +e
+          docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" \
+            -e XDG_CONFIG_HOME=/tmp/.config -v "$PWD:/src" -w /src sca:release \
+            --path "$PARITY_PATH" --base-dir /src --full --profile strict \
+            --min-severity hint --quiet --report-sarif linux.sarif
+          rc=$?
+          echo "Exit $rc"
+          case "$rc" in 0|1|2|3|4) ;; *) echo "::error::Scan Linux Exit $rc"; exit 1 ;; esac
+          test -s linux.sarif || { echo "::error::linux.sarif fehlt"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sarif-linux
+          path: linux.sarif
+
+  parity:
+    needs: [ windows, linux ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selbsttest des Vergleichers
+        run: python3 tools/sarif_parity.py --selftest
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sarif-windows
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sarif-linux
+
+      - name: Paritaets-Tor Linux = Windows
+        run: |
+          python3 tools/sarif_parity.py windows.sarif linux.sarif \
+            --base-dir-a "$(cat windows.base)" --base-dir-b /src
+
+  publish:
+    needs: [ parity ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ELF-Asset laden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p docker/bin
+          gh release download "$TAG" --pattern 'SCA.CLI-linux-x64' --dir docker/bin
+          mv docker/bin/SCA.CLI-linux-x64 docker/bin/sca
+
+      - name: Image bauen
+        run: docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca:release .
+
       - name: Nach ghcr.io pushen
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
           TOKEN: ${{ github.token }}
         run: |
           owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           version=${TAG#v}
+          v=$(docker run --rm sca:release --version)
+          if echo "$v" | grep -qi fake; then echo "::error::FAKE-Version"; exit 1; fi
+          echo "$v" | grep -qF "v$version" || { echo "::error::Version passt nicht zum Tag"; exit 1; }
           image="ghcr.io/$owner/static-code-analyser"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag sca:release "$image:$version"

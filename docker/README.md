@@ -71,7 +71,8 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
 | Workflow | When | What |
 |---|---|---|
 | `docker.yml` | push / pull request on main | builds the FAKE image, runs `docker/smoke-test.sh`, runs the action against it - never pushes |
-| `docker-publish.yml` | published release, or manually | downloads the release asset `SCA.CLI-linux-x64`, refuses a fake version, smoke test, pushes `ghcr.io/<owner>/static-code-analyser:<version>` and `:latest` |
+| `docker.yml` (cont.) | same | `tools/sarif_parity.py --selftest`, and the comparator against the fake CLI run natively and in the container (must refuse a fake run, and match with `--allow-fake`) |
+| `docker-publish.yml` | published release, or manually | jobs `windows` (Win64 ZIP of the release, scan of `examples/ShowcaseDemo` with `SCA.CLI.exe`), `linux` (asset `SCA.CLI-linux-x64`, image, version = tag and never fake, smoke test, same scan in the container), `parity` (`tools/sarif_parity.py`: same findings, else red), `publish` (only after parity: `ghcr.io/<owner>/static-code-analyser:<version>` and `:latest`) |
 
 ## Replacing the fake with the real CLI
 
@@ -81,3 +82,10 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
    `--build-arg SCA_BIN=docker/bin/sca`, run `sh docker/smoke-test.sh sca real`.
 3. For a release: attach the ELF as asset `SCA.CLI-linux-x64` to the GitHub
    release - `docker-publish.yml` builds and publishes the image.
+
+## Parity gate and versioning (stage 5)
+
+- **Linux = Windows.** Before a release image is pushed, `docker-publish.yml` scans the fixed folder `examples/ShowcaseDemo` twice - with `SCA.CLI.exe` from the Win64 ZIP of the same release, and with the Linux image - using `--full --profile strict --min-severity hint`. `tools/sarif_parity.py` compares the findings as a multiset: rule, severity, message, location (path separators, `file:///` prefix and base directory normalised) and fingerprints. Tool version, invocations and timestamps are ignored. Any difference fails the release; nothing is pushed.
+- **Never the fake.** The gate refuses a SARIF whose driver name or version contains `fake` (exit 3); only the repository's own test passes `--allow-fake`.
+- **Version = tag.** Both binaries must report `v<version>` of the release tag; the image is tagged `<version>` (tag without `v`) and `latest`.
+- **Locally:** `python tools/sarif_parity.py a.sarif b.sarif [--base-dir-a DIR] [--base-dir-b DIR]`, exit 0 equal, 1 different, 2 usage, 3 fake refused; `--selftest` runs the embedded cases.
