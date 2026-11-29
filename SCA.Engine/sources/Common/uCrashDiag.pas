@@ -285,15 +285,18 @@ implementation
 uses
   // EThread und SThreadCreateError (IsThreadCreationFailure, E4c) - VOR
   // Winapi.Windows, damit dessen Bezeichner hier weiter gewinnen.
-  System.Classes, System.RTLConsts,
+  System.Classes, System.RTLConsts
+  {$IFDEF MSWINDOWS},{$ENDIF}
   // PImageDosHeader/PImageNtHeaders + Signaturen (OwnImageSize). Die
   // Unit ist ohnehin Windows-gebunden (ExceptionRecord ist 'platform').
-  Winapi.Windows;
+  // POSIX (Linux-CLI): ohne Winapi; Diagnose-Stapel dort aus.
+  {$IFDEF MSWINDOWS}Winapi.Windows{$ENDIF};
 
 // Groesse des eigenen Moduls aus dem eigenen PE-Header. Kein API-Call,
 // keine Allokation - nur zwei Lesezugriffe auf garantiert gemappte
 // Seiten des eigenen Images; im Crash-Kontext genau richtig.
 function OwnImageSize: UIntPtr;
+{$IFDEF MSWINDOWS}
 var
   Dos : PImageDosHeader;
   Nt  : PImageNtHeaders;
@@ -304,6 +307,13 @@ begin
   if Nt^.Signature <> IMAGE_NT_SIGNATURE then Exit(0);
   Result := Nt^.OptionalHeader.SizeOfImage;
 end;
+{$ELSE}
+begin
+  // POSIX: kein PE-Header - Bildgroesse unbekannt (AddressInfo nennt dann
+  // nur die modulrelative Adresse).
+  Result := 0;
+end;
+{$ENDIF}
 
 function AddressInfo(AAddr: Pointer): string;
 var
@@ -361,11 +371,13 @@ function StatusInfo(E: Exception): string;
 begin
   Result := '';
   if not (E is EExternal) then Exit;
+  {$IFDEF MSWINDOWS}
   {$WARN SYMBOL_PLATFORM OFF}
   if not Assigned(EExternal(E).ExceptionRecord) then Exit;
   Result := Format(' [NT-Status $%.8x]',
                    [EExternal(E).ExceptionRecord^.ExceptionCode]);
   {$WARN SYMBOL_PLATFORM ON}
+  {$ENDIF}
 end;
 
 function FaultAddress(E: Exception): Pointer;
@@ -374,12 +386,16 @@ begin
   // fehlerhaften Befehls - genau die, die auch in der RTL-Message steht.
   // Sonst die Ausloeseadresse des laufenden Handlers; ausserhalb eines
   // except-Blocks liefert ExceptAddr nil, was AddressInfo abfaengt.
+  {$IFDEF MSWINDOWS}
   {$WARN SYMBOL_PLATFORM OFF}
   if (E is EExternal) and Assigned(EExternal(E).ExceptionRecord) then
     Result := EExternal(E).ExceptionRecord^.ExceptionAddress
   else
     Result := ExceptAddr;
   {$WARN SYMBOL_PLATFORM ON}
+  {$ELSE}
+  Result := ExceptAddr;
+  {$ENDIF}
 end;
 
 function CrashDiagModuleBase: UIntPtr;
@@ -470,6 +486,7 @@ end;
 // Diagnose-Stapel (SCA_CRASH_STACK) - Begruendung im Interface-Abschnitt
 // ===========================================================================
 
+{$IFDEF MSWINDOWS}
 const
   CS_MAGIC          = Cardinal($53434153);   // 'SCAS' - Block dieser Unit
   CS_MAX_FRAMES     = 62;                    // Win7+: Skip+Capture beliebig
@@ -535,6 +552,7 @@ var
 threadvar
   // Rueckfall des VEH: Rahmen der letzten Ausnahme DIESES Threads.
   GCsLastRaise: TCrashStackInfo;
+{$ENDIF}
 
 function CrashStackLogPathFor(const AEnvValue, AExeName: string): string;
 var
@@ -560,6 +578,7 @@ begin
     Result := Result + ' ?';
 end;
 
+{$IFDEF MSWINDOWS}
 function IsOwnInfo(AInfo: Pointer): Boolean;
 begin
   // Ein fremder Block (anderer Anbieter vor uns) ist mindestens 4 Byte
@@ -873,10 +892,50 @@ begin
   end;
 end;
 
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): kein Vektor-Handler und kein
+// RtlCaptureStackBackTrace - der Diagnose-Stapel ist dort aus,
+// SCA_CRASH_STACK wird ignoriert. Die Schnittstelle bleibt gleich.
+procedure CrashStackInstall(const ALogFile: string);
+begin
+end;
+
+function CrashStackInstallFromEnv: string;
+begin
+  Result := '';
+end;
+
+procedure CrashStackUninstall;
+begin
+end;
+
+function CrashStackActive: Boolean;
+begin
+  Result := False;
+end;
+
+function CrashStackFrames(E: Exception): TArray<Pointer>;
+begin
+  Result := nil;
+end;
+
+function CrashStackFault(E: Exception): Pointer;
+begin
+  Result := nil;
+end;
+
+procedure CrashStackReport(const AWhere, AFileName: string; E: Exception);
+begin
+end;
+{$ENDIF}
+
 initialization
+  {$IFDEF MSWINDOWS}
   InitializeCriticalSection(GCsLock);
+  {$ENDIF}
 
 finalization
+  {$IFDEF MSWINDOWS}
   CrashStackUninstall;
   // Liegt die Unit in einem Paket (Engine-BPL), waeren die Haken nach dem
   // Entladen tote Zeiger. Noch lebende Bloecke bleiben dann liegen - beim
@@ -888,5 +947,6 @@ finalization
     GCsHooked := False;
   end;
   DeleteCriticalSection(GCsLock);
+  {$ENDIF}
 
 end.
