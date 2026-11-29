@@ -329,6 +329,9 @@ implementation
 
 uses
   System.IOUtils, System.Math,
+  {$IFDEF POSIX}
+  Posix.SysResource,                  // getrlimit (Stack-Waechter, Linux-CLI)
+  {$ENDIF}
   System.Generics.Defaults,           // TComparer fuer Detector-Timings-Sort
   System.Diagnostics,                 // TStopwatch.Frequency (Detector-Timings in Ticks)
   uStaticAnalyzer2, uVcsChanges, uRepoSettings, uEngineApi,   // uSCAConsts seit D5 im interface-uses
@@ -415,6 +418,7 @@ end;
 // Warnt auf stderr, wenn die Reserve unter der Projektschwelle liegt.
 // stderr BEWUSST auch bei --quiet: --quiet unterdrueckt Funde, nicht
 // die Aussage 'dieser Lauf ist moeglicherweise unvollstaendig'.
+{$IFDEF MSWINDOWS}
 procedure WarnBeiKleinemStack;
 const
   MIN_STACK_MB = 32;
@@ -431,6 +435,30 @@ begin
     '         Fix: tools\patch-stack-size.ps1 "<this exe>"  ' +
     '(the patch is reset by every build).');
 end;
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): kein PE-Header - die Grenze ist das
+// Soft-Limit RLIMIT_STACK (ulimit -s). glibc nimmt es auch als Standard-
+// Stack neuer Threads, damit gilt es fuer die TTask-Worker des
+// Parallelpfads ebenso - ein eigener Thread-Stack ist nicht noetig.
+procedure WarnBeiKleinemStack;
+const
+  MIN_STACK_MB = 32;
+var
+  Lim : rlimit;
+  MB  : Int64;
+begin
+  if getrlimit(RLIMIT_STACK, Lim) <> 0 then Exit;
+  if Lim.rlim_cur = RLIM_INFINITY then Exit;
+  MB := Int64(Lim.rlim_cur) div (1024 * 1024);
+  if MB >= MIN_STACK_MB then Exit;
+  WriteLn(ErrOutput, Format(
+    'WARNING: stack reserve is %d MB (expected >= %d MB). Deep recursive ' +
+    'walks can overflow and are booked as read errors - findings may be ' +
+    'MISSING without an obvious failure.', [MB, MIN_STACK_MB]));
+  WriteLn(ErrOutput,
+    '         Fix: ulimit -s 32768  (Docker: --ulimit stack=33554432).');
+end;
+{$ENDIF}
 
 const
   // Bis zu so vielen gefilterten Dateien werden die Namen genannt; darueber
