@@ -429,7 +429,7 @@ begin
   if (Length(Bytes) >= UTF8_BOM_LEN) and (Bytes[0] = $EF)
      and (Bytes[1] = $BB) and (Bytes[2] = $BF) then
     Off := UTF8_BOM_LEN;
-  SL.Text := TEncoding.Default.GetString(Bytes, Off, Length(Bytes) - Off);
+  SL.Text := SourceAnsiEncoding.GetString(Bytes, Off, Length(Bytes) - Off);   // Windows: TEncoding.Default (E5)
   Result := True;
 end;
 

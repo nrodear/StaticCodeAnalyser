@@ -421,7 +421,9 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  Winapi.Windows,                  // OutputDebugString
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,                  // GetModuleFileName/MAX_PATH (ModuleDir)
+  {$ENDIF}
   System.IOUtils,
   System.JSON,                     // nur hier, nie im Interface: die
                                    // Lader-Helfer sind Unit-Funktionen
@@ -431,6 +433,7 @@ uses
   uAtomicFile,                     // TAtomicFile.Swap (WriteUserProfiles)
   uScaConfigDir,                   // ScaConfigDir - EINE Ablage fuer
                                    // profiles.json und den Regelkatalog
+  uCrashDiag,                      // DebugTrace - Diagnose plattformneutral
   uLocalization;               // NormalizeLangCode - EINE Normalisierung
                                    // fuer SetLanguage und Overlay-Lookup
 
@@ -600,9 +603,9 @@ begin
     Exit(TJSONBool(V).AsBoolean);
   if V <> nil then
     // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-    OutputDebugString(PChar(Format(
+    DebugTrace(Format(
       'TRuleCatalog: %s editorHelp=%s ungueltig - ignoriert',
-      [ARuleID, V.ToString])));
+      [ARuleID, V.ToString]));
   Result := FallbackZeileVon(K, Idx) and RULE_CATALOG_DATA[Idx].EditorHelp;
 end;
 
@@ -723,9 +726,9 @@ begin
   end;
   if Assigned(V) then
     // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-    OutputDebugString(PChar(Format(
+    DebugTrace(Format(
       'TRuleCatalog: %s editorHelps=%s ungueltig - ignoriert',
-      [ARuleID, V.ToString])));
+      [ARuleID, V.ToString]));
   Result := nil;
   if FallbackZeileVon(K, Idx) then
     Result := EditorHelpsAusText(RULE_CATALOG_DATA[Idx].EditorHelps);
@@ -736,8 +739,8 @@ begin
   // Datei ist nie leer.
   if Length(Result) = 0 then
     // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-    OutputDebugString(PChar(Format(
-      'TRuleCatalog: %s editorHelp=true ohne editorHelps', [ARuleID])));
+    DebugTrace(Format(
+      'TRuleCatalog: %s editorHelp=true ohne editorHelps', [ARuleID]));
 end;
 
 function EditorHelpTokens(const AMeta: TRuleMeta): TArray<string>;
@@ -784,8 +787,8 @@ begin
   else
     Roh := V.ToString;                // Objekt, Array, true/false, null
   // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-  OutputDebugString(PChar(Format(
-    'TRuleCatalog: %s %s=%s ungueltig - ignoriert', [ARuleID, AName, Roh])));
+  DebugTrace(Format(
+    'TRuleCatalog: %s %s=%s ungueltig - ignoriert', [ARuleID, AName, Roh]));
 end;
 
 // Lader-Helfer als UNIT-Funktionen (Review Woche G03-07): ihre
@@ -1098,7 +1101,7 @@ var
       // Eine Ebene hoch. TPath.GetFullPath kanonisiert die '..' und gibt
       // einen sauberen Pfad mit trailing slash zurueck. Bei Drive-Root
       // (C:\) liefert GetFullPath denselben Pfad - dann abbrechen.
-      Parent := TPath.GetFullPath(Dir + '..\');
+      Parent := TPath.GetFullPath(Dir + '..' + PathDelim);   // Windows wie bisher '..\'
       if SameText(Parent, Dir) then Break;
       Dir := Parent;
     end;
@@ -1107,6 +1110,7 @@ var
   function ModuleDir: string;
   // Liefert das Verzeichnis der ladenden BPL/EXE. Im Standalone identisch
   // zu ParamStr(0); im IDE-Plugin abweichend (= Plugin-Pfad, nicht bds.exe).
+  {$IFDEF MSWINDOWS}
   var
     Buf : array[0..MAX_PATH] of Char;
   begin
@@ -1115,13 +1119,26 @@ var
     else
       Result := '';
   end;
+  {$ELSE}
+  begin
+    // POSIX: GetModuleName liefert den Pfad des Moduls (Exe bzw. .so).
+    Result := ExtractFilePath(GetModuleName(HInstance));
+  end;
+  {$ENDIF}
 
   function AppDataDir: string;
   // %APPDATA%\StaticCodeAnalyser\<ARelName> - die Ablage aus uScaConfigDir
   // (Review Woche G05-21). Nur MIT APPDATA ein Kandidat: der Temp-
   // Rueckfall von ScaConfigDir war hier nie ein Suchort.
   begin
+    {$IFDEF MSWINDOWS}
     if GetEnvironmentVariable('APPDATA') <> '' then
+    {$ELSE}
+    // POSIX: dieselbe Ablage wie ScaConfigDir ($XDG_CONFIG_HOME bzw.
+    // $HOME/.config) - wie unter Windows nur, wenn es sie wirklich gibt.
+    if (GetEnvironmentVariable('XDG_CONFIG_HOME') <> '')
+       or (GetEnvironmentVariable('HOME') <> '') then
+    {$ENDIF}
       Result := ScaConfigDir + ARelName
     else
       Result := '';
@@ -1154,7 +1171,7 @@ class function TRuleCatalog.FindJsonFile: string;
 begin
   if (FJsonFilePath <> '') and TFile.Exists(FJsonFilePath) then
     Exit(FJsonFilePath);
-  Result := FindRulesFile('rules\sca-rules.json');
+  Result := FindRulesFile('rules' + PathDelim + 'sca-rules.json');
 end;
 
 class procedure TRuleCatalog.EnsureLoaded;
@@ -1589,7 +1606,7 @@ begin
       [ExtractFilePath(FResolvedJsonPath), ANorm]);
     if TFile.Exists(Kandidat) then Exit(Kandidat);
   end;
-  Result := FindRulesFile('rules\sca-rules.' + ANorm + '.json');
+  Result := FindRulesFile('rules' + PathDelim + 'sca-rules.' + ANorm + '.json');
 end;
 
 function OverlayFromJson(Root: TJSONObject;
@@ -1629,9 +1646,9 @@ begin
     // Diagnose-Kanal wie bei der Profil-Warnung in GetProfile:
     // die Engine hat keine UI, und ein veraltetes Overlay soll
     // sichtbar sein, ohne den Lauf zu stoeren.
-    OutputDebugString(PChar(Format(
+    DebugTrace(Format(
       'TRuleCatalog: Overlay %s basedOn=%s, Katalog=%s - Texte evtl. veraltet',
-      [ExtractFileName(AFileName), BasedOn, ACatalogVersion])));
+      [ExtractFileName(AFileName), BasedOn, ACatalogVersion]));
   V := Root.FindValue('rules');
   if not (V is TJSONObject) then Exit;
   RulesO := TJSONObject(V);
@@ -1794,9 +1811,9 @@ begin
     if not FProfiles.TryGetValue(Lookup, Result) then
     begin
       // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-      OutputDebugString(PChar(Format(
+      DebugTrace(Format(
         'TRuleCatalog: profile "%s" nicht gefunden, fallback auf AllKinds',
-        [Lookup])));
+        [Lookup]));
       Result := AllKinds;
     end;
   finally
@@ -1958,8 +1975,8 @@ begin
     if not ReadProfilesFile(UserProfilesFilePath, Gelesen, Fehler) then
     begin
       // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-      OutputDebugString(PChar('TRuleCatalog: ' + Fehler +
-        ' - eigene Profile fehlen'));
+      DebugTrace('TRuleCatalog: ' + Fehler +
+        ' - eigene Profile fehlen');
       Exit;
     end;
     // SORTIERT uebernehmen, nicht in Dictionary-Reihenfolge: seit dem
@@ -1986,16 +2003,16 @@ begin
         if FBuiltIn.ContainsKey(Namen[i]) then
         begin
           // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-          OutputDebugString(PChar(Format(
+          DebugTrace(Format(
             'TRuleCatalog: eigenes Profil "%s" kollidiert (case-insensitiv) ' +
-            'mit einem eingebauten und wird ignoriert', [Namen[i]])));
+            'mit einem eingebauten und wird ignoriert', [Namen[i]]));
           Continue;
         end;
         if FProfiles.ContainsKey(Namen[i]) and not FBuiltIn.ContainsKey(Namen[i]) then
           // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-          OutputDebugString(PChar(Format(
+          DebugTrace(Format(
             'TRuleCatalog: profiles.json enthaelt "%s" in mehreren ' +
-            'Schreibweisen - die alphabetisch letzte gewinnt', [Namen[i]])));
+            'Schreibweisen - die alphabetisch letzte gewinnt', [Namen[i]]));
         FProfiles.AddOrSetValue(Namen[i], Gelesen[Namen[i]]);
       end;
     finally
@@ -2058,7 +2075,7 @@ class procedure TRuleCatalog.AddProjectNote(const ANote: string);
 begin
   FProjectNotes := FProjectNotes + [ANote];
   // noinspection DebugOutput (Diagnose-Kanal, Politik s. Overlay-Warnung)
-  OutputDebugString(PChar('TRuleCatalog: ' + ANote));
+  DebugTrace('TRuleCatalog: ' + ANote);
 end;
 
 class procedure TRuleCatalog.DropProjectProfiles;
@@ -2315,7 +2332,13 @@ begin
       // unabhaengig voneinander (FGuard sperrt nur im eigenen Prozess) -
       // ein fester Name liesse den zweiten Schreiber in die Datei des
       // ersten schreiben oder dessen Inhalt verschieben.
+      // POSIX: GetCurrentProcessId ist Winapi (Review M3) - getpid ueber
+      // uCrashDiag. Windows-Zweig wortgleich.
+      {$IFDEF MSWINDOWS}
       TmpName := Format('%s.%d.tmp', [FileName, GetCurrentProcessId]);
+      {$ELSE}
+      TmpName := Format('%s.%d.tmp', [FileName, CurrentProcessId]);
+      {$ENDIF}
       TFile.WriteAllText(TmpName, JsonFormatEscaped(Root, 2),
         TEncoding.UTF8);
       // Derselbe Tausch wie fuer Reports und Quelldateien (uAtomicFile);

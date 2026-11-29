@@ -3,7 +3,9 @@
 interface
 
 uses
+  {$IFDEF MSWINDOWS}
   Winapi.Windows,  // ZUERST: SysUtils.RenameFile ist inline (H2443); dahinter gewinnt SysUtils.FindClose(TSearchRec)
+  {$ENDIF}
   System.SysUtils, System.Classes, System.Masks, System.IOUtils,
   uSCAConsts,      // TSourceDialect - der Scan-Dialekt entscheidet die Dateimaske
   uIgnoreList;

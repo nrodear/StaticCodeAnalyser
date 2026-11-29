@@ -35,6 +35,7 @@ implementation
 uses
   System.SysUtils, System.Classes, System.IOUtils,
   System.Generics.Collections,   // TList<TSrcLine> (SplitKeepEol)
+  uCrashDiag,                    // SourceAnsiEncoding (E5, Linux-CLI)
   uAtomicFile;                   // BeginWrite/Commit/Rollback (WriteBack) -
                                  // derselbe Temp+MoveFileEx-Tausch wie fuer
                                  // die Reports, keine zweite Kopie
@@ -203,7 +204,7 @@ begin
     try
       F.Enc.GetString(Body);
     except
-      F.Enc := TEncoding.Default;
+      F.Enc := SourceAnsiEncoding;   // Windows: TEncoding.Default (E5)
     end;
   end;
 

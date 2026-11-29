@@ -105,6 +105,54 @@ var
   /// auf nil - der Scan ruft ihn aus seinem eigenen Thread.
   GScanFaultHook : TScanFaultHook = nil;
 
+// Entwickler-Diagnose ohne UI-/CLI-Kanal (2026-11-29, Linux-CLI): EINE
+// Stelle statt OutputDebugString in jeder Unit. Windows: unveraendert
+// OutputDebugString (Debugger/DebugView). POSIX: auf stderr, aber nur wenn
+// SCA_DEBUG_TRACE gesetzt ist - sonst bliebe die CLI-Ausgabe dort nicht
+// dieselbe wie unter Windows.
+procedure DebugTrace(const AText: string);
+
+// Plattform-Kleinhelfer der Linux-CLI (2026-11-29, Nico-Entscheide E5/E6).
+// Windows: unveraendert (TEncoding.Default bzw. LowerCase).
+// SourceAnsiEncoding: Codepage fuer BOM-lose Quellen, die kein gueltiges
+//   UTF-8 sind. POSIX: fest CP-1252 - dieselbe Lesart wie unter einem
+//   westeuropaeischen Windows, damit die Funde gleich bleiben (E5).
+// FilePathKey: Schluessel fuer Datei-IDENTITAET (Caches). POSIX: der Pfad
+//   selbst - das Dateisystem unterscheidet Gross/Klein (E6). Baseline-
+//   und Unterdrueckungsschluessel bleiben normalisiert und nutzen das NICHT.
+function SourceAnsiEncoding: TEncoding;
+function FilePathKey(const APath: string): string;
+
+// Prozess-ID fuer prozesseigene Nachbardateien (uRuleCatalog, Review M3).
+// Windows: GetCurrentProcessId; POSIX: getpid.
+function CurrentProcessId: Cardinal;
+
+type
+  // Feste CP-1252-Tabelle fuer die POSIX-Lesart BOM-loser Nicht-UTF-8-
+  // Quellen (SourceAnsiEncoding, Review m3): TEncoding.GetEncoding(1252)
+  // haengt unter Linux an ICU/iconv - das Ergebnis waere je nach Maschine
+  // ein anderes oder eine Ausnahme. Bytes $80..$9F laut Windows-Tabelle
+  // (die fuenf undefinierten wie dort auf U+0081 usw.), alle anderen
+  // Bytes = gleicher Codepunkt. Rueckweg: nicht abbildbare Zeichen -> '?'
+  // (Windows nimmt teils 'best fit', z. B. A-Makron -> 'A'). Auf ALLEN
+  // Plattformen uebersetzt, damit ein Windows-Test sie gegen die
+  // Systemtabelle pruefen kann.
+  TScaCp1252Encoding = class(TEncoding)
+  strict protected
+    function GetByteCount(Chars: PChar; CharCount: Integer): Integer; overload; override;
+    function GetBytes(Chars: PChar; CharCount: Integer; Bytes: PByte; ByteCount: Integer): Integer; overload; override;
+    function GetCharCount(Bytes: PByte; ByteCount: Integer): Integer; overload; override;
+    function GetChars(Bytes: PByte; ByteCount: Integer; Chars: PChar; CharCount: Integer): Integer; overload; override;
+    function GetCodePage: Cardinal; override;
+    function GetEncodingName: string; override;
+  public
+    constructor Create;
+    function Clone: TEncoding; override;
+    function GetMaxByteCount(CharCount: Integer): Integer; override;
+    function GetMaxCharCount(ByteCount: Integer): Integer; override;
+    function GetPreamble: TBytes; override;
+  end;
+
 /// <summary>
 ///   True fuer Ausnahmen, die kein Sammelfang des Scan-Pfads verschlucken
 ///   darf: ein erschoepfter Stapel (EStackExhausted - die Schutzseite fehlt
@@ -278,15 +326,18 @@ implementation
 uses
   // EThread und SThreadCreateError (IsThreadCreationFailure, E4c) - VOR
   // Winapi.Windows, damit dessen Bezeichner hier weiter gewinnen.
-  System.Classes, System.RTLConsts,
+  System.Classes, System.RTLConsts
+  {$IFDEF MSWINDOWS},{$ENDIF}
   // PImageDosHeader/PImageNtHeaders + Signaturen (OwnImageSize). Die
   // Unit ist ohnehin Windows-gebunden (ExceptionRecord ist 'platform').
-  Winapi.Windows;
+  // POSIX (Linux-CLI): ohne Winapi; Diagnose-Stapel dort aus.
+  {$IFDEF MSWINDOWS}Winapi.Windows{$ENDIF};
 
 // Groesse des eigenen Moduls aus dem eigenen PE-Header. Kein API-Call,
 // keine Allokation - nur zwei Lesezugriffe auf garantiert gemappte
 // Seiten des eigenen Images; im Crash-Kontext genau richtig.
 function OwnImageSize: UIntPtr;
+{$IFDEF MSWINDOWS}
 var
   Dos : PImageDosHeader;
   Nt  : PImageNtHeaders;
@@ -297,6 +348,13 @@ begin
   if Nt^.Signature <> IMAGE_NT_SIGNATURE then Exit(0);
   Result := Nt^.OptionalHeader.SizeOfImage;
 end;
+{$ELSE}
+begin
+  // POSIX: kein PE-Header - Bildgroesse unbekannt (AddressInfo nennt dann
+  // nur die modulrelative Adresse).
+  Result := 0;
+end;
+{$ENDIF}
 
 function AddressInfo(AAddr: Pointer): string;
 var
@@ -354,11 +412,13 @@ function StatusInfo(E: Exception): string;
 begin
   Result := '';
   if not (E is EExternal) then Exit;
+  {$IFDEF MSWINDOWS}
   {$WARN SYMBOL_PLATFORM OFF}
   if not Assigned(EExternal(E).ExceptionRecord) then Exit;
   Result := Format(' [NT-Status $%.8x]',
                    [EExternal(E).ExceptionRecord^.ExceptionCode]);
   {$WARN SYMBOL_PLATFORM ON}
+  {$ENDIF}
 end;
 
 function FaultAddress(E: Exception): Pointer;
@@ -367,17 +427,185 @@ begin
   // fehlerhaften Befehls - genau die, die auch in der RTL-Message steht.
   // Sonst die Ausloeseadresse des laufenden Handlers; ausserhalb eines
   // except-Blocks liefert ExceptAddr nil, was AddressInfo abfaengt.
+  {$IFDEF MSWINDOWS}
   {$WARN SYMBOL_PLATFORM OFF}
   if (E is EExternal) and Assigned(EExternal(E).ExceptionRecord) then
     Result := EExternal(E).ExceptionRecord^.ExceptionAddress
   else
     Result := ExceptAddr;
   {$WARN SYMBOL_PLATFORM ON}
+  {$ELSE}
+  Result := ExceptAddr;
+  {$ENDIF}
 end;
 
 function CrashDiagModuleBase: UIntPtr;
 begin
   Result := UIntPtr(HInstance);
+end;
+
+{$IFNDEF MSWINDOWS}
+var
+  GAnsi1252  : TEncoding = nil;   // in initialization angelegt
+  GTraceLock : TObject = nil;     // serialisiert DebugTrace (Review m9)
+
+// getpid selbst deklariert statt Posix.Unistd in den uses: die Unit bringt
+// viele kurze Namen mit (sleep, pipe, ...), die sonst die Namensaufloesung
+// des gemeinsamen Codes hier veraendern koennten. VORBEHALT: ungeprueft.
+function sca_getpid: Integer; cdecl; external 'libc.so.6' name 'getpid';
+{$ENDIF}
+
+procedure DebugTrace(const AText: string);
+begin
+  {$IFDEF MSWINDOWS}
+  OutputDebugString(PChar(AText));
+  {$ELSE}
+  if System.SysUtils.GetEnvironmentVariable('SCA_DEBUG_TRACE') = '' then
+    Exit;
+  // Scan-Worker schreiben parallel - ohne Sperre verschraenken sich die
+  // Zeilen auf stderr (Review m9).
+  if GTraceLock = nil then
+    WriteLn(ErrOutput, AText)
+  else
+  begin
+    TMonitor.Enter(GTraceLock);
+    try
+      WriteLn(ErrOutput, AText);
+    finally
+      TMonitor.Exit(GTraceLock);
+    end;
+  end;
+  {$ENDIF}
+end;
+
+function SourceAnsiEncoding: TEncoding;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := TEncoding.Default;
+  {$ELSE}
+  Result := GAnsi1252;
+  {$ENDIF}
+end;
+
+function FilePathKey(const APath: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := LowerCase(APath);
+  {$ELSE}
+  Result := APath;
+  {$ENDIF}
+end;
+
+function CurrentProcessId: Cardinal;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := GetCurrentProcessId;
+  {$ELSE}
+  Result := Cardinal(sca_getpid);
+  {$ENDIF}
+end;
+
+{ TScaCp1252Encoding }
+
+const
+  // Windows-1252, Bytes $80..$9F; die undefinierten 81/8D/8F/90/9D wie
+  // unter Windows auf denselben C1-Codepunkt.
+  CP1252_HIGH : array[$80..$9F] of Word = (
+    $20AC, $0081, $201A, $0192, $201E, $2026, $2020, $2021,
+    $02C6, $2030, $0160, $2039, $0152, $008D, $017D, $008F,
+    $0090, $2018, $2019, $201C, $201D, $2022, $2013, $2014,
+    $02DC, $2122, $0161, $203A, $0153, $009D, $017E, $0178);
+
+function Cp1252ByteToChar(AByte: Byte): Char;
+begin
+  if (AByte >= $80) and (AByte <= $9F) then
+    Result := Char(CP1252_HIGH[AByte])
+  else
+    Result := Char(Word(AByte));
+end;
+
+function Cp1252CharToByte(AChar: Char): Byte;
+var
+  B : Byte;
+begin
+  // Ord vergleichen, nie Zeichenliterale ab #128 (HIGHCHARUNICODE OFF).
+  if (Ord(AChar) < $80) or ((Ord(AChar) >= $A0) and (Ord(AChar) <= $FF)) then
+    Exit(Byte(Ord(AChar)));
+  for B := Low(CP1252_HIGH) to High(CP1252_HIGH) do
+    if CP1252_HIGH[B] = Ord(AChar) then
+      Exit(B);
+  Result := Ord('?');
+end;
+
+constructor TScaCp1252Encoding.Create;
+begin
+  inherited Create;
+  FIsSingleByte := True;
+  FMaxCharSize  := 1;
+end;
+
+function TScaCp1252Encoding.Clone: TEncoding;
+begin
+  Result := TScaCp1252Encoding.Create;
+end;
+
+function TScaCp1252Encoding.GetByteCount(Chars: PChar; CharCount: Integer): Integer;
+begin
+  Result := CharCount;
+end;
+
+function TScaCp1252Encoding.GetBytes(Chars: PChar; CharCount: Integer;
+  Bytes: PByte; ByteCount: Integer): Integer;
+var
+  i : Integer;
+begin
+  Result := CharCount;
+  if Result > ByteCount then
+    Result := ByteCount;
+  for i := 0 to Result - 1 do
+    Bytes[i] := Cp1252CharToByte(Chars[i]);
+end;
+
+function TScaCp1252Encoding.GetCharCount(Bytes: PByte; ByteCount: Integer): Integer;
+begin
+  Result := ByteCount;
+end;
+
+function TScaCp1252Encoding.GetChars(Bytes: PByte; ByteCount: Integer;
+  Chars: PChar; CharCount: Integer): Integer;
+var
+  i : Integer;
+begin
+  Result := ByteCount;
+  if Result > CharCount then
+    Result := CharCount;
+  for i := 0 to Result - 1 do
+    Chars[i] := Cp1252ByteToChar(Bytes[i]);
+end;
+
+function TScaCp1252Encoding.GetCodePage: Cardinal;
+begin
+  Result := 1252;
+end;
+
+function TScaCp1252Encoding.GetEncodingName: string;
+begin
+  Result := 'windows-1252';
+end;
+
+function TScaCp1252Encoding.GetMaxByteCount(CharCount: Integer): Integer;
+begin
+  Result := CharCount + 1;
+end;
+
+function TScaCp1252Encoding.GetMaxCharCount(ByteCount: Integer): Integer;
+begin
+  Result := ByteCount;
+end;
+
+function TScaCp1252Encoding.GetPreamble: TBytes;
+begin
+  Result := nil;
 end;
 
 function IsFatalScanException(E: TObject): Boolean;
@@ -453,6 +681,7 @@ end;
 // Diagnose-Stapel (SCA_CRASH_STACK) - Begruendung im Interface-Abschnitt
 // ===========================================================================
 
+{$IFDEF MSWINDOWS}
 const
   CS_MAGIC          = Cardinal($53434153);   // 'SCAS' - Block dieser Unit
   CS_MAX_FRAMES     = 62;                    // Win7+: Skip+Capture beliebig
@@ -518,6 +747,7 @@ var
 threadvar
   // Rueckfall des VEH: Rahmen der letzten Ausnahme DIESES Threads.
   GCsLastRaise: TCrashStackInfo;
+{$ENDIF}
 
 function CrashStackLogPathFor(const AEnvValue, AExeName: string): string;
 var
@@ -543,6 +773,7 @@ begin
     Result := Result + ' ?';
 end;
 
+{$IFDEF MSWINDOWS}
 function IsOwnInfo(AInfo: Pointer): Boolean;
 begin
   // Ein fremder Block (anderer Anbieter vor uns) ist mindestens 4 Byte
@@ -856,10 +1087,53 @@ begin
   end;
 end;
 
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): kein Vektor-Handler und kein
+// RtlCaptureStackBackTrace - der Diagnose-Stapel ist dort aus,
+// SCA_CRASH_STACK wird ignoriert. Die Schnittstelle bleibt gleich.
+procedure CrashStackInstall(const ALogFile: string);
+begin
+end;
+
+function CrashStackInstallFromEnv: string;
+begin
+  Result := '';
+end;
+
+procedure CrashStackUninstall;
+begin
+end;
+
+function CrashStackActive: Boolean;
+begin
+  Result := False;
+end;
+
+function CrashStackFrames(E: Exception): TArray<Pointer>;
+begin
+  Result := nil;
+end;
+
+function CrashStackFault(E: Exception): Pointer;
+begin
+  Result := nil;
+end;
+
+procedure CrashStackReport(const AWhere, AFileName: string; E: Exception);
+begin
+end;
+{$ENDIF}
+
 initialization
+  {$IFDEF MSWINDOWS}
   InitializeCriticalSection(GCsLock);
+  {$ELSE}
+  GAnsi1252  := TScaCp1252Encoding.Create;
+  GTraceLock := TObject.Create;
+  {$ENDIF}
 
 finalization
+  {$IFDEF MSWINDOWS}
   CrashStackUninstall;
   // Liegt die Unit in einem Paket (Engine-BPL), waeren die Haken nach dem
   // Entladen tote Zeiger. Noch lebende Bloecke bleiben dann liegen - beim
@@ -871,5 +1145,9 @@ finalization
     GCsHooked := False;
   end;
   DeleteCriticalSection(GCsLock);
+  {$ELSE}
+  FreeAndNil(GAnsi1252);
+  FreeAndNil(GTraceLock);
+  {$ENDIF}
 
 end.

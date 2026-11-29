@@ -1577,6 +1577,12 @@ msgstr "git nicht gefunden. Git for Windows (git-scm.com) installieren oder in a
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr "svn nicht gefunden. TortoiseSVN MIT der Option \"command line client tools\" installieren oder in analyser.ini den Pfad zu svn.exe setzen."
 
+msgid "git not found in PATH. Install git (e.g. \"apt install git\") or set the path to git in analyser.ini."
+msgstr "git nicht im PATH gefunden. git installieren (z. B. \"apt install git\") oder in analyser.ini den Pfad zu git setzen."
+
+msgid "svn not found in PATH. Install Subversion (e.g. \"apt install subversion\") or set the path to svn in analyser.ini."
+msgstr "svn nicht im PATH gefunden. Subversion installieren (z. B. \"apt install subversion\") oder in analyser.ini den Pfad zu svn setzen."
+
 msgid "You are a senior Delphi developer reviewing the output of a static code analyser. Target version: Delphi 12 Athens (RTL/VCL). Suggest minimal, idiomatic fixes - no sweeping refactors, no style overhauls, no new dependencies unless strictly required."
 msgstr "Du bist ein erfahrener Delphi-Entwickler und reviewst die Ausgabe eines statischen Code-Analyzers. Zielversion: Delphi 12 Athens (RTL/VCL). Schlage minimal-invasive, idiomatische Fixes vor - keine Refactor-Sprees, keine Stil-Überarbeitungen, keine neuen Abhängigkeiten ohne zwingenden Grund."
 

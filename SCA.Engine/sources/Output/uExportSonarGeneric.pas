@@ -559,7 +559,12 @@ function PathLeftAbsolute(const ARelPath: string): Boolean;
 // beginnt also mit 'X:/' oder mit '//' (UNC).
 begin
   Result := ((Length(ARelPath) >= 3) and (ARelPath[2] = ':')) or
-            StartsStr('//', ARelPath);
+            StartsStr('//', ARelPath)
+            {$IFNDEF MSWINDOWS}
+            // POSIX (Linux-CLI): jeder Pfad ab '/' ist absolut.
+            or StartsStr('/', ARelPath)
+            {$ENDIF}
+            ;
 end;
 
 function TrueCaseRelPath(const ABaseFull, ARelPath: string;

@@ -44,11 +44,21 @@ begin
   {$ENDIF}
 end;
 
+// Windows: %APPDATA%\StaticCodeAnalyser\ (unveraendert).
+// POSIX (Linux-CLI, 2026-11-29): XDG-Basisverzeichnis - $XDG_CONFIG_HOME,
+// sonst $HOME/.config; ohne beides der Temp-Ordner wie unter Windows ohne
+// APPDATA. Der Unterordner heisst auf beiden Plattformen gleich.
 function ScaConfigDir: string;
 var
   Base : string;
 begin
+  {$IFDEF MSWINDOWS}
   Base := GetEnvironmentVariable('APPDATA');
+  {$ELSE}
+  Base := GetEnvironmentVariable('XDG_CONFIG_HOME');
+  if (Base = '') and (GetEnvironmentVariable('HOME') <> '') then
+    Base := IncludeTrailingPathDelimiter(GetEnvironmentVariable('HOME')) + '.config';
+  {$ENDIF}
   if Base = '' then
     Base := TempDir;
   Result := IncludeTrailingPathDelimiter(Base) + CONFIG_SUBDIR + PathDelim;

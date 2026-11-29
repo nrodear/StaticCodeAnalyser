@@ -58,8 +58,10 @@ type
 
 implementation
 
+{$IFDEF MSWINDOWS}
 uses
   Winapi.Windows;   // MoveFileEx - der atomare Tausch
+{$ENDIF}
 
 { TAtomicFile }
 
@@ -77,6 +79,12 @@ class procedure TAtomicFile.Swap(const ATemp, ATarget: string);
 //
 // Der Meldetext nennt "Datei", nicht "Report": derselbe Tausch schreibt
 // Quelldateien (uSourceLineEdit) und profiles.json.
+//
+// POSIX (Linux-CLI, 2026-11-29): rename(2) ersetzt ein vorhandenes Ziel
+// ebenfalls in einem Schritt (atomar im selben Dateisystem); RenameFile
+// ruft dort genau das. Ein Write-Through-Gegenstueck gibt es nicht - der
+// Tausch ist atomar, die Dauerhaftigkeit haengt am Dateisystem.
+{$IFDEF MSWINDOWS}
 var
   Fehler : DWORD;
 begin
@@ -90,6 +98,20 @@ begin
       [ATarget, SysErrorMessage(Fehler)]);
   end;
 end;
+{$ELSE}
+var
+  Fehler : Integer;
+begin
+  if not System.SysUtils.RenameFile(ATemp, ATarget) then
+  begin
+    Fehler := GetLastError;
+    System.SysUtils.DeleteFile(ATemp);
+    raise EInOutError.CreateFmt(
+      'Datei konnte nicht nach "%s" getauscht werden: %s',
+      [ATarget, SysErrorMessage(Fehler)]);
+  end;
+end;
+{$ENDIF}
 
 class function TAtomicFile.BeginWrite(const AFileName: string): TFileStream;
 begin

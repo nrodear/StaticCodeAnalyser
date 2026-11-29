@@ -55,6 +55,7 @@ implementation
 
 uses
   System.SysUtils, System.Classes, System.IOUtils, uRepoSettings,
+  uCrashDiag,       // SourceAnsiEncoding
   uEditorCommand;   // TEditorCommand - Abschnitt/Schluessel/Wert wie PersistDfmTarget
 
 const
@@ -476,9 +477,10 @@ begin
   Bytes := TEncoding.ASCII.GetBytes(ANSI_HEAD + '?' + ANSI_TAIL);
   Bytes[Length(Head)] := $FC;
   TFile.WriteAllBytes(FPath, Bytes);
-  // Das Zeichen, das die ANSI-Codepage dieses Rechners aus $FC macht -
-  // genau so liest TMemIniFile die Datei.
-  Ue := TEncoding.Default.GetString(Bytes, Length(Head), 1);
+  // Das Zeichen, das die Rueckfall-Codepage (SourceAnsiEncoding; Windows:
+  // die ANSI-Codepage dieses Rechners) aus $FC macht - genau so liest
+  // TCommentPreservingIni die Datei.
+  Ue := SourceAnsiEncoding.GetString(Bytes, Length(Head), 1);
 
   Ini := TCommentPreservingIni.Create(FPath);
   try

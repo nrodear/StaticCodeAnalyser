@@ -53,6 +53,15 @@ type
     [Test] procedure CrashStack_OsRecord_CapturesFaultAndCode;
     [Test] procedure CrashStack_ReraisedObject_KeepsOriginFrames;
     [Test] procedure CrashStack_Inactive_ReportIsNoOp;
+    // Plattform-Kleinhelfer der Linux-CLI (2026-11-29): Windows-Seite.
+    [Test] procedure DebugTrace_DoesNotRaise;
+    [Test] procedure SourceAnsiEncoding_Windows_IsSystemDefault;
+    [Test] procedure FilePathKey_Windows_IsLowerCase;
+    [Test] procedure CurrentProcessId_IsOwnProcess;
+    [Test] procedure Cp1252_AllBytes_MatchSystemTable;
+    [Test] procedure Cp1252_AllBytes_RoundTrip;
+    [Test] procedure Cp1252_UnmappableChar_GivesQuestionMark;
+    [Test] procedure Cp1252_Clone_IsSameEncoding;
   end;
 
 implementation
@@ -574,6 +583,129 @@ begin
                     'ohne Haken darf kein Block am Objekt haengen');
       CrashStackReport('Detektor Test', '', E);
     end;
+  end;
+end;
+
+procedure TTestCrashDiag.DebugTrace_DoesNotRaise;
+begin
+  // Diagnosekanal statt OutputDebugString in jeder Unit - er steht in
+  // Fehlerpfaden und darf dort nie selbst werfen.
+  Assert.WillNotRaise(
+    procedure
+    begin
+      DebugTrace('uTestCrashDiag: DebugTrace-Probe');
+      DebugTrace('');
+    end);
+end;
+
+procedure TTestCrashDiag.SourceAnsiEncoding_Windows_IsSystemDefault;
+begin
+  // Nico-Entscheid E5: Windows liest BOM-lose Nicht-UTF-8-Quellen
+  // unveraendert mit der System-Codepage.
+  Assert.AreEqual<TEncoding>(TEncoding.Default, SourceAnsiEncoding,
+    'Windows: SourceAnsiEncoding muss TEncoding.Default sein');
+end;
+
+procedure TTestCrashDiag.FilePathKey_Windows_IsLowerCase;
+begin
+  // Nico-Entscheid E6: Windows-Schluessel bleiben LowerCase.
+  Assert.AreEqual<string>('c:\a\b.pas', FilePathKey('C:\A\B.PAS'));
+  Assert.AreEqual<string>(LowerCase('C:\Src\Unit1.pas'),
+    FilePathKey('C:\Src\Unit1.pas'));
+end;
+
+procedure TTestCrashDiag.CurrentProcessId_IsOwnProcess;
+begin
+  Assert.AreEqual<Cardinal>(GetCurrentProcessId, CurrentProcessId);
+end;
+
+function AllBytes: TBytes;
+var
+  i : Integer;
+begin
+  SetLength(Result, 256);
+  for i := 0 to 255 do
+    Result[i] := Byte(i);
+end;
+
+procedure TTestCrashDiag.Cp1252_AllBytes_MatchSystemTable;
+var
+  Own, Sys : TEncoding;
+  OwnStr   : string;
+  SysStr   : string;
+  i        : Integer;
+begin
+  // Die feste Tabelle (POSIX-Lesart) muss JEDES Byte so lesen wie die
+  // Windows-Systemtabelle 1252 - sonst wichen die Funde unter Linux ab.
+  Own := TScaCp1252Encoding.Create;
+  Sys := TEncoding.GetEncoding(1252);
+  try
+    OwnStr := Own.GetString(AllBytes);
+    SysStr := Sys.GetString(AllBytes);
+    Assert.AreEqual<Integer>(256, Length(SysStr), 'Systemtabelle: ein Zeichen je Byte');
+    Assert.AreEqual<Integer>(256, Length(OwnStr), 'eigene Tabelle: ein Zeichen je Byte');
+    for i := 0 to 255 do
+      Assert.AreEqual<Integer>(Ord(SysStr.Chars[i]), Ord(OwnStr.Chars[i]),
+        Format('Byte $%.2x', [i]));
+  finally
+    Sys.Free;
+    Own.Free;
+  end;
+end;
+
+procedure TTestCrashDiag.Cp1252_AllBytes_RoundTrip;
+var
+  Own  : TEncoding;
+  Back : TBytes;
+  i    : Integer;
+begin
+  Own := TScaCp1252Encoding.Create;
+  try
+    Back := Own.GetBytes(Own.GetString(AllBytes));
+    Assert.AreEqual<Integer>(256, Length(Back));
+    for i := 0 to 255 do
+      Assert.AreEqual<Integer>(i, Back[i], Format('Byte $%.2x', [i]));
+  finally
+    Own.Free;
+  end;
+end;
+
+procedure TTestCrashDiag.Cp1252_UnmappableChar_GivesQuestionMark;
+var
+  Own  : TEncoding;
+  Back : TBytes;
+begin
+  Own := TScaCp1252Encoding.Create;
+  try
+    // U+0100 (A mit Makron) hat in CP-1252 keinen Platz.
+    Back := Own.GetBytes(Char($0100) + 'A');
+    Assert.AreEqual<Integer>(2, Length(Back));
+    Assert.AreEqual<Integer>(Ord('?'), Back[0]);
+    Assert.AreEqual<Integer>(Ord('A'), Back[1]);
+  finally
+    Own.Free;
+  end;
+end;
+
+procedure TTestCrashDiag.Cp1252_Clone_IsSameEncoding;
+var
+  Own, Dup  : TEncoding;
+begin
+  // TStrings.SetEncoding klont Nicht-Standard-Kodierungen - der Klon muss
+  // dieselbe Tabelle sein, nicht nil und nicht die Basisklasse.
+  Own := TScaCp1252Encoding.Create;
+  try
+    Dup := Own.Clone;
+    try
+      Assert.IsTrue(Dup is TScaCp1252Encoding, 'Klon hat die eigene Klasse');
+      Assert.AreEqual<Cardinal>(1252, Dup.CodePage);
+      Assert.IsTrue(Dup.IsSingleByte, 'Einzelbyte-Kodierung');
+      Assert.AreEqual<Integer>(0, Length(Dup.GetPreamble), 'ohne BOM');
+    finally
+      Dup.Free;
+    end;
+  finally
+    Own.Free;
   end;
 end;
 

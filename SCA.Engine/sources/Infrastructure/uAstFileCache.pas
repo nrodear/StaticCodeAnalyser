@@ -129,7 +129,7 @@ end;
 
 function TAstFileCache.Key(const FileName: string): string;
 begin
-  Result := LowerCase(ExpandFileName(FileName));
+  Result := FilePathKey(ExpandFileName(FileName));   // Windows: LowerCase (E6)
 end;
 
 function TAstFileCache.Acquire(const FileName: string): TAstNode;

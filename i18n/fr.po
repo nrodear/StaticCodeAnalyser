@@ -1589,6 +1589,12 @@ msgstr "git introuvable. Installez Git for Windows (git-scm.com) ou indiquez le 
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr "svn introuvable. Installez TortoiseSVN AVEC l'option « command line client tools » ou indiquez le chemin de svn.exe dans analyser.ini."
 
+msgid "git not found in PATH. Install git (e.g. \"apt install git\") or set the path to git in analyser.ini."
+msgstr "git introuvable dans le PATH. Installez git (p. ex. « apt install git ») ou indiquez le chemin de git dans analyser.ini."
+
+msgid "svn not found in PATH. Install Subversion (e.g. \"apt install subversion\") or set the path to svn in analyser.ini."
+msgstr "svn introuvable dans le PATH. Installez Subversion (p. ex. « apt install subversion ») ou indiquez le chemin de svn dans analyser.ini."
+
 msgid "You are a senior Delphi developer reviewing the output of a static code analyser. Target version: Delphi 12 Athens (RTL/VCL). Suggest minimal, idiomatic fixes - no sweeping refactors, no style overhauls, no new dependencies unless strictly required."
 msgstr "Vous êtes un développeur Delphi expérimenté et vous relisez la sortie d'un analyseur de code statique. Version cible : Delphi 12 Athens (RTL/VCL). Proposez des corrections minimales et idiomatiques - pas de refactoring massif, pas de refonte de style, pas de nouvelle dépendance sauf nécessité absolue."
 

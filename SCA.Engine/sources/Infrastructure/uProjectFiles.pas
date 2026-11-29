@@ -84,7 +84,12 @@ implementation
 
 uses
   System.IOUtils, System.Variants, System.StrUtils,
+  {$IFDEF MSWINDOWS}
   Winapi.ActiveX,
+  {$ELSE}
+  // POSIX (Linux-CLI): kein MSXML - ADOM/OmniXML der RTL als DOM-Anbieter.
+  Xml.xmldom, Xml.omnixmldom,
+  {$ENDIF}
   Xml.XMLDoc, Xml.XMLIntf,
   uCrashDiag;   // IsFatalScanException (E3)
 
@@ -109,7 +114,10 @@ type
 
 procedure TComGuard.Init;
 begin
+  {$IFDEF MSWINDOWS}
   CoInitializeEx(nil, COINIT_APARTMENTTHREADED);   // Ergebnis bewusst ignoriert
+  {$ENDIF}
+  // POSIX: kein COM; der DOM-Vendor wird EINMAL in initialization gesetzt.
 end;
 
 procedure TComGuard.Done;
@@ -137,7 +145,12 @@ begin
     Exit;
   end;
   // MSBuild nutzt '\' wie Windows; '/' defensiv mitnehmen.
+  {$IFDEF MSWINDOWS}
   Raw := Raw.Replace('/', '\');
+  {$ELSE}
+  // POSIX (Linux-CLI): die .dproj nennt Windows-Pfade - auf '/' umstellen.
+  Raw := Raw.Replace('\', '/');
+  {$ENDIF}
   if TPath.IsRelativePath(Raw) then
     Raw := TPath.Combine(ABaseDir, Raw);
   // GetFullPath loest '..'-Segmente auf und normalisiert Separatoren.
@@ -581,5 +594,13 @@ begin
     Doc := nil;
   end;
 end;
+
+{$IFNDEF MSWINDOWS}
+initialization
+  // POSIX (Linux-CLI): kein MSXML/COM. LoadXMLDocument nimmt
+  // DefaultDOMVendor - EINMAL beim Laden der Unit auf OmniXML setzen statt
+  // je TComGuard.Init aus parallelen Workern (globale Variable, Review m6).
+  DefaultDOMVendor := sOmniXmlVendor;
+{$ENDIF}
 
 end.

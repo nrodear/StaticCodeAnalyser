@@ -35,7 +35,12 @@
 interface
 
 uses
-  Winapi.Windows,   // OutputDebugString (Diagnose bei nicht lesbaren Marker-Hosts)
+  {$IFDEF MSWINDOWS}
+  // Winapi.Windows bleibt unter Windows fuer unveraenderte Namensaufloesung
+  // (FindClose-Falle, Delphi-Falle Nr. 4) - nicht entfernen; Diagnose ueber
+  // uCrashDiag.DebugTrace.
+  Winapi.Windows,
+  {$ENDIF}
   System.SysUtils, System.Classes, System.Generics.Collections,
   uSCAConsts, uMethodd12, uFileTextCache, uDetectorUtils,
   uSuppressionTelemetry;
@@ -252,7 +257,8 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  uStaticFiles;   // Formdatei-Paarung (Lazarus A4)
+  uStaticFiles,   // Formdatei-Paarung (Lazarus A4)
+  uCrashDiag;     // DebugTrace (Marker-Host nicht lesbar)
 
 class function TSuppression.KindFromName(const Name: string;
   out Kind: TFindingKind): Boolean;
@@ -567,8 +573,8 @@ end;
 class procedure TSuppression.NoteReadFailure(const AHostFile: string;
   AFailedFiles: TStrings);
 begin
-  OutputDebugString(PChar('[SCA] Suppression: Marker-Host nicht lesbar: ' +
-    AHostFile));
+  DebugTrace('[SCA] Suppression: Marker-Host nicht lesbar: ' +
+    AHostFile);
   if (AFailedFiles <> nil) and (AFailedFiles.IndexOf(AHostFile) < 0) then
     AFailedFiles.Add(AHostFile);
 end;

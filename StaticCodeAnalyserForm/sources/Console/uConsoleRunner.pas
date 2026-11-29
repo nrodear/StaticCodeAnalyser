@@ -415,6 +415,7 @@ end;
 // Warnt auf stderr, wenn die Reserve unter der Projektschwelle liegt.
 // stderr BEWUSST auch bei --quiet: --quiet unterdrueckt Funde, nicht
 // die Aussage 'dieser Lauf ist moeglicherweise unvollstaendig'.
+{$IFDEF MSWINDOWS}
 procedure WarnBeiKleinemStack;
 const
   MIN_STACK_MB = 32;
@@ -431,6 +432,59 @@ begin
     '         Fix: tools\patch-stack-size.ps1 "<this exe>"  ' +
     '(the patch is reset by every build).');
 end;
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): kein PE-Header - die Grenze ist das
+// Soft-Limit RLIMIT_STACK (ulimit -s). Endlich gesetzt nimmt glibc es auch
+// als Standard-Stack neuer Threads, die TTask-Worker erben es also. Bei
+// "unlimited" bekommen neue Threads dagegen nur ARCH_STACK_DEFAULT_SIZE
+// (x86-64: 2 MiB) - Delphi setzt unter POSIX keine eigene Groesse
+// (BeginThread mit nil-Attribut). Dann ebenfalls warnen (Review m1).
+//
+// Posix.SysResource gibt es in der Delphi-RTL nicht (Review M1) - die
+// Deklaration steht hier, im Layout von Linux x86-64 (rlim_t = unsigned
+// long, 64 Bit; RLIMIT_STACK = 3). VORBEHALT: ungeprueft; fuer andere
+// POSIX-Ziele (macOS) gelten andere Werte.
+type
+  TScaRLimit = record
+    rlim_cur : UInt64;
+    rlim_max : UInt64;
+  end;
+
+const
+  SCA_RLIMIT_STACK  = 3;
+  SCA_RLIM_INFINITY = UInt64($FFFFFFFFFFFFFFFF);
+
+function sca_getrlimit(AResource: Integer; var ALim: TScaRLimit): Integer; cdecl;
+  external 'libc.so.6' name 'getrlimit';
+
+procedure WarnBeiKleinemStack;
+const
+  MIN_STACK_MB = 32;
+var
+  Lim : TScaRLimit;
+  MB  : Int64;
+begin
+  if sca_getrlimit(SCA_RLIMIT_STACK, Lim) <> 0 then Exit;
+  if Lim.rlim_cur = SCA_RLIM_INFINITY then
+  begin
+    WriteLn(ErrOutput,
+      'WARNING: stack limit is "unlimited" - new threads then get only 2 MB, ' +
+      'so --parallel workers can overflow and findings may be MISSING ' +
+      'without an obvious failure.');
+    WriteLn(ErrOutput,
+      '         Fix: ulimit -s 32768  (Docker: --ulimit stack=33554432).');
+    Exit;
+  end;
+  MB := Int64(Lim.rlim_cur div (1024 * 1024));
+  if MB >= MIN_STACK_MB then Exit;
+  WriteLn(ErrOutput, Format(
+    'WARNING: stack reserve is %d MB (expected >= %d MB). Deep recursive ' +
+    'walks can overflow and are booked as read errors - findings may be ' +
+    'MISSING without an obvious failure.', [MB, MIN_STACK_MB]));
+  WriteLn(ErrOutput,
+    '         Fix: ulimit -s 32768  (Docker: --ulimit stack=33554432).');
+end;
+{$ENDIF}
 
 const
   // Bis zu so vielen gefilterten Dateien werden die Namen genannt; darueber
@@ -814,13 +868,19 @@ end;
 { ---- Help / Version ---- }
 
 class procedure TConsoleRunner.WriteHelp;
+// Programmname aus ParamStr(0) statt fest 'StaticCodeAnalyser.d12.exe'
+// (2026-11-29): dieselbe Hilfe kommt aus der GUI-Exe, aus SCA.CLI.exe und
+// aus der Linux-CLI 'SCA.CLI' - jede nennt ihren eigenen Namen.
+var
+  Prog : string;
 begin
+  Prog := ExtractFileName(ParamStr(0));
   WriteLn(SCA_TOOLNAME, ' v', SCA_VERSION, ' - Headless CLI');
   WriteLn('');
   WriteLn('Usage:');
-  WriteLn('  StaticCodeAnalyser.d12.exe --path <dir> [--full|--branch]');
+  WriteLn('  ' + Prog + ' --path <dir> [--full|--branch]');
   WriteLn('      [--report-sarif <file>]');
-  WriteLn('  StaticCodeAnalyser.d12.exe --file <path.pas> [--report-sarif <file>]');
+  WriteLn('  ' + Prog + ' --file <path.pas> [--report-sarif <file>]');
   WriteLn('');
   WriteLn('  Switches with a value accept both --key=value and --key value.');
   WriteLn('  Switches without one (--full, --quiet, ...) reject a value:');

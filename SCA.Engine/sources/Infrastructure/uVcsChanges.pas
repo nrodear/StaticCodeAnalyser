@@ -102,14 +102,39 @@ type
       ADialect: TSourceDialect): TStringList; static;
   end;
 
+// git/svn liefern Pfade mit '/'; Windows: auf '\' umstellen, POSIX:
+// unveraendert. Im Interface (bis 2026-11-29 unit-privat) NUR fuer die
+// Testbarkeit: uTestVcsChanges prueft die Windows-Umstellung direkt, ohne
+// ein echtes git-Repo anzulegen (Review Linux-CLI).
+function GitPathToNative(const APath: string): string;
+
 implementation
 
 // noinspection-file BeginEndRequired, ConcatToFormat, ConsecutiveSection, CyclomaticComplexity, DeepNesting, GroupedDeclaration, IfElseBegin, LengthUnderflow, LongMethod, NestedTry, NilComparison, PublicField, TooLongLine, UnsortedUses, UnusedLocalVar, UnusedParameter, UnusedPublicMember
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  Winapi.Windows, System.IOUtils,
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ELSE}
+  // Linux-CLI (RunCmd ohne Shell): fork/execvp/pipe/dup2/__read/__close/
+  // __chdir/_exit, waitpid/WIFEXITED/WEXITSTATUS, kill.
+  Posix.Unistd, Posix.SysWait, Posix.Signal,
+  System.Generics.Collections,   // TList<string> in SplitCmdArgs
+  {$ENDIF}
+  System.IOUtils,
   uLocalization;
+
+// git/svn liefern Pfade mit '/'. Windows: wie bisher auf '\' umstellen;
+// POSIX (Linux-CLI): '/' ist schon der Trenner.
+function GitPathToNative(const APath: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := APath.Replace('/', '\');
+  {$ELSE}
+  Result := APath;
+  {$ENDIF}
+end;
 
 { ----------------------------------------------------------------- }
 
@@ -146,6 +171,7 @@ class function TVcsChanges.ResolveExe(const AName: string): string;
 //   3. Bekannte git-scm/svn-Standardpfade
 // Liefert den vollen Pfad. Falls nichts gefunden wird, wird AName
 // unveraendert zurueckgegeben - CreateProcess schlaegt dann mit Fehler 2 fehl.
+{$IFDEF MSWINDOWS}
 const
   GIT_HINTS: array[0..4] of string = (
     'C:\Program Files\Git\bin\git.exe',
@@ -191,9 +217,78 @@ begin
   // fehlschlagen und der Aufrufer kriegt ExitCode = -1.
   Result := AName;
 end;
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): RunCmd startet per execvp, das git/svn im
+// PATH sucht - keine festen Installationspfade, kein '.exe'.
+begin
+  Result := AName;
+end;
+{$ENDIF}
+
+{$IFNDEF MSWINDOWS}
+// POSIX-Helfer fuer RunCmd (Linux-CLI, Review M2/M4, 2026-11-29).
+// poll ist in der Delphi-RTL nicht deklariert - Linux-Layout von pollfd
+// (int, short, short), POLLIN = 1. VORBEHALT: auf Linux ungeprueft.
+type
+  TScaPollFd = record
+    fd      : Integer;
+    events  : SmallInt;
+    revents : SmallInt;
+  end;
+
+function sca_poll(var AFd: TScaPollFd; ANfds: NativeUInt;
+  ATimeoutMs: Integer): Integer; cdecl; external 'libc.so.6' name 'poll';
+
+// Zerlegt die Argumentzeile wie die Windows-Kommandozeile: Leerraum trennt,
+// "..." fasst zusammen (die Anfuehrungszeichen fallen weg). Ohne Shell -
+// kein Zeichen der Argumente wird je als Befehl gedeutet.
+function SplitCmdArgs(const AArgs: string): TArray<string>;
+var
+  Parts   : TList<string>;
+  Cur     : string;
+  InQuote : Boolean;
+  HasTok  : Boolean;
+  C       : Char;
+begin
+  Parts := TList<string>.Create;
+  try
+    Cur := '';
+    InQuote := False;
+    HasTok := False;
+    for C in AArgs do
+    begin
+      if C = '"' then
+      begin
+        InQuote := not InQuote;
+        HasTok := True;
+      end
+      else if (not InQuote) and ((C = ' ') or (C = #9)) then
+      begin
+        if HasTok then
+        begin
+          Parts.Add(Cur);
+          Cur := '';
+          HasTok := False;
+        end;
+      end
+      else
+      begin
+        Cur := Cur + C;
+        HasTok := True;
+      end;
+    end;
+    if HasTok then
+      Parts.Add(Cur);
+    Result := Parts.ToArray;
+  finally
+    Parts.Free;
+  end;
+end;
+{$ENDIF}
 
 class function TVcsChanges.RunCmd(const AExe, AArgs, ACwd: string;
   out AStdOut: string; out AExitCode: Cardinal): Boolean;
+{$IFDEF MSWINDOWS}
 var
   SecAttr   : TSecurityAttributes;
   ReadPipe  : THandle;
@@ -330,6 +425,121 @@ begin
     CloseHandle(ReadPipe);
   end;
 end;
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29, Review M2/M4/m2): OHNE Shell. argv aus
+// SplitCmdArgs, fork + execvp (PATH-Suche), stdout und stderr ueber EINE
+// Pipe wie unter Windows. Timeout wie dort als INAKTIVITAET: 60 s ohne
+// neue Daten -> SIGKILL, Sentinel -2. Exit-Code nur bei normalem Ende
+// (WIFEXITED); per Signal beendet = Fehler. execvp scheitert -> Exit 127
+// im Kind -> Result False. argv und Pfade entstehen VOR dem fork: im Kind
+// laufen nur noch async-signal-sichere Aufrufe (chdir/dup2/close/exec).
+const
+  SCA_POLLIN       = 1;
+  SCA_SIGKILL      = 9;
+  TOTAL_TIMEOUT_MS = 60 * 1000;
+var
+  Args     : TArray<string>;
+  ArgU     : TArray<UTF8String>;
+  ArgV     : TArray<MarshaledAString>;
+  ExeU     : UTF8String;
+  CwdU     : UTF8String;
+  Fds      : array[0..1] of Integer;
+  Pid      : Integer;
+  Status   : Integer;
+  Buf      : array[0..4095] of Byte;
+  N        : NativeInt;
+  Pfd      : TScaPollFd;
+  LastData : UInt64;
+  Done     : Boolean;
+  TimedOut : Boolean;
+  RawBytes : TBytesStream;
+  i        : Integer;
+begin
+  Result    := False;
+  AStdOut   := '';
+  AExitCode := Cardinal(-1);
+
+  Args := SplitCmdArgs(AArgs);
+  ExeU := UTF8String(ResolveExe(AExe));
+  CwdU := UTF8String(ACwd);
+  SetLength(ArgU, Length(Args) + 1);
+  ArgU[0] := ExeU;
+  for i := 0 to High(Args) do
+    ArgU[i + 1] := UTF8String(Args[i]);
+  SetLength(ArgV, Length(ArgU) + 1);
+  for i := 0 to High(ArgU) do
+    ArgV[i] := MarshaledAString(ArgU[i]);
+  ArgV[High(ArgV)] := nil;
+
+  if pipe(@Fds[0]) <> 0 then Exit;
+  Pid := fork;
+  if Pid < 0 then
+  begin
+    __close(Fds[0]);
+    __close(Fds[1]);
+    Exit;
+  end;
+  if Pid = 0 then
+  begin
+    // Kind
+    if (CwdU <> '') and (__chdir(MarshaledAString(CwdU)) <> 0) then
+      _exit(126);
+    dup2(Fds[1], 1);
+    dup2(Fds[1], 2);
+    __close(Fds[0]);
+    __close(Fds[1]);
+    execvp(MarshaledAString(ExeU), @ArgV[0]);
+    _exit(127);   // execvp kehrt nur bei Fehler zurueck
+  end;
+
+  // Elternprozess: Schreibende schliessen, sonst kommt nie EOF.
+  __close(Fds[1]);
+  TimedOut := False;
+  RawBytes := TBytesStream.Create;
+  try
+    Done := False;
+    LastData := TThread.GetTickCount64;
+    while not Done do
+    begin
+      Pfd.fd := Fds[0];
+      Pfd.events := SCA_POLLIN;
+      Pfd.revents := 0;
+      if sca_poll(Pfd, 1, 50) > 0 then
+      begin
+        // Daten ODER Ende (POLLHUP) - read liefert dann 0.
+        N := __read(Fds[0], @Buf[0], SizeOf(Buf));
+        if N > 0 then
+        begin
+          RawBytes.WriteBuffer(Buf[0], N);
+          LastData := TThread.GetTickCount64;
+        end
+        else
+          Done := True;
+      end
+      else if TThread.GetTickCount64 - LastData > TOTAL_TIMEOUT_MS then
+      begin
+        kill(Pid, SCA_SIGKILL);
+        TimedOut := True;
+        Done := True;
+      end;
+    end;
+    AStdOut := TEncoding.UTF8.GetString(RawBytes.Bytes, 0, RawBytes.Size);
+  finally
+    RawBytes.Free;
+    __close(Fds[0]);
+  end;
+
+  Status := 0;
+  if waitpid(Pid, @Status, 0) <> Pid then Exit;
+  if TimedOut then
+    AExitCode := Cardinal(-2)    // Sentinel: Timeout
+  else if WIFEXITED(Status) then
+    AExitCode := Cardinal(WEXITSTATUS(Status))
+  else
+    AExitCode := Cardinal(-1);   // per Signal beendet: kein Erfolg
+  Result := AExitCode = 0;
+end;
+{$ENDIF}
 
 { ---- Git ---- }
 
@@ -378,17 +588,17 @@ var
   begin
     T := Trim(ARelPath);
     if EndetAufUnitEndung(T, ADialect) then
-      P := IncludeTrailingPathDelimiter(ARepoRoot) + T.Replace('/', '\')
+      P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(T)
     else if EndetAufFormEndung(T, ADialect) then
     begin
       AsPas := TPath.ChangeExtension(T, '.pas');
-      P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+      P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       // Lazarus A4: .lfm neben .pp - existiert die .pas nicht, den
       // .pp-Kandidaten probieren (das FileExists unten entscheidet).
       if (ADialect = dlFpc) and (not FileExists(P)) then
       begin
         AsPas := TPath.ChangeExtension(T, '.pp');
-        P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+        P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       end;
     end
     else
@@ -413,8 +623,13 @@ begin
   // ---- Sanity-Check: ist git ueberhaupt aufrufbar? ----
   if not RunCmd(GitExe, '--version', ARepoRoot, Output, ExitCode) then
   begin
+    {$IFDEF MSWINDOWS}
     AInfo := _('git not found. Install Git for Windows (git-scm.com) ' +
                'or set the path to git.exe in analyser.ini.');
+    {$ELSE}
+    AInfo := _('git not found in PATH. Install git (e.g. "apt install git") ' +
+               'or set the path to git in analyser.ini.');
+    {$ENDIF}
     FreeAndNil(Result);   // nil = Fehler, s. Interface-Vertrag
     Exit;
   end;
@@ -550,7 +765,7 @@ var
       if TPath.IsPathRooted(T) then
         P := T
       else
-        P := IncludeTrailingPathDelimiter(ARepoRoot) + T.Replace('/', '\');
+        P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(T);
     end
     else if EndetAufFormEndung(T, ADialect) then
     begin
@@ -558,7 +773,7 @@ var
       if TPath.IsPathRooted(AsPas) then
         P := AsPas
       else
-        P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+        P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       // Lazarus A4: .lfm neben .pp - s. git-Zweig.
       if (ADialect = dlFpc) and (not FileExists(P)) then
       begin
@@ -566,7 +781,7 @@ var
         if TPath.IsPathRooted(AsPas) then
           P := AsPas
         else
-          P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+          P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       end;
     end
     else
@@ -592,8 +807,13 @@ begin
   // TortoiseSVN braucht die Option "command line client tools" beim Install.
   if not RunCmd(SvnExe, '--version --quiet', ARepoRoot, Output, ExitCode) then
   begin
+    {$IFDEF MSWINDOWS}
     AInfo := _('svn not found. Install TortoiseSVN WITH the option ' +
                '"command line client tools" or set the path to svn.exe in analyser.ini.');
+    {$ELSE}
+    AInfo := _('svn not found in PATH. Install Subversion (e.g. "apt install subversion") ' +
+               'or set the path to svn in analyser.ini.');
+    {$ENDIF}
     FreeAndNil(Result);   // nil = Fehler, s. Interface-Vertrag
     Exit;
   end;
@@ -722,8 +942,13 @@ begin
   // Sanity: git aufrufbar?
   if not RunCmd(GitExe, '--version', Root, Output, ExitCode) then
   begin
+    {$IFDEF MSWINDOWS}
     AInfo := _('git not found. Install Git for Windows (git-scm.com) ' +
                'or set the path to git.exe in analyser.ini.');
+    {$ELSE}
+    AInfo := _('git not found in PATH. Install git (e.g. "apt install git") ' +
+               'or set the path to git in analyser.ini.');
+    {$ENDIF}
     FreeAndNil(Result);   // nil = Fehler, s. Interface-Vertrag
     Exit;
   end;
@@ -750,18 +975,18 @@ begin
       if T = '' then Continue;
       if EndetAufUnitEndung(T, ADialect) then
       begin
-        Path := IncludeTrailingPathDelimiter(Root) + T.Replace('/', '\');
+        Path := IncludeTrailingPathDelimiter(Root) + GitPathToNative(T);
         if FileExists(Path) then Result.Add(Path);
       end
       else if EndetAufFormEndung(T, ADialect) then
       begin
         AsPas := TPath.ChangeExtension(T, '.pas');
-        Path := IncludeTrailingPathDelimiter(Root) + AsPas.Replace('/', '\');
+        Path := IncludeTrailingPathDelimiter(Root) + GitPathToNative(AsPas);
         // Lazarus A4: .lfm neben .pp - s. git-Zweig.
         if (ADialect = dlFpc) and (not FileExists(Path)) then
         begin
           AsPas := TPath.ChangeExtension(T, '.pp');
-          Path := IncludeTrailingPathDelimiter(Root) + AsPas.Replace('/', '\');
+          Path := IncludeTrailingPathDelimiter(Root) + GitPathToNative(AsPas);
         end;
         if FileExists(Path) then Result.Add(Path);
       end;

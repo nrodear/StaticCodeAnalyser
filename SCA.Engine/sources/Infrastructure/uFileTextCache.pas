@@ -328,7 +328,7 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  Winapi.Windows, System.Math, System.IOUtils,
+  {$IFDEF MSWINDOWS}Winapi.Windows,{$ENDIF} System.Math, System.IOUtils,
   uCrashDiag;   // IsFatalScanException (E3): Lade-Fangstellen reichen Stapel/Speicher durch
 
 // ---------------------------------------------------------------------------
@@ -462,7 +462,7 @@ begin
     if IsValidUtf8(Bytes) then
       Enc := TEncoding.UTF8
     else
-      Enc := TEncoding.Default;
+      Enc := SourceAnsiEncoding;   // Windows: TEncoding.Default (E5)
     BomLen := 0;
   end;
 
@@ -475,7 +475,7 @@ begin
       on EEncodingError do
         // Default kann nie werfen (jeder Byte-Wert ist in der Codepage
         // gueltig); hier landet nur eine BOM-Datei mit kaputtem Inhalt.
-        SL.Text := TEncoding.Default.GetString(Bytes, BomLen,
+        SL.Text := SourceAnsiEncoding.GetString(Bytes, BomLen,
           Length(Bytes) - BomLen);
     end;
     if AEncInfo <> nil then
@@ -657,7 +657,7 @@ begin
   if (FLastName <> '') and (FileName = FLastName) then
     Exit(FLastKey);
 
-  Result := LowerCase(ExpandFileName(FileName));
+  Result := FilePathKey(ExpandFileName(FileName));   // Windows: LowerCase (E6)
 
   // Nur absolute Pfade memoisieren: bei relativen Pfaden haengt
   // ExpandFileName vom aktuellen Verzeichnis ab, das sich zwischen zwei
@@ -666,7 +666,13 @@ begin
   if ((Length(FileName) >= 3) and (FileName[2] = ':')
       and CharInSet(FileName[3], ['\', '/']))
      or ((Length(FileName) >= 2) and (FileName[1] = '\')
-      and (FileName[2] = '\')) then
+      and (FileName[2] = '\'))
+     {$IFNDEF MSWINDOWS}
+     // POSIX (Linux-CLI): '/...' ist absolut und haengt nicht am
+     // Arbeitsverzeichnis.
+     or ((Length(FileName) >= 1) and (FileName[1] = '/'))
+     {$ENDIF}
+     then
   begin
     FLastName := FileName;
     FLastKey  := Result;
@@ -678,8 +684,10 @@ procedure SafeGetFileStat(const FileName: string;
 // Liest mtime + Size oder liefert 0/0 wenn die Datei nicht (mehr) existiert.
 // Beides zusammen ist robuster gegen sub-Sekunden-Re-Writes mit
 // veraenderter Groesse (FileAge-Granularity ist meist 1-2 Sekunden).
+{$IFDEF MSWINDOWS}
 var
   Info : TWin32FileAttributeData;
+{$ENDIF}
 begin
   MTime := 0;
   Size  := 0;
@@ -690,8 +698,13 @@ begin
     MTime := 0;
   end;
   try
+    {$IFDEF MSWINDOWS}
     if GetFileAttributesEx(PChar(FileName), GetFileExInfoStandard, @Info) then
       Size := (Int64(Info.nFileSizeHigh) shl 32) or Int64(Info.nFileSizeLow);
+    {$ELSE}
+    // POSIX: stat ueber die RTL; wirft GetSize, faengt das except unten.
+    Size := TFile.GetSize(FileName);
+    {$ENDIF}
   except
     Size := 0;
   end;
