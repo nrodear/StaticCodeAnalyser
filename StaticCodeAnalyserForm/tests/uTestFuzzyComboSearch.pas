@@ -21,6 +21,7 @@ uses
   Winapi.Windows, Winapi.Messages,
   uMethodd12,             // TLeakFinding im Sprung-Callback des Panels
   uFuzzyComboSearch,
+  uFuzzyMatch,            // FuzzyMatch/FuzzyMatchRow/FuzzyMatchTerms (seit 2026-11-28 VCL-frei)
   uFindingGridRenderer,   // TFindingGridLayout: Breiten <-> INI-Text
   uFindingsPropertiesFrame;   // Toolbar-Zeile und Vorschau-Navigation des Panels
 

@@ -31,7 +31,7 @@ uses
   uFindingGridRenderer, uFindingFilter,
   uUiElementRegistry,                      // TUiElementRegistry - AddUiElements-Signatur
   uFindingFileIndex,                       // TFindingFileIndex - Dock-Funde je Datei (FFileIndex)
-  uFuzzyComboSearch;              // tippbare Filter-Combo mit Fuzzy-Suche
+  uFuzzyComboSearch, uFuzzyMatch; // tippbare Filter-Combo; FuzzySearchTerms der Grid-Suche
 
 const
   // Deferred-Layout-Recompute nach IDE-Dock-Vorgang: SetParent posted diese
@@ -2282,9 +2282,9 @@ begin
   if Button <> mbLeft then Exit;
   FResultGrid.MouseToCell(X, Y, ACol, ARow);
   if ARow <> 0 then Exit; // Nur Header-Zeile
-  // Sortierbar sind Datei bis Regel; die Schweregrad-Spalte sortiert das
-  // Haupt-Grid per Kopfklick nicht (Bestand).
-  if (ACol < 0) or (ACol > FINDING_COL_RULE) then Exit;
+  // Alle sechs Spalten sortierbar, die Schweregrad-Spalte nach Rang (bis
+  // 2026-11-28 endete das Gate bei FINDING_COL_RULE; Schluessel = Spalte).
+  if (ACol < 0) or (ACol >= FINDING_COL_COUNT) then Exit;
 
   if FSortColumn = ACol then
     FSortDescending := not FSortDescending

@@ -372,6 +372,7 @@ contains
   uFindingSourcePick in '..\SCA.SharedUI\sources\uFindingSourcePick.pas',
   uFindingFileIndex in '..\SCA.SharedUI\sources\uFindingFileIndex.pas',
   uFuzzyComboSearch in '..\SCA.SharedUI\sources\uFuzzyComboSearch.pas',
+  uFuzzyMatch in '..\SCA.SharedUI\sources\uFuzzyMatch.pas',
   uHintTextLayout in '..\SCA.SharedUI\sources\uHintTextLayout.pas',
   uHitCacheRepair in '..\SCA.SharedUI\sources\uHitCacheRepair.pas',
   uIDEStatsTiles in '..\SCA.SharedUI\sources\uIDEStatsTiles.pas',

@@ -99,7 +99,7 @@ type
     FSeverityCombo : TComboBox;
     // Fuzzy-Filter ueber den Inhalt aller sichtbaren Spalten - dieselbe
     // Bedienung wie das Suchfeld des Haupt-Grids (tippen = filtern,
-    // entprellt), Treffer-Regel in uFuzzyComboSearch.FuzzyMatchRow.
+    // entprellt), Treffer-Regel in uFuzzyMatch.FuzzyMatchRow.
     // Steht in der Toolbar-Zeile rechts neben der Combo, immer so gross
     // wie sie (Nutzer-Auftrag 2026-11-13).
     FSearchEdit    : TEdit;
@@ -347,7 +347,7 @@ uses
   uAnalyserTheme,    // ActiveStyleServices
   uIDEToolbar,       // ApplySegoeUI - selbes Font-Setup wie TAnalyserFrame
   uPathNormalize,    // SPOT fuer Pfad-Normalisierung
-  uFuzzyComboSearch, // FuzzyMatchRow - derselbe Matcher wie die Filter-Combo
+  uFuzzyMatch,       // FuzzyMatchRow - derselbe Matcher wie die Filter-Combo
   uLocalization;     // _() Translation-Macro
 
 type

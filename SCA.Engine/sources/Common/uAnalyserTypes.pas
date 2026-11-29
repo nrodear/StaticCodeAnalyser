@@ -38,7 +38,8 @@ function SeverityFromKindLevel(Kind: TFindingKind;
 // Locale-toleranter String-zu-Enum-Mapper. Akzeptiert deutsche UND
 // englische Schreibweise (`Fehler`/`Error`, `Warnung`/`Warning`, ...).
 // Brauchen wir noch fuer Stellen die String-Cell-Inhalte zurueckparsen
-// (Grid-Renderer, Sort-Comparer). Neuer Code sollte SeverityFromKindLevel
+// (Grid-Renderer; der Sort-Comparer seit 2026-11-28 nicht mehr - er kannte
+// so keine dritte UI-Sprache). Neuer Code sollte SeverityFromKindLevel
 // benutzen.
 function SeverityFromText(const S: string): TFindingSeverity;
 

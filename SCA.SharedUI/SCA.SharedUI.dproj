@@ -127,6 +127,7 @@
         <DCCReference Include="sources\uFindingSourcePick.pas"/>
         <DCCReference Include="sources\uFindingFileIndex.pas"/>
         <DCCReference Include="sources\uFuzzyComboSearch.pas"/>
+        <DCCReference Include="sources\uFuzzyMatch.pas"/>
         <DCCReference Include="sources\uHintTextLayout.pas"/>
         <DCCReference Include="sources\uHitCacheRepair.pas"/>
         <DCCReference Include="sources\uIDEStatsTiles.pas"/>
