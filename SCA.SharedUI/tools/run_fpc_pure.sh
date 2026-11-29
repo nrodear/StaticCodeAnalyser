@@ -5,7 +5,9 @@
 # Aufruf (Git-Bash, aus beliebigem Verzeichnis):
 #   SCA.SharedUI/tools/run_fpc_pure.sh                 # alle Units unten
 #   SCA.SharedUI/tools/run_fpc_pure.sh uBulbDecision   # nur diese
-# Je Unit uXyz wird die Testunit uTestXyz uebersetzt und ein Runner gebaut.
+# Je Unit uXyz wird die Testunit uTestXyz uebersetzt und ein Runner gebaut,
+#   mit einer RunSuite je FPC-sichtbarer Fixture (fpc_fixtures: mehrere
+#   Fixtures je Testunit, {$IFNDEF FPC}-Teile zaehlen nicht).
 # Umgebung: FPC=<pfad> ueberschreibt den Compiler (Vorgabe Lazarus 4.8 /
 #   FPC 3.2.2, i386-win32 - die einzige lokal gebaute Zielplattform);
 #   KEEP=1 laesst das Arbeitsverzeichnis stehen (sonst mktemp, wird
@@ -35,6 +37,11 @@ UNITS=("$@")
 if [ ${#UNITS[@]} -eq 0 ]; then
   # uEditorBulbGeometry fehlt bewusst: seine Tests nutzen die Integer-
   # Ueberladung von Assert.AreEqual, die der Shim nicht kennt.
+  # uEditorContextModel fehlt auch: seine Fixtures erkennt der Pruefstand
+  # (3 Fixtures, 64 Tests), aber Unit und Test ziehen uMethodd12,
+  # uFindingActions und uFindingActionMenu und damit den Engine-Kern
+  # (uRuleCatalog mit System.JSON, uDetectorUtils mit RegularExpressions/
+  # Masks, uAstNode) - nicht rein.
   UNITS=(uHitCacheRepair uBulbDecision uFindingSourcePick)
 fi
 if [ ! -x "$FPC" ]; then
@@ -74,14 +81,28 @@ for U in "${UNITS[@]}"; do
   done
   cp "$SHIM" "$SRC/"
   fpc_adapt "$SRC" "$USRC" "$TSRC" || exit 2
-  fpc_fixture_info "$TSRC" "$SRC/$T.pas" || exit 2
-  echo "== $U / $T ($FPC_CLS): [Test]=$FPC_EXPECTED erkannt=$FPC_GOT"
-  if [ "$FPC_EXPECTED" != "$FPC_GOT" ]; then echo "Abgleich gescheitert" >&2; exit 2; fi
+  # Alle FPC-sichtbaren Fixtures der Testunit, je Fixture eine RunSuite
+  # (bis 2026-11: fpc_fixture_info, genau EINE Fixture - uTestEditorContext-
+  # Model mit drei brach mit 2 ab).
+  fpc_fixtures "$TSRC" "$SRC/$T.pas" || exit 2
+  classes=""
+  while read -r cls _; do
+    [ -n "$cls" ] && classes="${classes:+$classes }$cls"
+  done <<< "$FPC_FIXTURES"
+  echo "== $U / $T ($classes): [Test]=$FPC_EXPECTED erkannt=$FPC_GOT"
+  if [[ " $classes " == *" ? "* ]] || [ "$FPC_EXPECTED" != "$FPC_GOT" ]; then
+    echo "Abgleich gescheitert" >&2; exit 2
+  fi
   {
     fpc_runner_head "$T"
-    # shellcheck disable=SC2086 # FPC_PROCS: ein Name je Zeile
-    fpc_runner_suite 1 "$T" "$FPC_CLS" $FPC_PROCS
-    fpc_runner_main 1
+    n=0
+    while read -r line; do
+      [ -n "$line" ] || continue
+      n=$((n + 1))
+      # shellcheck disable=SC2086 # '<klasse> <methode> ...'
+      fpc_runner_suite "$n" "$T" $line
+    done <<< "$FPC_FIXTURES"
+    fpc_runner_main "$n"
   } > "$SRC/runner.pas"
   # -Cr -Co wie im Kopf; der Runner laeuft im Verzeichnis des Aufrufers.
   rc=0
