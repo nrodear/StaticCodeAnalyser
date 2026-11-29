@@ -2332,7 +2332,13 @@ begin
       // unabhaengig voneinander (FGuard sperrt nur im eigenen Prozess) -
       // ein fester Name liesse den zweiten Schreiber in die Datei des
       // ersten schreiben oder dessen Inhalt verschieben.
+      // POSIX: GetCurrentProcessId ist Winapi (Review M3) - getpid ueber
+      // uCrashDiag. Windows-Zweig wortgleich.
+      {$IFDEF MSWINDOWS}
       TmpName := Format('%s.%d.tmp', [FileName, GetCurrentProcessId]);
+      {$ELSE}
+      TmpName := Format('%s.%d.tmp', [FileName, CurrentProcessId]);
+      {$ENDIF}
       TFile.WriteAllText(TmpName, JsonFormatEscaped(Root, 2),
         TEncoding.UTF8);
       // Derselbe Tausch wie fuer Reports und Quelldateien (uAtomicFile);
