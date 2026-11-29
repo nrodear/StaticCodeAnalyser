@@ -421,6 +421,7 @@ uses
   // uFindingFilter ist bereits in interface uses (TFilterComboItem-Feld) -
   // hier nicht mehr listen, sonst E2004 Bezeichner redeklariert.
   uVcsChanges,                    // BranchClick
+  uFuzzyMatch,                    // FoldLowerStr - Suchanfrage wie Haupt-Grid falten (Umlaute)
   uIDEStatsTiles,                 // TStatsTilesBuilder.Build (Sonar-Style Tiles)
   uIDEToolbar,                    // TIDEToolbar.ApplySegoeUI - UI-Aligning mit IDE-Plugin
   uIDEColors,                     // IDE_BG_CHROME - Chrome-Panel-Hintergrund analog IDE
@@ -2020,7 +2021,9 @@ begin
     Criteria.TypeFilter := TTypeFilter(
       Integer(TypeFilterCombo.Items.Objects[TypeFilterCombo.ItemIndex]));
   if Assigned(SearchEdit) then
-    Criteria.SearchLow := LowerCase(Trim(SearchEdit.Text));
+    // FoldLowerStr statt LowerCase: LowerCase faltet nur A..Z, eine grosse
+    // Umlaut-Eingabe fand die kleingeschriebene Meldung nicht (2026-11-29).
+    Criteria.SearchLow := FoldLowerStr(Trim(SearchEdit.Text));
 
   FDisplayedFindings.Clear;
   BaselineHidden := 0;
