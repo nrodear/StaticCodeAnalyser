@@ -36,7 +36,10 @@ interface
 
 uses
   {$IFDEF MSWINDOWS}
-  Winapi.Windows,   // (Diagnose jetzt ueber uCrashDiag.DebugTrace)
+  // Winapi.Windows bleibt unter Windows fuer unveraenderte Namensaufloesung
+  // (FindClose-Falle, Delphi-Falle Nr. 4) - nicht entfernen; Diagnose ueber
+  // uCrashDiag.DebugTrace.
+  Winapi.Windows,
   {$ENDIF}
   System.SysUtils, System.Classes, System.Generics.Collections,
   uSCAConsts, uMethodd12, uFileTextCache, uDetectorUtils,

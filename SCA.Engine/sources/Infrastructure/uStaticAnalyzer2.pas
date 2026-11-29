@@ -138,7 +138,10 @@ implementation
 uses
   uGateStats,   // gGateHits - Parallel-Gate, s. UseParallel
   {$IFDEF MSWINDOWS}
-  Winapi.Windows,   // (IndexRoot-Warnung jetzt ueber uCrashDiag.DebugTrace)
+  // Winapi.Windows bleibt unter Windows fuer unveraenderte Namensaufloesung
+  // (FindClose-Falle, Delphi-Falle Nr. 4) - nicht entfernen; Diagnose ueber
+  // uCrashDiag.DebugTrace.
+  Winapi.Windows,
   {$ENDIF}
   System.IOUtils, System.Diagnostics,
   // Perf Stufe 2 (2026-07-25): Per-File-Parallelisierung des Main-Loops.

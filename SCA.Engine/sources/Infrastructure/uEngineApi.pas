@@ -355,7 +355,10 @@ implementation
 
 uses
   {$IFDEF MSWINDOWS}
-  Winapi.Windows,   // (Diagnose jetzt ueber uCrashDiag.DebugTrace)
+  // Winapi.Windows bleibt unter Windows fuer unveraenderte Namensaufloesung
+  // (FindClose-Falle, Delphi-Falle Nr. 4) - nicht entfernen; Diagnose ueber
+  // uCrashDiag.DebugTrace.
+  Winapi.Windows,
   {$ENDIF}
   System.IOUtils,
   System.Generics.Defaults,   // TIStringComparer - IsKnownProfile wie der Katalog
