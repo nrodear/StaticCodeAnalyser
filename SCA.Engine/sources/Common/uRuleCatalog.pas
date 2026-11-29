@@ -1101,7 +1101,7 @@ var
       // Eine Ebene hoch. TPath.GetFullPath kanonisiert die '..' und gibt
       // einen sauberen Pfad mit trailing slash zurueck. Bei Drive-Root
       // (C:\) liefert GetFullPath denselben Pfad - dann abbrechen.
-      Parent := TPath.GetFullPath(Dir + '..\');
+      Parent := TPath.GetFullPath(Dir + '..' + PathDelim);   // Windows wie bisher '..\'
       if SameText(Parent, Dir) then Break;
       Dir := Parent;
     end;
@@ -1131,7 +1131,14 @@ var
   // (Review Woche G05-21). Nur MIT APPDATA ein Kandidat: der Temp-
   // Rueckfall von ScaConfigDir war hier nie ein Suchort.
   begin
+    {$IFDEF MSWINDOWS}
     if GetEnvironmentVariable('APPDATA') <> '' then
+    {$ELSE}
+    // POSIX: dieselbe Ablage wie ScaConfigDir ($XDG_CONFIG_HOME bzw.
+    // $HOME/.config) - wie unter Windows nur, wenn es sie wirklich gibt.
+    if (GetEnvironmentVariable('XDG_CONFIG_HOME') <> '')
+       or (GetEnvironmentVariable('HOME') <> '') then
+    {$ENDIF}
       Result := ScaConfigDir + ARelName
     else
       Result := '';
@@ -1164,7 +1171,7 @@ class function TRuleCatalog.FindJsonFile: string;
 begin
   if (FJsonFilePath <> '') and TFile.Exists(FJsonFilePath) then
     Exit(FJsonFilePath);
-  Result := FindRulesFile('rules\sca-rules.json');
+  Result := FindRulesFile('rules' + PathDelim + 'sca-rules.json');
 end;
 
 class procedure TRuleCatalog.EnsureLoaded;
@@ -1599,7 +1606,7 @@ begin
       [ExtractFilePath(FResolvedJsonPath), ANorm]);
     if TFile.Exists(Kandidat) then Exit(Kandidat);
   end;
-  Result := FindRulesFile('rules\sca-rules.' + ANorm + '.json');
+  Result := FindRulesFile('rules' + PathDelim + 'sca-rules.' + ANorm + '.json');
 end;
 
 function OverlayFromJson(Root: TJSONObject;
