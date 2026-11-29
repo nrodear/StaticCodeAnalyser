@@ -2,7 +2,7 @@
     <PropertyGroup>
         <ProjectGuid>{8A2D7E91-5B3F-4C8E-A1D4-2F9B0E5C7A36}</ProjectGuid>
         <MainSource>SCA.SharedUI.dpk</MainSource>
-        <ProjectVersion>20.1</ProjectVersion>
+        <ProjectVersion>20.3</ProjectVersion>
         <FrameworkType>None</FrameworkType>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Release</Config>
@@ -41,12 +41,6 @@
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
-        <!-- Q1/Q2 (2026-09-21): Versions-Suffix. Dies ist die
-             MSBuild-Seite; die wirksame Seite ist {$LIBSUFFIX AUTO}
-             in der .dpk. Fehlt EINE der beiden, compiliert es durch
-             und die IDE meldet erst beim Laden "Package kann nicht
-             geladen werden" - die Suche geht dann in die falsche
-             Richtung (Konzept MultiVersionRelease, Abschnitt 23). -->
         <DllSuffix>$(Auto)</DllSuffix>
         <DCC_DcuOutput>.\$(Platform)\$(Config)</DCC_DcuOutput>
         <DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
@@ -121,26 +115,26 @@
         <DCCReference Include="sources\uEditorBulbGeometry.pas"/>
         <DCCReference Include="sources\uEditorContextModel.pas"/>
         <DCCReference Include="sources\uEditorFindingStore.pas"/>
-        <DCCReference Include="sources\uFindingGridRenderer.pas"/>
-        <DCCReference Include="sources\uFindingsPropertiesFrame.pas"/>
+        <DCCReference Include="sources\uExportMenu.pas"/>
         <DCCReference Include="sources\uFindingFilter.pas"/>
         <DCCReference Include="sources\uFindingSourcePick.pas"/>
         <DCCReference Include="sources\uFindingFileIndex.pas"/>
+        <DCCReference Include="sources\uFindingGridRenderer.pas"/>
+        <DCCReference Include="sources\uFindingsPropertiesFrame.pas"/>
         <DCCReference Include="sources\uFuzzyComboSearch.pas"/>
         <DCCReference Include="sources\uFuzzyMatch.pas"/>
         <DCCReference Include="sources\uHintTextLayout.pas"/>
         <DCCReference Include="sources\uHitCacheRepair.pas"/>
-        <DCCReference Include="sources\uIDEStatsTiles.pas"/>
-        <DCCReference Include="sources\uIDEHelpPanel.pas"/>
-        <DCCReference Include="sources\uIDEToolbar.pas"/>
-        <DCCReference Include="sources\uExportMenu.pas"/>
         <DCCReference Include="sources\uIDEColors.pas"/>
-        <DCCReference Include="sources\uUiElementRegistry.pas"/>
+        <DCCReference Include="sources\uIDEHelpPanel.pas"/>
+        <DCCReference Include="sources\uIDEStatsTiles.pas"/>
+        <DCCReference Include="sources\uIDEToolbar.pas"/>
         <DCCReference Include="sources\uPathNormalize.pas"/>
-        <DCCReference Include="sources\uRecentPaths.pas"/>
-        <DCCReference Include="sources\uScanTargetDialog.pas"/>
         <DCCReference Include="sources\uProfileViewer.pas"/>
+        <DCCReference Include="sources\uRecentPaths.pas"/>
         <DCCReference Include="sources\uRuleListBox.pas"/>
+        <DCCReference Include="sources\uScanTargetDialog.pas"/>
+        <DCCReference Include="sources\uUiElementRegistry.pas"/>
         <DCCReference Include="sources\uWindowFrame.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
@@ -163,7 +157,7 @@
                     <Source Name="MainSource">SCA.SharedUI.dpk</Source>
                 </Source>
             </Delphi.Personality>
-            <Deployment Version="4">
+            <Deployment Version="5">
                 <DeployFile LocalName="$(BDS)\Redist\iossimulator\libcgunwind.1.0.dylib" Class="DependencyModule">
                     <Platform Name="iOSSimulator">
                         <Overwrite>true</Overwrite>
@@ -179,28 +173,13 @@
                         <Overwrite>true</Overwrite>
                     </Platform>
                 </DeployFile>
-                <DeployFile LocalName="..\..\..\..\..\Public\Documents\Embarcadero\Studio\23.0\Bpl\SCA.SharedUI.bpl" Configuration="Debug" Class="ProjectOutput">
-                    <Platform Name="Win32">
-                        <RemoteName>SCA.SharedUI.bpl</RemoteName>
-                        <Overwrite>true</Overwrite>
-                    </Platform>
-                </DeployFile>
+                <DeployFile LocalName="..\..\..\..\..\Public\Documents\Embarcadero\Studio\23.0\Bpl\SCA.SharedUI.bpl" Configuration="Debug" Class="ProjectOutput"/>
                 <DeployClass Name="AdditionalDebugSymbols">
                     <Platform Name="OSX32">
                         <Operation>1</Operation>
                     </Platform>
                     <Platform Name="Win32">
                         <Operation>0</Operation>
-                    </Platform>
-                </DeployClass>
-                <DeployClass Name="AndroidClasses">
-                    <Platform Name="Android">
-                        <RemoteDir>classes</RemoteDir>
-                        <Operation>64</Operation>
-                    </Platform>
-                    <Platform Name="Android64">
-                        <RemoteDir>classes</RemoteDir>
-                        <Operation>64</Operation>
                     </Platform>
                 </DeployClass>
                 <DeployClass Name="AndroidFileProvider">
@@ -302,6 +281,16 @@
                     </Platform>
                     <Platform Name="Android64">
                         <RemoteDir>res\values-v31</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                </DeployClass>
+                <DeployClass Name="AndroidSplashStylesV35">
+                    <Platform Name="Android">
+                        <RemoteDir>res\values-v35</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="Android64">
+                        <RemoteDir>res\values-v35</RemoteDir>
                         <Operation>1</Operation>
                     </Platform>
                 </DeployClass>

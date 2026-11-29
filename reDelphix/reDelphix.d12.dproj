@@ -2,7 +2,7 @@
     <PropertyGroup>
         <ProjectGuid>{7A3E2C41-5B8D-4F0E-9C21-6D4A8B9E1F30}</ProjectGuid>
         <MainSource>reDelphix.d12.dpk</MainSource>
-        <ProjectVersion>20.1</ProjectVersion>
+        <ProjectVersion>20.3</ProjectVersion>
         <FrameworkType>None</FrameworkType>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Release</Config>
