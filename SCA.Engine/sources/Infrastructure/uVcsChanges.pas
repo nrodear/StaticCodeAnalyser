@@ -108,7 +108,12 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  Winapi.Windows, System.IOUtils,
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,
+  {$ELSE}
+  Posix.Stdio,      // popen/pclose/fread - Linux-CLI (RunCmd)
+  {$ENDIF}
+  System.IOUtils,
   uLocalization;
 
 // git/svn liefern Pfade mit '/'. Windows: wie bisher auf '\' umstellen;
@@ -157,6 +162,7 @@ class function TVcsChanges.ResolveExe(const AName: string): string;
 //   3. Bekannte git-scm/svn-Standardpfade
 // Liefert den vollen Pfad. Falls nichts gefunden wird, wird AName
 // unveraendert zurueckgegeben - CreateProcess schlaegt dann mit Fehler 2 fehl.
+{$IFDEF MSWINDOWS}
 const
   GIT_HINTS: array[0..4] of string = (
     'C:\Program Files\Git\bin\git.exe',
@@ -202,9 +208,17 @@ begin
   // fehlschlagen und der Aufrufer kriegt ExitCode = -1.
   Result := AName;
 end;
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): RunCmd startet ueber /bin/sh, die Shell
+// sucht git/svn im PATH - keine festen Installationspfade, kein '.exe'.
+begin
+  Result := AName;
+end;
+{$ENDIF}
 
 class function TVcsChanges.RunCmd(const AExe, AArgs, ACwd: string;
   out AStdOut: string; out AExitCode: Cardinal): Boolean;
+{$IFDEF MSWINDOWS}
 var
   SecAttr   : TSecurityAttributes;
   ReadPipe  : THandle;
@@ -341,6 +355,50 @@ begin
     CloseHandle(ReadPipe);
   end;
 end;
+{$ELSE}
+// POSIX (Linux-CLI, 2026-11-29): popen ueber /bin/sh. Arbeitsverzeichnis per
+// 'cd', Gesamt-Timeout 60 s ueber coreutils 'timeout' (Exit 124 -> derselbe
+// Sentinel -2 wie unter Windows); stderr wie dort in dieselbe Ausgabe.
+// Rohe Bytes sammeln, am Ende EINMAL als UTF-8 dekodieren (wie Windows).
+const
+  Q = '''';
+var
+  Cmd      : UTF8String;
+  Pipe     : PIOFile;
+  Buf      : array[0..4095] of Byte;
+  N        : NativeUInt;
+  Status   : Integer;
+  Code     : Integer;
+  RawBytes : TBytesStream;
+begin
+  Result    := False;
+  AStdOut   := '';
+  AExitCode := Cardinal(-1);
+  Cmd := UTF8String('cd ' + Q + StringReplace(ACwd, Q, Q + '"' + Q + '"' + Q, [rfReplaceAll]) + Q
+    + ' && timeout 60 ' + ResolveExe(AExe) + ' ' + AArgs + ' 2>&1');
+  Pipe := popen(MarshaledAString(Cmd), 'r');
+  if Pipe = nil then Exit;
+  RawBytes := TBytesStream.Create;
+  try
+    repeat
+      N := fread(@Buf[0], 1, SizeOf(Buf), Pipe);
+      if N > 0 then
+        RawBytes.WriteBuffer(Buf[0], N);
+    until N = 0;
+    AStdOut := TEncoding.UTF8.GetString(RawBytes.Bytes, 0, RawBytes.Size);
+  finally
+    RawBytes.Free;
+    Status := pclose(Pipe);
+  end;
+  if Status = -1 then Exit;
+  Code := (Status shr 8) and $FF;   // WEXITSTATUS
+  if Code = 124 then
+    AExitCode := Cardinal(-2)   // Sentinel: Timeout
+  else
+    AExitCode := Cardinal(Code);
+  Result := AExitCode = 0;
+end;
+{$ENDIF}
 
 { ---- Git ---- }
 
