@@ -1,15 +1,15 @@
 {
   "SCA.CLI.Demo/SCA.CLI.Demo.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "SCA.CLI/SCA.CLI.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "SCA.Engine/SCA.Engine.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "SCA.LSP/SCA.LSP.dproj": {
     "platform": "Win64",
@@ -17,11 +17,11 @@
   },
   "SCA.SharedUI/SCA.SharedUI.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "StaticCodeAnalyserForm/StaticCodeAnalyser.d12.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "StaticCodeAnalyserForm/tests/TestProject.dproj": {
     "platform": "Win32",
@@ -29,7 +29,7 @@
   },
   "StaticCodeAnalyserIDE/StaticCodeAnalyser.IDE.d12.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "StaticCodeAnalyserIDE/StaticCodeAnalyser.Plugin.d12.dproj": {
     "platform": "Win32",
@@ -49,7 +49,7 @@
   },
   "reDelphix/reDelphix.d12.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "reDelphix/tests/reDelphix.Test.dproj": {
     "platform": "Win32",
@@ -57,10 +57,10 @@
   },
   "reDelphix/tools/probe/RdxActionProbe.dproj": {
     "platform": "Win64",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   },
   "reDelphix/tools/probe/RdxCorpusProbe.dproj": {
     "platform": "Win32",
-    "projectVersion": "20.1"
+    "projectVersion": "20.3"
   }
 }
