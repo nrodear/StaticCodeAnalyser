@@ -167,7 +167,7 @@ begin
       Exit(TEncoding.UTF8.GetString(ABytes));
     except
       if IsFatalScanException(ExceptObject) then raise;   // E3: kein Decode-Problem
-      Exit(TEncoding.Default.GetString(ABytes));
+      Exit(SourceAnsiEncoding.GetString(ABytes));   // Windows: TEncoding.Default (E5)
     end;
   end;
 

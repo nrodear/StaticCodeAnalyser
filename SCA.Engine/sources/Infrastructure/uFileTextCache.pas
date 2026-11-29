@@ -462,7 +462,7 @@ begin
     if IsValidUtf8(Bytes) then
       Enc := TEncoding.UTF8
     else
-      Enc := TEncoding.Default;
+      Enc := SourceAnsiEncoding;   // Windows: TEncoding.Default (E5)
     BomLen := 0;
   end;
 
@@ -475,7 +475,7 @@ begin
       on EEncodingError do
         // Default kann nie werfen (jeder Byte-Wert ist in der Codepage
         // gueltig); hier landet nur eine BOM-Datei mit kaputtem Inhalt.
-        SL.Text := TEncoding.Default.GetString(Bytes, BomLen,
+        SL.Text := SourceAnsiEncoding.GetString(Bytes, BomLen,
           Length(Bytes) - BomLen);
     end;
     if AEncInfo <> nil then
@@ -657,7 +657,7 @@ begin
   if (FLastName <> '') and (FileName = FLastName) then
     Exit(FLastKey);
 
-  Result := LowerCase(ExpandFileName(FileName));
+  Result := FilePathKey(ExpandFileName(FileName));   // Windows: LowerCase (E6)
 
   // Nur absolute Pfade memoisieren: bei relativen Pfaden haengt
   // ExpandFileName vom aktuellen Verzeichnis ab, das sich zwischen zwei

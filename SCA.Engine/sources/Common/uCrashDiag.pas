@@ -132,6 +132,17 @@ var
 // dieselbe wie unter Windows.
 procedure DebugTrace(const AText: string);
 
+// Plattform-Kleinhelfer der Linux-CLI (2026-11-29, Nico-Entscheide E5/E6).
+// Windows: unveraendert (TEncoding.Default bzw. LowerCase).
+// SourceAnsiEncoding: Codepage fuer BOM-lose Quellen, die kein gueltiges
+//   UTF-8 sind. POSIX: fest CP-1252 - dieselbe Lesart wie unter einem
+//   westeuropaeischen Windows, damit die Funde gleich bleiben (E5).
+// FilePathKey: Schluessel fuer Datei-IDENTITAET (Caches). POSIX: der Pfad
+//   selbst - das Dateisystem unterscheidet Gross/Klein (E6). Baseline-
+//   und Unterdrueckungsschluessel bleiben normalisiert und nutzen das NICHT.
+function SourceAnsiEncoding: TEncoding;
+function FilePathKey(const APath: string): string;
+
 function IsFatalScanException(E: TObject): Boolean;
 
 /// <summary>
@@ -410,6 +421,29 @@ begin
   {$ELSE}
   if System.SysUtils.GetEnvironmentVariable('SCA_DEBUG_TRACE') <> '' then
     WriteLn(ErrOutput, AText);
+  {$ENDIF}
+end;
+
+{$IFNDEF MSWINDOWS}
+var
+  GAnsi1252 : TEncoding = nil;   // in initialization angelegt
+{$ENDIF}
+
+function SourceAnsiEncoding: TEncoding;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := TEncoding.Default;
+  {$ELSE}
+  Result := GAnsi1252;
+  {$ENDIF}
+end;
+
+function FilePathKey(const APath: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := LowerCase(APath);
+  {$ELSE}
+  Result := APath;
   {$ENDIF}
 end;
 
@@ -932,6 +966,8 @@ end;
 initialization
   {$IFDEF MSWINDOWS}
   InitializeCriticalSection(GCsLock);
+  {$ELSE}
+  GAnsi1252 := TEncoding.GetEncoding(1252);
   {$ENDIF}
 
 finalization
@@ -947,6 +983,8 @@ finalization
     GCsHooked := False;
   end;
   DeleteCriticalSection(GCsLock);
+  {$ELSE}
+  FreeAndNil(GAnsi1252);
   {$ENDIF}
 
 end.

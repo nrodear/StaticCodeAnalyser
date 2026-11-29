@@ -1993,7 +1993,7 @@ begin
       // Speichern schrieb die Datei mit nur den neuen Schluesseln neu.
       try
         FLines.Clear;
-        FLines.LoadFromFile(FPath, TEncoding.Default);
+        FLines.LoadFromFile(FPath, SourceAnsiEncoding);   // Windows: TEncoding.Default (E5)
       except
         // Auch als ANSI unlesbar (z. B. inzwischen gesperrt): nicht
         // schreiben, s. FLoadFailed.
