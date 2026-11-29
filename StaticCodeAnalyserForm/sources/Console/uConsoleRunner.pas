@@ -842,13 +842,19 @@ end;
 { ---- Help / Version ---- }
 
 class procedure TConsoleRunner.WriteHelp;
+// Programmname aus ParamStr(0) statt fest 'StaticCodeAnalyser.d12.exe'
+// (2026-11-29): dieselbe Hilfe kommt aus der GUI-Exe, aus SCA.CLI.exe und
+// aus der Linux-CLI 'SCA.CLI' - jede nennt ihren eigenen Namen.
+var
+  Prog : string;
 begin
+  Prog := ExtractFileName(ParamStr(0));
   WriteLn(SCA_TOOLNAME, ' v', SCA_VERSION, ' - Headless CLI');
   WriteLn('');
   WriteLn('Usage:');
-  WriteLn('  StaticCodeAnalyser.d12.exe --path <dir> [--full|--branch]');
+  WriteLn('  ' + Prog + ' --path <dir> [--full|--branch]');
   WriteLn('      [--report-sarif <file>]');
-  WriteLn('  StaticCodeAnalyser.d12.exe --file <path.pas> [--report-sarif <file>]');
+  WriteLn('  ' + Prog + ' --file <path.pas> [--report-sarif <file>]');
   WriteLn('');
   WriteLn('  Switches with a value accept both --key=value and --key value.');
   WriteLn('  Switches without one (--full, --quiet, ...) reject a value:');
