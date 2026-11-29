@@ -24,6 +24,14 @@ jobs:
         run: |
           sh docker/fake/sca --version
           sh docker/fake/sca --path examples/ShowcaseDemo --quiet --fail-on none
+          # Exit 1/2/4 ueber die Test-Knoepfe der Fake-CLI (Standard bleibt 3)
+          set +e
+          SCA_FAKE_LEVELS=note sh docker/fake/sca --path examples/ShowcaseDemo --quiet; r1=$?
+          SCA_FAKE_LEVELS=warning,note sh docker/fake/sca --path examples/ShowcaseDemo --quiet; r2=$?
+          SCA_FAKE_LEVELS=none SCA_FAKE_READ_ERROR=1 sh docker/fake/sca --path examples/ShowcaseDemo --quiet; r4=$?
+          sh docker/fake/sca --path examples/ShowcaseDemo --quiet; r3=$?
+          set -e
+          test "$r1 $r2 $r4 $r3" = "1 2 4 3" || { echo "Exit-Codes 1/2/4/3 erwartet, waren $r1/$r2/$r4/$r3"; exit 1; }
 
       - name: Image mit der Fake-CLI bauen
         run: docker build -f docker/Dockerfile -t sca:fake .

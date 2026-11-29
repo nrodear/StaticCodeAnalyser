@@ -9,6 +9,9 @@ called from CI pipelines.
 > the real CLI, but reports three fixed dummy findings. `--version` prints
 > `StaticCodeAnalyser v0.0.0-fake`, the SARIF driver is called
 > `StaticCodeAnalyser (FAKE)`. Fake images are never published.
+> For tests, `SCA_FAKE_LEVELS=error,warning,note` (any subset, or `none`)
+> and `SCA_FAKE_READ_ERROR=1` make it return the other exit codes 0, 1, 2
+> and 4; `docker/smoke-test.sh` checks them (documented in the header of `docker/fake/sca`).
 
 ## Build
 
