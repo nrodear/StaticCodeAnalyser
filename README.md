@@ -982,6 +982,15 @@ Without `--fail-on` the exit code is graded (1 = hints, 2 = warnings,
 hint returns 1, and the hook would let it through. To block warnings as
 well, write `--fail-on warning` and `GEQ 2`; warnings then return 2.
 
+### Docker container (preview)
+
+The command line also comes as a Linux container image (`docker/Dockerfile`), meant for CI pipelines; `docker/README.md` has the details. **Until the Delphi Linux64 build of `SCA.CLI` exists, the image carries a FAKE CLI** (`docker/fake/sca`): same switches and exit codes, but three fixed dummy findings and `--version` = `StaticCodeAnalyser v0.0.0-fake`. It lets the image, the GitHub Action `.github/actions/sca` and the GitLab template `docker/gitlab-ci-sca.yml` be built and tested now; fake images are never published.
+
+```sh
+docker build -f docker/Dockerfile -t sca:fake .
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
+```
+
 ### `--parallel` — correct, but pointless
 
 > **Corrected on 2026-09-15.** This section read "broken, do not use"

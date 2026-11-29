@@ -1002,6 +1002,15 @@ Hint liefert 1, und der Hook ließe ihn durch. Wer auch Warnings
 blockieren will, schreibt `--fail-on warning` und `GEQ 2`; Warnings
 liefern dann 2.
 
+### Docker-Container (Vorschau)
+
+Die Kommandozeile gibt es auch als Linux-Container-Image (`docker/Dockerfile`), gedacht für CI-Pipelines; Einzelheiten stehen in `docker/README.md`. **Bis der Delphi-Linux64-Bau von `SCA.CLI` vorliegt, steckt im Image eine FAKE-CLI** (`docker/fake/sca`): gleiche Schalter und Exit-Codes, aber drei feste Dummy-Funde und `--version` = `StaticCodeAnalyser v0.0.0-fake`. Damit lassen sich Image, GitHub-Action `.github/actions/sca` und GitLab-Vorlage `docker/gitlab-ci-sca.yml` schon jetzt bauen und testen; Fake-Images werden nie veröffentlicht.
+
+```sh
+docker build -f docker/Dockerfile -t sca:fake .
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
+```
+
 ### `--parallel` — korrekt, aber ohne Nutzen
 
 > **Korrigiert am 2026-09-15.** Hier stand bis heute „defekt, nicht

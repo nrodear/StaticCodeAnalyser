@@ -1,0 +1,68 @@
+# GitHub Actions workflow: Container-Image veroeffentlichen (Stufe 4 von
+# Konzept_DockerCLI).
+#
+# Laeuft NUR bei einem veroeffentlichten Release (oder von Hand). Holt das
+# Release-Asset SCA.CLI-linux-x64 (Delphi-Linux64-Bau von SCA.CLI, entsteht
+# nicht in der CI), baut das Image, prueft es und pusht nach
+# ghcr.io/<owner>/static-code-analyser:<version> und :latest.
+# Fehlt das Asset oder meldet die Exe eine FAKE-Version, bricht der Lauf
+# ab - die Fake-CLI wird nie veroeffentlicht.
+
+name: Docker Publish
+
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release-Tag, dessen Asset SCA.CLI-linux-x64 verwendet wird
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ELF-Asset laden
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          mkdir -p docker/bin
+          gh release download "$TAG" --pattern 'SCA.CLI-linux-x64' --dir docker/bin \
+            || { echo "::error::Release $TAG hat kein Asset SCA.CLI-linux-x64"; exit 1; }
+          mv docker/bin/SCA.CLI-linux-x64 docker/bin/sca
+          head -c 4 docker/bin/sca | od -An -c | grep -q 'E   L   F' \
+            || { echo "::error::SCA.CLI-linux-x64 ist keine ELF-Datei"; exit 1; }
+
+      - name: Image bauen
+        run: docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca:release .
+
+      - name: Keine Fake-CLI veroeffentlichen
+        run: |
+          v=$(docker run --rm sca:release --version)
+          echo "$v"
+          if echo "$v" | grep -qi fake; then echo "::error::Image meldet eine FAKE-Version"; exit 1; fi
+
+      - name: Rauchtest
+        run: sh docker/smoke-test.sh sca:release real
+
+      - name: Nach ghcr.io pushen
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TOKEN: ${{ github.token }}
+        run: |
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          version=${TAG#v}
+          image="ghcr.io/$owner/static-code-analyser"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag sca:release "$image:$version"
+          docker tag sca:release "$image:latest"
+          docker push "$image:$version"
+          docker push "$image:latest"

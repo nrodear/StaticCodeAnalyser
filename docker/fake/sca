@@ -1,0 +1,255 @@
+#!/bin/sh
+# FAKE StaticCodeAnalyser CLI - placeholder for the Linux64 build.
+#
+# Purpose: lets the Docker image, the CI template and the publish workflow be
+# built and tested before the real Delphi Linux64 binary exists. It does NOT
+# analyse anything. It follows the command-line contract of the real CLI
+# (StaticCodeAnalyserForm/sources/Console/uConsoleRunner.pas):
+#   - same switches (value switches as "--x v" or "--x=v"; flags without value)
+#   - same exit codes: 0 clean, 1 hints, 2 warnings, 3 errors, 4 read errors,
+#     99 tool error (bad args, missing path, unknown profile, ...)
+#   - same --fail-on policy (graded|none|hint|warning|error)
+#   - "Summary: E Error(s), W Warning(s), H Hint(s), R Read Error(s)" on stdout
+# and reports three fixed dummy findings (one per severity) on the first .pas
+# file below --path. --report-sarif writes valid SARIF 2.1.0 with
+# tool.driver.name "StaticCodeAnalyser (FAKE)".
+#
+# Never publish an image built from this script: docker-publish.yml refuses
+# any binary whose --version contains "fake".
+#
+# POSIX sh only (no bash), LF line endings (.gitattributes).
+
+VERSION='0.0.0-fake'
+TOOLNAME='StaticCodeAnalyser'
+PROFILES='ide-fast security bugs-only code-quality dfm-only style default strict selftest-quiet'
+
+die() {
+  printf 'Error: %s\n' "$1" >&2
+  printf 'Try --help for usage.\n' >&2
+  exit 99
+}
+
+usage() {
+  cat <<'EOF'
+StaticCodeAnalyser (FAKE) - placeholder CLI, no real analysis.
+
+Usage:
+  sca --path <dir> [options]
+  sca --file <unit.pas> [options]
+
+Sources (exactly one):
+  --path <dir>          Scan a directory recursively.
+  --file <file>         Scan one file.
+  --project <dproj>     Scan the units of a project.
+  --project-group <groupproj>  Scan all projects of a group.
+
+Options (accepted like the real CLI):
+  --profile <name>      Rule profile (default, strict, security, ...).
+  --min-severity <lvl>  hint|warning|error.
+  --fail-on <lvl>       Exit-code policy: error|warning|hint|none|graded.
+  --base-dir <dir>      Write file paths relative to this directory.
+  --report-sarif <file> Write a SARIF 2.1.0 report.
+  --report-html/--report-csv/--report-json <file>  Write placeholder reports.
+  --full, --quiet, --parallel, ...  Accepted, no effect.
+  --version             Print the version.
+  --help                This text.
+
+Exit codes:
+   0 = clean
+   1 = hints only
+   2 = warnings present
+   3 = errors present
+   4 = read errors (parser/IO), no higher tier reached
+  99 = tool error (bad args, missing path, unknown profile)
+
+This is a FAKE: the findings are fixed dummy values.
+EOF
+}
+
+# ---- parse ------------------------------------------------------------------
+P_PATH=''; P_FILE=''; P_PROJECT=''; P_GROUP=''
+PROFILE=''; MINSEV=''; FAILON=''; BASEDIR=''
+SARIF=''; HTML=''; CSV=''; JSON=''
+QUIET=0; HELP=0; SHOWVERSION=0
+
+is_flag() {
+  case "$1" in
+    --branch|--full|--gate-stats|--help|--hide-test-fixtures|--html-no-editor-help|\
+    --ifdef-aware|--include-defines|--no-ifdef-aware|--no-include-defines|--parallel|\
+    --quiet|--sarif-editor-help|--show-test-fixtures|--sonar-keep-downgraded|\
+    --time-detectors|--version|-\?|-h|/\?) return 0 ;;
+  esac
+  return 1
+}
+
+is_value_switch() {
+  case "$1" in
+    --path|--file|--project|--project-group|--profile|--min-severity|--fail-on|\
+    --base-dir|--report-sarif|--report-html|--report-csv|--report-json|--baseline|\
+    --write-baseline|--baseline-scan|--baseline-path-fingerprint|--custom-rules|\
+    --define|--dialect|--diff|--index-root|--parallel-workers|--sonar-export|\
+    --telemetry-csv|--time-detectors-out|--html-max-rows) return 0 ;;
+  esac
+  return 1
+}
+
+while [ $# -gt 0 ]; do
+  arg=$1
+  name=$arg
+  val=''
+  hasval=0
+  case "$arg" in
+    *=*) name=${arg%%=*}; val=${arg#*=}; hasval=1 ;;
+  esac
+
+  if is_flag "$name"; then
+    [ $hasval -eq 1 ] && die "$name nimmt keinen Wert (geschrieben: $name=$val). Der Schalter wirkt allein durch seine Anwesenheit."
+    case "$name" in
+      --help|-h|-\?|/\?) HELP=1 ;;
+      --version) SHOWVERSION=1 ;;
+      --quiet) QUIET=1 ;;
+    esac
+  elif is_value_switch "$name"; then
+    if [ $hasval -eq 0 ]; then
+      [ $# -lt 2 ] && die "$name braucht einen Wert"
+      shift
+      val=$1
+    fi
+    case "$name" in
+      --path) P_PATH=$val ;;
+      --file) P_FILE=$val ;;
+      --project) P_PROJECT=$val ;;
+      --project-group) P_GROUP=$val ;;
+      --profile) PROFILE=$val ;;
+      --min-severity) MINSEV=$val ;;
+      --fail-on) FAILON=$val ;;
+      --base-dir) BASEDIR=$val ;;
+      --report-sarif) SARIF=$val ;;
+      --report-html) HTML=$val ;;
+      --report-csv) CSV=$val ;;
+      --report-json) JSON=$val ;;
+    esac
+  else
+    die "Unbekannter Switch: $name"
+  fi
+  shift
+done
+
+if [ $HELP -eq 1 ]; then usage; exit 0; fi
+if [ $SHOWVERSION -eq 1 ]; then printf '%s v%s\n' "$TOOLNAME" "$VERSION"; exit 0; fi
+
+count=0
+for s in "$P_PATH" "$P_FILE" "$P_PROJECT" "$P_GROUP"; do
+  [ -n "$s" ] && count=$((count + 1))
+done
+[ $count -eq 0 ] && die 'Keine Eingabe-Quelle: --path, --file, --project oder --project-group angeben'
+[ $count -gt 1 ] && die 'Nur EINE Eingabe-Quelle angeben: --path, --file, --project oder --project-group'
+
+if [ -n "$P_PATH" ] && [ ! -d "$P_PATH" ]; then
+  printf 'Error: Pfad existiert nicht: %s\n' "$P_PATH" >&2; exit 99
+fi
+for f in "$P_FILE" "$P_PROJECT" "$P_GROUP"; do
+  if [ -n "$f" ] && [ ! -f "$f" ]; then
+    printf 'Error: Datei existiert nicht: %s\n' "$f" >&2; exit 99
+  fi
+done
+
+if [ -n "$PROFILE" ]; then
+  ok=0
+  for p in $PROFILES; do [ "$p" = "$PROFILE" ] && ok=1; done
+  [ $ok -eq 0 ] && die "Unbekanntes Profil: $PROFILE"
+fi
+
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+MINSEV=$(lower "$MINSEV")
+case "$MINSEV" in
+  ''|hint|warning|error) ;;
+  *) die "Ungueltiger Wert fuer --min-severity: $MINSEV (hint|warning|error)" ;;
+esac
+FAILON_N=$(lower "$(printf '%s' "$FAILON" | tr -d ' ')")
+case "$FAILON_N" in
+  ''|graded|none|hint|warning|error) ;;
+  *) die "Ungueltiger Wert fuer --fail-on: $FAILON (error|warning|hint|none|graded)" ;;
+esac
+
+# ---- dummy findings ---------------------------------------------------------
+TARGET=''
+if [ -n "$P_FILE" ]; then
+  TARGET=$P_FILE
+elif [ -n "$P_PATH" ]; then
+  TARGET=$(find "$P_PATH" -type f -name '*.pas' 2>/dev/null | sort | head -n 1)
+fi
+[ -z "$TARGET" ] && TARGET='Dummy.pas'
+
+REL=$TARGET
+if [ -n "$BASEDIR" ]; then
+  b=${BASEDIR%/}
+  case "$TARGET" in
+    "$b"/*) REL=${TARGET#"$b"/} ;;
+  esac
+fi
+case "$REL" in ./*) REL=${REL#./} ;; esac
+
+E=1; W=1; H=1
+case "$MINSEV" in
+  warning) H=0 ;;
+  error) H=0; W=0 ;;
+esac
+
+if [ $QUIET -eq 0 ]; then
+  printf '\n'
+  [ $E -eq 1 ] && printf 'Error  %s:%s  %s  %s\n' "$REL" 10 'MemoryLeak' 'FakeObject'
+  [ $W -eq 1 ] && printf 'Warning  %s:%s  %s  %s\n' "$REL" 20 'EmptyExcept' ''
+  [ $H -eq 1 ] && printf 'Hint  %s:%s  %s  %s\n' "$REL" 1 'UnusedUses' 'FakeUnit'
+  printf '\n'
+fi
+printf 'Summary: %d Error(s), %d Warning(s), %d Hint(s), %d Read Error(s)\n' "$E" "$W" "$H" 0
+
+# ---- reports ----------------------------------------------------------------
+json_escape() {
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+sarif_result() {
+  # $1 ruleId  $2 level  $3 message  $4 line
+  printf '        {"ruleId": "%s", "level": "%s", "message": {"text": "%s"}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "%s"}, "region": {"startLine": %s}}}]}' \
+    "$1" "$2" "$3" "$(json_escape "$REL")" "$4"
+}
+
+if [ -n "$SARIF" ]; then
+  {
+    printf '{\n'
+    printf '  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",\n'
+    printf '  "version": "2.1.0",\n'
+    printf '  "runs": [\n    {\n'
+    printf '      "tool": {"driver": {"name": "StaticCodeAnalyser (FAKE)", "version": "%s", "informationUri": "https://github.com/", "rules": [\n' "$VERSION"
+    printf '        {"id": "SCA001", "name": "MemoryLeak", "shortDescription": {"text": "Object created but not reliably freed (potential memory leak)"}},\n'
+    printf '        {"id": "SCA002", "name": "EmptyExcept", "shortDescription": {"text": "Empty except block silently swallows every exception"}},\n'
+    printf '        {"id": "SCA007", "name": "UnusedUses", "shortDescription": {"text": "Uses-entry possibly unused"}}\n'
+    printf '      ]}},\n'
+    printf '      "results": [\n'
+    sep=''
+    if [ $E -eq 1 ]; then printf '%s' "$sep"; sarif_result SCA001 error 'FAKE: dummy error finding' 10; sep=",\n"; fi
+    if [ $W -eq 1 ]; then printf "$sep"; sarif_result SCA002 warning 'FAKE: dummy warning finding' 20; sep=",\n"; fi
+    if [ $H -eq 1 ]; then printf "$sep"; sarif_result SCA007 note 'FAKE: dummy hint finding' 1; fi
+    printf '\n      ]\n    }\n  ]\n}\n'
+  } > "$SARIF" || { printf 'Error: SARIF nicht schreibbar: %s\n' "$SARIF" >&2; exit 99; }
+fi
+[ -n "$CSV" ] && printf 'Severity;File;Line;Kind;Message\nError;%s;10;MemoryLeak;FAKE\n' "$REL" > "$CSV"
+[ -n "$JSON" ] && printf '{"tool": "StaticCodeAnalyser (FAKE)", "findings": %d}\n' $((E + W + H)) > "$JSON"
+[ -n "$HTML" ] && printf '<!doctype html><html><body><p>StaticCodeAnalyser (FAKE) - no real analysis.</p></body></html>\n' > "$HTML"
+
+# ---- exit code (CalcExitCode + ApplyFailOnPolicy) ---------------------------
+RAW=0
+if [ $E -gt 0 ]; then RAW=3
+elif [ $W -gt 0 ]; then RAW=2
+elif [ $H -gt 0 ]; then RAW=1
+fi
+case "$FAILON_N" in
+  ''|graded) exit $RAW ;;
+  none) exit 0 ;;
+  error) [ $RAW -eq 3 ] && exit $RAW; exit 0 ;;
+  warning) [ $RAW -ge 2 ] && exit $RAW; exit 0 ;;
+  hint) [ $RAW -ge 1 ] && exit $RAW; exit 0 ;;
+esac
+exit $RAW

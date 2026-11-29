@@ -1021,6 +1021,15 @@ une erreur de lecture à côté d'un conseil renvoie 1, et le hook la
 laisserait passer. Pour bloquer aussi les avertissements, écrire
 `--fail-on warning` et `GEQ 2` ; les avertissements renvoient alors 2.
 
+### Conteneur Docker (aperçu)
+
+La ligne de commande existe aussi sous forme d'image de conteneur Linux (`docker/Dockerfile`), destinée aux pipelines CI ; les détails sont dans `docker/README.md`. **Tant que la compilation Delphi Linux64 de `SCA.CLI` n'existe pas, l'image contient une CLI FACTICE** (`docker/fake/sca`) : mêmes options et codes de sortie, mais trois constats fictifs fixes et `--version` = `StaticCodeAnalyser v0.0.0-fake`. Cela permet de construire et de tester dès maintenant l'image, l'action GitHub `.github/actions/sca` et le modèle GitLab `docker/gitlab-ci-sca.yml` ; les images factices ne sont jamais publiées.
+
+```sh
+docker build -f docker/Dockerfile -t sca:fake .
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
+```
+
 ### `--parallel` — correct, mais sans intérêt
 
 > **Corrigé le 2026-09-15.** Il était écrit ici « défectueux, ne pas

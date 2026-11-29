@@ -42,3 +42,8 @@
 # wie bei den Skripten - ohne diese Zeile normalisiert core.autocrlf sie bei
 # jedem Checkout um und der naechste Extract-Lauf erzeugt eine Voll-Diff.
 *.pot    text eol=lf
+
+# Docker: Skripte und Dockerfile laufen im Linux-Container - immer LF.
+docker/fake/sca    text eol=lf
+docker/Dockerfile  text eol=lf
+.dockerignore      text eol=lf

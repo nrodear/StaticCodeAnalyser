@@ -1,0 +1,49 @@
+# GitHub Actions workflow: Container-Image der Kommandozeile bauen und
+# pruefen (Stufen 2 und 3 von Konzept_DockerCLI).
+#
+# Solange es noch keinen Delphi-Linux64-Bau gibt, steckt die FAKE-CLI
+# docker/fake/sca im Image (keine Analyse, feste Dummy-Funde, gleicher
+# Kommandozeilen-Vertrag). Gebaut, getestet und NIE veroeffentlicht -
+# veroeffentlicht wird nur docker-publish.yml mit der echten ELF.
+
+name: Docker
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  fake-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fake-CLI ohne Container pruefen
+        run: |
+          sh docker/fake/sca --version
+          sh docker/fake/sca --path examples/ShowcaseDemo --quiet --fail-on none
+
+      - name: Image mit der Fake-CLI bauen
+        run: docker build -f docker/Dockerfile -t sca:fake .
+
+      - name: Rauchtest (Version, Scan, SARIF, Exit-Codes)
+        run: sh docker/smoke-test.sh sca:fake fake
+
+      - name: CI-Vorlage (.github/actions/sca) gegen das Fake-Image
+        id: sca
+        uses: ./.github/actions/sca
+        with:
+          image: sca:fake
+          path: examples/ShowcaseDemo
+          profile: strict
+          fail-on: none
+          sarif: sca-action.sarif
+
+      - name: Ergebnis der CI-Vorlage pruefen
+        env:
+          SCA_RC: ${{ steps.sca.outputs.exit-code }}
+        run: |
+          test "$SCA_RC" = "0" || { echo "fail-on none muss 0 liefern, war $SCA_RC"; exit 1; }
+          python3 -c "import json; d=json.load(open('sca-action.sarif')); n=d['runs'][0]['tool']['driver']['name']; assert 'FAKE' in n, n; print('ok', n)"
