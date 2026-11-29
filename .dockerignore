@@ -1,0 +1,5 @@
+# Build context is the repo root; only these files go into the image.
+*
+!docker/fake/sca
+!docker/bin/
+!rules/*.json

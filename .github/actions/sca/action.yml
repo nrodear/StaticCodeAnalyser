@@ -1,0 +1,66 @@
+name: StaticCodeAnalyser
+description: >-
+  Scan Delphi sources with the StaticCodeAnalyser container image. The exit
+  code follows the CLI (0 clean, 1 hints, 2 warnings, 3 errors, 4 read
+  errors, 99 tool error) and fails the step unless fail-on lowers it.
+
+inputs:
+  image:
+    description: Container image to run.
+    required: false
+    default: ghcr.io/nrodear/static-code-analyser:latest
+  path:
+    description: Directory to scan, relative to the workspace.
+    required: false
+    default: .
+  profile:
+    description: Rule profile (default, strict, security, ...).
+    required: false
+    default: default
+  min-severity:
+    description: hint, warning or error.
+    required: false
+    default: hint
+  fail-on:
+    description: Exit-code policy - graded, none, hint, warning or error.
+    required: false
+    default: graded
+  baseline:
+    description: Baseline file relative to the workspace (optional).
+    required: false
+    default: ''
+  sarif:
+    description: SARIF report path relative to the workspace.
+    required: false
+    default: sca.sarif
+
+outputs:
+  exit-code:
+    description: Exit code of the scan.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        SCA_IMAGE: ${{ inputs.image }}
+        SCA_PATH: ${{ inputs.path }}
+        SCA_PROFILE: ${{ inputs.profile }}
+        SCA_MINSEV: ${{ inputs.min-severity }}
+        SCA_FAILON: ${{ inputs.fail-on }}
+        SCA_BASELINE: ${{ inputs.baseline }}
+        SCA_SARIF: ${{ inputs.sarif }}
+      run: |
+        set +e
+        args=(--path "/src/$SCA_PATH" --base-dir /src --full
+              --profile "$SCA_PROFILE" --min-severity "$SCA_MINSEV"
+              --fail-on "$SCA_FAILON" --report-sarif "/src/$SCA_SARIF")
+        if [ -n "$SCA_BASELINE" ]; then args+=(--baseline "/src/$SCA_BASELINE"); fi
+        docker run --rm --ulimit stack=33554432 \
+          --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
+          -v "$GITHUB_WORKSPACE:/src" -w /src "$SCA_IMAGE" "${args[@]}"
+        rc=$?
+        echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
+        exit $rc
