@@ -329,9 +329,6 @@ implementation
 
 uses
   System.IOUtils, System.Math,
-  {$IFDEF POSIX}
-  Posix.SysResource,                  // getrlimit (Stack-Waechter, Linux-CLI)
-  {$ENDIF}
   System.Generics.Defaults,           // TComparer fuer Detector-Timings-Sort
   System.Diagnostics,                 // TStopwatch.Frequency (Detector-Timings in Ticks)
   uStaticAnalyzer2, uVcsChanges, uRepoSettings, uEngineApi,   // uSCAConsts seit D5 im interface-uses
@@ -437,19 +434,48 @@ begin
 end;
 {$ELSE}
 // POSIX (Linux-CLI, 2026-11-29): kein PE-Header - die Grenze ist das
-// Soft-Limit RLIMIT_STACK (ulimit -s). glibc nimmt es auch als Standard-
-// Stack neuer Threads, damit gilt es fuer die TTask-Worker des
-// Parallelpfads ebenso - ein eigener Thread-Stack ist nicht noetig.
+// Soft-Limit RLIMIT_STACK (ulimit -s). Endlich gesetzt nimmt glibc es auch
+// als Standard-Stack neuer Threads, die TTask-Worker erben es also. Bei
+// "unlimited" bekommen neue Threads dagegen nur ARCH_STACK_DEFAULT_SIZE
+// (x86-64: 2 MiB) - Delphi setzt unter POSIX keine eigene Groesse
+// (BeginThread mit nil-Attribut). Dann ebenfalls warnen (Review m1).
+//
+// Posix.SysResource gibt es in der Delphi-RTL nicht (Review M1) - die
+// Deklaration steht hier, im Layout von Linux x86-64 (rlim_t = unsigned
+// long, 64 Bit; RLIMIT_STACK = 3). VORBEHALT: ungeprueft; fuer andere
+// POSIX-Ziele (macOS) gelten andere Werte.
+type
+  TScaRLimit = record
+    rlim_cur : UInt64;
+    rlim_max : UInt64;
+  end;
+
+const
+  SCA_RLIMIT_STACK  = 3;
+  SCA_RLIM_INFINITY = UInt64($FFFFFFFFFFFFFFFF);
+
+function sca_getrlimit(AResource: Integer; var ALim: TScaRLimit): Integer; cdecl;
+  external 'libc.so.6' name 'getrlimit';
+
 procedure WarnBeiKleinemStack;
 const
   MIN_STACK_MB = 32;
 var
-  Lim : rlimit;
+  Lim : TScaRLimit;
   MB  : Int64;
 begin
-  if getrlimit(RLIMIT_STACK, Lim) <> 0 then Exit;
-  if Lim.rlim_cur = RLIM_INFINITY then Exit;
-  MB := Int64(Lim.rlim_cur) div (1024 * 1024);
+  if sca_getrlimit(SCA_RLIMIT_STACK, Lim) <> 0 then Exit;
+  if Lim.rlim_cur = SCA_RLIM_INFINITY then
+  begin
+    WriteLn(ErrOutput,
+      'WARNING: stack limit is "unlimited" - new threads then get only 2 MB, ' +
+      'so --parallel workers can overflow and findings may be MISSING ' +
+      'without an obvious failure.');
+    WriteLn(ErrOutput,
+      '         Fix: ulimit -s 32768  (Docker: --ulimit stack=33554432).');
+    Exit;
+  end;
+  MB := Int64(Lim.rlim_cur div (1024 * 1024));
   if MB >= MIN_STACK_MB then Exit;
   WriteLn(ErrOutput, Format(
     'WARNING: stack reserve is %d MB (expected >= %d MB). Deep recursive ' +
