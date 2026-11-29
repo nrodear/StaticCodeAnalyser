@@ -84,7 +84,12 @@ implementation
 
 uses
   System.IOUtils, System.Variants, System.StrUtils,
+  {$IFDEF MSWINDOWS}
   Winapi.ActiveX,
+  {$ELSE}
+  // POSIX (Linux-CLI): kein MSXML - ADOM/OmniXML der RTL als DOM-Anbieter.
+  Xml.xmldom, Xml.omnixmldom,
+  {$ENDIF}
   Xml.XMLDoc, Xml.XMLIntf,
   uCrashDiag;   // IsFatalScanException (E3)
 
@@ -109,7 +114,12 @@ type
 
 procedure TComGuard.Init;
 begin
+  {$IFDEF MSWINDOWS}
   CoInitializeEx(nil, COINIT_APARTMENTTHREADED);   // Ergebnis bewusst ignoriert
+  {$ELSE}
+  // POSIX: kein COM. LoadXMLDocument nimmt DefaultDOMVendor - hier OmniXML.
+  DefaultDOMVendor := sOmniXmlVendor;
+  {$ENDIF}
 end;
 
 procedure TComGuard.Done;
