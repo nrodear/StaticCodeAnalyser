@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7346 Zeilen, 354323 Bytes
-  CPoLines_de: array[0..7345] of string = (
+  // i18n\de.po - 7352 Zeilen, 354827 Bytes
+  CPoLines_de: array[0..7351] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -1593,6 +1593,12 @@ const
     '',
     'msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."',
     'msgstr "svn nicht gefunden. TortoiseSVN MIT der Option \"command line client tools\" installieren oder in analyser.ini den Pfad zu svn.exe setzen."',
+    '',
+    'msgid "git not found in PATH. Install git (e.g. \"apt install git\") or set the path to git in analyser.ini."',
+    'msgstr "git nicht im PATH gefunden. git installieren (z. B. \"apt install git\") oder in analyser.ini den Pfad zu git setzen."',
+    '',
+    'msgid "svn not found in PATH. Install Subversion (e.g. \"apt install subversion\") or set the path to svn in analyser.ini."',
+    'msgstr "svn nicht im PATH gefunden. Subversion installieren (z. B. \"apt install subversion\") oder in analyser.ini den Pfad zu svn setzen."',
     '',
     'msgid "You are a senior Delphi developer reviewing the output of a static code analyser. Target version: Delphi 12 Athens (RTL/VCL). Suggest minimal, idiomatic fixes - no sweeping refactors, no style overhauls, no new dependencies unless strictly required."',
     'msgstr "Du bist ein erfahrener Delphi-Entwickler und reviewst die Ausgabe eines statischen Code-Analyzers. Zielversion: Delphi 12 Athens (RTL/VCL). Schlage minimal-invasive, idiomatische Fixes vor - keine Refactor-Sprees, keine Stil-'#$00DC'berarbeitungen, keine neuen Abh'#$00E4'ngigkeiten ohne zwingenden Grund."',
@@ -7635,8 +7641,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7342 Zeilen, 368484 Bytes
-  CPoLines_fr: array[0..7341] of string = (
+  // i18n\fr.po - 7348 Zeilen, 368998 Bytes
+  CPoLines_fr: array[0..7347] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -9227,6 +9233,12 @@ const
     '',
     'msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."',
     'msgstr "svn introuvable. Installez TortoiseSVN AVEC l''option '#$00AB' command line client tools '#$00BB' ou indiquez le chemin de svn.exe dans analyser.ini."',
+    '',
+    'msgid "git not found in PATH. Install git (e.g. \"apt install git\") or set the path to git in analyser.ini."',
+    'msgstr "git introuvable dans le PATH. Installez git (p. ex. '#$00AB' apt install git '#$00BB') ou indiquez le chemin de git dans analyser.ini."',
+    '',
+    'msgid "svn not found in PATH. Install Subversion (e.g. \"apt install subversion\") or set the path to svn in analyser.ini."',
+    'msgstr "svn introuvable dans le PATH. Installez Subversion (p. ex. '#$00AB' apt install subversion '#$00BB') ou indiquez le chemin de svn dans analyser.ini."',
     '',
     'msgid "You are a senior Delphi developer reviewing the output of a static code analyser. Target version: Delphi 12 Athens (RTL/VCL). Suggest minimal, idiomatic fixes - no sweeping refactors, no style overhauls, no new dependencies unless strictly required."',
     'msgstr "Vous '#$00EA'tes un d'#$00E9'veloppeur Delphi exp'#$00E9'riment'#$00E9' et vous relisez la sortie d''un analyseur de code statique. Version cible : Delphi 12 Athens (RTL/VCL). Proposez des corrections minimales et idiomatiques - pas de refactoring massif, pas de refonte de style, pas de nouvelle d'#$00E9'pendance sauf n'#$00E9'cessit'#$00E9' absolue."',

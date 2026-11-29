@@ -2345,15 +2345,15 @@ msgstr ""
 msgid "GetMem / AllocMem without try/finally - an exception leaks the heap buffer"
 msgstr ""
 
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:842
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:992
 msgid "Git diff %s: %d file(s) to analyse"
 msgstr ""
 
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:535
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:675
 msgid "Git: branch vs "
 msgstr ""
 
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:538
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:678
 msgid "Git: no base branch - working tree only"
 msgstr ""
 
@@ -3621,7 +3621,7 @@ msgstr ""
 msgid "SQL text: rewrite blocked (SCA003)"
 msgstr ""
 
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:672
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:817
 msgid "SVN call failed (exit code = %d)"
 msgstr ""
 
@@ -5439,8 +5439,13 @@ msgstr ""
 msgid "generic interface - one GUID would apply to all instantiations (Supports would mix them up)"
 msgstr ""
 
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:485
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:794
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:624
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:943
+msgid "git not found in PATH. Install git (e.g. \"apt install git\") or set the path to git in analyser.ini."
+msgstr ""
+
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:621
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:940
 msgid "git not found. Install Git for Windows (git-scm.com) or set the path to git.exe in analyser.ini."
 msgstr ""
 
@@ -7324,7 +7329,11 @@ msgstr ""
 msgid "strict stands alone - it belongs to the next line"
 msgstr ""
 
-#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:664
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:808
+msgid "svn not found in PATH. Install Subversion (e.g. \"apt install subversion\") or set the path to svn in analyser.ini."
+msgstr ""
+
+#: SCA.Engine/sources/Infrastructure/uVcsChanges.pas:805
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr ""
 
