@@ -43,6 +43,7 @@ reDelphix/tests/reDelphix.Test.res
 # kuenftige): die IDE legt die Projekt-.res beim Bau an - Muster statt
 # Einzelnamen, damit eine neue Probe nicht wieder untracked auftaucht.
 reDelphix/tools/probe/*.res
+VarNameProject/package/*.res
 # ShowcaseDemo (examples/ShowcaseDemo): die IDE legt die Projekt-.res beim
 # ersten Oeffnen an - nicht einchecken.
 examples/ShowcaseDemo/ShowcaseDemo.res
