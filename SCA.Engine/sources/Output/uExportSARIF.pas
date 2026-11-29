@@ -210,7 +210,13 @@ begin
   if (Length(APath) >= 2) and (APath[2] = ':') then
     Result := 'file:///' + Result
   else if (Length(APath) >= 2) and (APath[1] = '/') and (APath[2] = '/') then
-    Result := 'file:' + Result;
+    Result := 'file:' + Result
+  {$IFNDEF MSWINDOWS}
+  // POSIX (Linux-CLI): '/home/x' -> 'file:///home/x'.
+  else if (Length(APath) >= 1) and (APath[1] = '/') then
+    Result := 'file://' + Result
+  {$ENDIF}
+  ;
 end;
 
 function ParseLineNumber(const S: string): Integer;

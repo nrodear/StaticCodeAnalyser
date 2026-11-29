@@ -137,7 +137,12 @@ begin
     Exit;
   end;
   // MSBuild nutzt '\' wie Windows; '/' defensiv mitnehmen.
+  {$IFDEF MSWINDOWS}
   Raw := Raw.Replace('/', '\');
+  {$ELSE}
+  // POSIX (Linux-CLI): die .dproj nennt Windows-Pfade - auf '/' umstellen.
+  Raw := Raw.Replace('\', '/');
+  {$ENDIF}
   if TPath.IsRelativePath(Raw) then
     Raw := TPath.Combine(ABaseDir, Raw);
   // GetFullPath loest '..'-Segmente auf und normalisiert Separatoren.

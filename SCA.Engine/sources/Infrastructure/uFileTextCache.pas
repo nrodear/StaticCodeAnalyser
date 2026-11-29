@@ -666,7 +666,13 @@ begin
   if ((Length(FileName) >= 3) and (FileName[2] = ':')
       and CharInSet(FileName[3], ['\', '/']))
      or ((Length(FileName) >= 2) and (FileName[1] = '\')
-      and (FileName[2] = '\')) then
+      and (FileName[2] = '\'))
+     {$IFNDEF MSWINDOWS}
+     // POSIX (Linux-CLI): '/...' ist absolut und haengt nicht am
+     // Arbeitsverzeichnis.
+     or ((Length(FileName) >= 1) and (FileName[1] = '/'))
+     {$ENDIF}
+     then
   begin
     FLastName := FileName;
     FLastKey  := Result;

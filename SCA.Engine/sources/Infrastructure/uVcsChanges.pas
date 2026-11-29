@@ -111,6 +111,17 @@ uses
   Winapi.Windows, System.IOUtils,
   uLocalization;
 
+// git/svn liefern Pfade mit '/'. Windows: wie bisher auf '\' umstellen;
+// POSIX (Linux-CLI): '/' ist schon der Trenner.
+function GitPathToNative(const APath: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := APath.Replace('/', '\');
+  {$ELSE}
+  Result := APath;
+  {$ENDIF}
+end;
+
 { ----------------------------------------------------------------- }
 
 class function TVcsChanges.DetectRepo(const APath: string;
@@ -378,17 +389,17 @@ var
   begin
     T := Trim(ARelPath);
     if EndetAufUnitEndung(T, ADialect) then
-      P := IncludeTrailingPathDelimiter(ARepoRoot) + T.Replace('/', '\')
+      P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(T)
     else if EndetAufFormEndung(T, ADialect) then
     begin
       AsPas := TPath.ChangeExtension(T, '.pas');
-      P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+      P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       // Lazarus A4: .lfm neben .pp - existiert die .pas nicht, den
       // .pp-Kandidaten probieren (das FileExists unten entscheidet).
       if (ADialect = dlFpc) and (not FileExists(P)) then
       begin
         AsPas := TPath.ChangeExtension(T, '.pp');
-        P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+        P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       end;
     end
     else
@@ -550,7 +561,7 @@ var
       if TPath.IsPathRooted(T) then
         P := T
       else
-        P := IncludeTrailingPathDelimiter(ARepoRoot) + T.Replace('/', '\');
+        P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(T);
     end
     else if EndetAufFormEndung(T, ADialect) then
     begin
@@ -558,7 +569,7 @@ var
       if TPath.IsPathRooted(AsPas) then
         P := AsPas
       else
-        P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+        P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       // Lazarus A4: .lfm neben .pp - s. git-Zweig.
       if (ADialect = dlFpc) and (not FileExists(P)) then
       begin
@@ -566,7 +577,7 @@ var
         if TPath.IsPathRooted(AsPas) then
           P := AsPas
         else
-          P := IncludeTrailingPathDelimiter(ARepoRoot) + AsPas.Replace('/', '\');
+          P := IncludeTrailingPathDelimiter(ARepoRoot) + GitPathToNative(AsPas);
       end;
     end
     else
@@ -750,18 +761,18 @@ begin
       if T = '' then Continue;
       if EndetAufUnitEndung(T, ADialect) then
       begin
-        Path := IncludeTrailingPathDelimiter(Root) + T.Replace('/', '\');
+        Path := IncludeTrailingPathDelimiter(Root) + GitPathToNative(T);
         if FileExists(Path) then Result.Add(Path);
       end
       else if EndetAufFormEndung(T, ADialect) then
       begin
         AsPas := TPath.ChangeExtension(T, '.pas');
-        Path := IncludeTrailingPathDelimiter(Root) + AsPas.Replace('/', '\');
+        Path := IncludeTrailingPathDelimiter(Root) + GitPathToNative(AsPas);
         // Lazarus A4: .lfm neben .pp - s. git-Zweig.
         if (ADialect = dlFpc) and (not FileExists(Path)) then
         begin
           AsPas := TPath.ChangeExtension(T, '.pp');
-          Path := IncludeTrailingPathDelimiter(Root) + AsPas.Replace('/', '\');
+          Path := IncludeTrailingPathDelimiter(Root) + GitPathToNative(AsPas);
         end;
         if FileExists(Path) then Result.Add(Path);
       end;
