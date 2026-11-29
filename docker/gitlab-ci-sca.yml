@@ -13,6 +13,8 @@
 # 3 errors, 4 read errors, 99 tool error) unless SCA_FAIL_ON lowers it.
 # Stack: the CLI needs 32 MB; GitLab cannot set ulimit per job - set it in
 # the runner (docker: ulimit "stack=33554432") or the CLI warns on stderr.
+# The image runs as uid 10001 - the build directory must be writable for
+# that uid (the GitLab runner default umask 0000 is fine).
 
 .sca:
   image:

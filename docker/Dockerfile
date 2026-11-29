@@ -11,13 +11,16 @@ FROM ubuntu:24.04
 
 ARG SCA_BIN=docker/fake/sca
 
-RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sca
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sca \
+ && mkdir -p /home/sca/.config \
+ && chmod 0755 /home/sca && chmod 1777 /home/sca/.config
 
 COPY --chmod=0755 ${SCA_BIN} /opt/sca/sca
 COPY rules/*.json /opt/sca/rules/
 
 # The CLI creates analyser.ini on first use - the config dir must be
-# writable. Override XDG_CONFIG_HOME when running with --user <host uid>.
+# writable. /home/sca/.config is world-writable (sticky), so it also works
+# with --user <host uid>; XDG_CONFIG_HOME can still be overridden.
 ENV XDG_CONFIG_HOME=/home/sca/.config \
     PATH=/opt/sca:$PATH
 

@@ -53,7 +53,7 @@ jobs:
           python3 tools/sarif_parity.py --selftest
           sh docker/fake/sca --path examples/ShowcaseDemo --base-dir "$PWD" --quiet \
             --fail-on none --report-sarif native.sarif
-          docker run --rm --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
+          docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
             -v "$PWD:/src" -w /src sca:fake --path examples/ShowcaseDemo --base-dir /src \
             --quiet --fail-on none --report-sarif container.sarif
           # Das Tor muss FAKE-Laeufe ablehnen (Exit 3) ...
