@@ -14,6 +14,16 @@
 # file below --path. --report-sarif writes valid SARIF 2.1.0 with
 # tool.driver.name "StaticCodeAnalyser (FAKE)".
 #
+# Test knobs (environment; unset = the three findings above, exit 3):
+#   SCA_FAKE_LEVELS=error,warning,note  which dummy findings to report, any
+#                       subset in any order ("hint" = "note"; "none" or an
+#                       empty value = no finding). note -> exit 1,
+#                       warning,note -> exit 2, none -> exit 0.
+#   SCA_FAKE_READ_ERROR=1  additionally report one read error: exit 4 when
+#                       no finding is reported, and like the real CLI it
+#                       keeps a lowered --fail-on (hint|warning|error) from
+#                       returning 0 - only --fail-on none does.
+#
 # Never publish an image built from this script: docker-publish.yml refuses
 # any binary whose --version contains "fake".
 #
@@ -63,6 +73,11 @@ Exit codes:
   99 = tool error (bad args, missing path, unknown profile)
 
 This is a FAKE: the findings are fixed dummy values.
+
+Test knobs (environment):
+  SCA_FAKE_LEVELS=error,warning,note  Report only these dummy findings
+                        (any subset; "none" = no finding).
+  SCA_FAKE_READ_ERROR=1               Also report one read error.
 EOF
 }
 
@@ -190,7 +205,27 @@ if [ -n "$BASEDIR" ]; then
 fi
 case "$REL" in ./*) REL=${REL#./} ;; esac
 
-E=1; W=1; H=1
+E=0; W=0; H=0; R=0
+set -f
+old_ifs=$IFS; IFS=','
+for lvl in ${SCA_FAKE_LEVELS-error,warning,note}; do
+  lvl=$(lower "$(printf '%s' "$lvl" | tr -d ' ')")
+  case "$lvl" in
+    error) E=1 ;;
+    warning) W=1 ;;
+    note|hint) H=1 ;;
+    none|'') ;;
+    *) IFS=$old_ifs; die "SCA_FAKE_LEVELS: unbekannte Stufe '$lvl' (error,warning,note,none)" ;;
+  esac
+done
+IFS=$old_ifs
+set +f
+case "${SCA_FAKE_READ_ERROR:-0}" in
+  0) ;;
+  1) R=1 ;;
+  *) die "SCA_FAKE_READ_ERROR: 0 oder 1 erwartet, war '$SCA_FAKE_READ_ERROR'" ;;
+esac
+
 case "$MINSEV" in
   warning) H=0 ;;
   error) H=0; W=0 ;;
@@ -201,9 +236,10 @@ if [ $QUIET -eq 0 ]; then
   [ $E -eq 1 ] && printf 'Error  %s:%s  %s  %s\n' "$REL" 10 'MemoryLeak' 'FakeObject'
   [ $W -eq 1 ] && printf 'Warning  %s:%s  %s  %s\n' "$REL" 20 'EmptyExcept' ''
   [ $H -eq 1 ] && printf 'Hint  %s:%s  %s  %s\n' "$REL" 1 'UnusedUses' 'FakeUnit'
+  [ $R -eq 1 ] && printf 'Read error  %s  %s\n' "$REL" 'FAKE: dummy read error'
   printf '\n'
 fi
-printf 'Summary: %d Error(s), %d Warning(s), %d Hint(s), %d Read Error(s)\n' "$E" "$W" "$H" 0
+printf 'Summary: %d Error(s), %d Warning(s), %d Hint(s), %d Read Error(s)\n' "$E" "$W" "$H" "$R"
 
 # ---- reports ----------------------------------------------------------------
 json_escape() {
@@ -235,7 +271,14 @@ if [ -n "$SARIF" ]; then
     printf '\n      ]\n    }\n  ]\n}\n'
   } > "$SARIF" || { printf 'Error: SARIF nicht schreibbar: %s\n' "$SARIF" >&2; exit 99; }
 fi
-[ -n "$CSV" ] && printf 'Severity;File;Line;Kind;Message\nError;%s;10;MemoryLeak;FAKE\n' "$REL" > "$CSV"
+if [ -n "$CSV" ]; then
+  # Placeholder: only the error row, as before the test knobs.
+  {
+    printf 'Severity;File;Line;Kind;Message\n'
+    [ $E -eq 1 ] && printf 'Error;%s;10;MemoryLeak;FAKE\n' "$REL"
+    :
+  } > "$CSV"
+fi
 [ -n "$JSON" ] && printf '{"tool": "StaticCodeAnalyser (FAKE)", "findings": %d}\n' $((E + W + H)) > "$JSON"
 [ -n "$HTML" ] && printf '<!doctype html><html><body><p>StaticCodeAnalyser (FAKE) - no real analysis.</p></body></html>\n' > "$HTML"
 
@@ -244,12 +287,20 @@ RAW=0
 if [ $E -gt 0 ]; then RAW=3
 elif [ $W -gt 0 ]; then RAW=2
 elif [ $H -gt 0 ]; then RAW=1
+elif [ $R -gt 0 ]; then RAW=4
 fi
+# Like ApplyFailOnPolicy: a lowered policy never turns a run with read
+# errors into 0 - only 'none' does.
+SUPPRESSED=0
+[ $R -gt 0 ] && SUPPRESSED=4
 case "$FAILON_N" in
   ''|graded) exit $RAW ;;
   none) exit 0 ;;
-  error) [ $RAW -eq 3 ] && exit $RAW; exit 0 ;;
-  warning) [ $RAW -ge 2 ] && exit $RAW; exit 0 ;;
-  hint) [ $RAW -ge 1 ] && exit $RAW; exit 0 ;;
+esac
+[ $RAW -eq 4 ] && exit $RAW
+case "$FAILON_N" in
+  error) [ $RAW -eq 3 ] && exit $RAW; exit $SUPPRESSED ;;
+  warning) [ $RAW -ge 2 ] && exit $RAW; exit $SUPPRESSED ;;
+  hint) [ $RAW -ge 1 ] && exit $RAW; exit $SUPPRESSED ;;
 esac
 exit $RAW

@@ -39,7 +39,10 @@ SCA.LSP/SCA.LSP.res
 reDelphix/reDelphix.d12.res
 reDelphix/unitscopes.res
 reDelphix/tests/reDelphix.Test.res
-reDelphix/tools/probe/RdxCorpusProbe.res
+# Probe-Projekte unter reDelphix/tools/probe (RdxCorpusProbe, RdxActionProbe,
+# kuenftige): die IDE legt die Projekt-.res beim Bau an - Muster statt
+# Einzelnamen, damit eine neue Probe nicht wieder untracked auftaucht.
+reDelphix/tools/probe/*.res
 # ShowcaseDemo (examples/ShowcaseDemo): die IDE legt die Projekt-.res beim
 # ersten Oeffnen an - nicht einchecken.
 examples/ShowcaseDemo/ShowcaseDemo.res

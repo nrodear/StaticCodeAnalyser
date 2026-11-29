@@ -194,3 +194,7 @@ Already patched in 1209 places of the suite. Mind this for new tests.
 - `reDelphix\tests\reDelphix.Test.dproj` — tests of the reDelphix code actions;
   besides Debug, Release and TestInsight it has `CI`, a console runner that
   never waits for a key press at the end
+- `tools/run_ci_gates.sh` — runs every `run:` step of `.github/workflows/*.yml`
+  locally before a merge: `bash tools/run_ci_gates.sh <logdir> [repo]`, one log
+  per step, exit 0 only if all are green; `--list` shows the steps. The Docker
+  workflows are left out (they need a Docker daemon)

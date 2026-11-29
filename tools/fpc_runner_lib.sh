@@ -95,7 +95,8 @@ fpc_adapt() {
 # Bereichen 2026-10-10, Nit 55) - dann Meldung und 2. Den Abgleich
 # FPC_GOT gegen FPC_EXPECTED macht der Aufrufer (seine Meldung). Gezaehlt
 # wird roh, auch in {$IFNDEF FPC}-Teilen; mehrere Fixtures und solche
-# Teile kann fpc_fixtures (reDelphix-Pruefstand).
+# Teile kann fpc_fixtures (reDelphix-Pruefstand, SCA.SharedUI/tools/
+# run_fpc_pure.sh).
 fpc_fixture_info() {
   local src="$1" copy="$2" name fixtures
   name="$(basename "$src" .pas)"

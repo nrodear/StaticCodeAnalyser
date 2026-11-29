@@ -207,3 +207,7 @@ explicite `Assert.AreEqual<Integer>(N, X.Count)`. Déjà corrigé à
 - `reDelphix\tests\reDelphix.Test.dproj` — tests des actions de code reDelphix ;
   outre Debug, Release et TestInsight, il a `CI`, un runner console qui
   n'attend jamais de touche à la fin
+- `tools/run_ci_gates.sh` — exécute en local chaque étape `run:` de
+  `.github/workflows/*.yml` avant une fusion : `bash tools/run_ci_gates.sh <dossier> [dépôt]`,
+  un journal par étape, code 0 seulement si tout est vert ; `--list` affiche
+  les étapes. Les workflows Docker sont exclus (ils exigent un démon Docker)

@@ -12,9 +12,12 @@ MODE=${2:?fake|real}
 OUT=${SMOKE_OUT:-smoke-out}
 fail() { printf 'SMOKE FAIL: %s\n' "$1" >&2; exit 1; }
 
+# -e NAME without a value passes the variable only when it is set here: the
+# fake's test knobs (docker/fake/sca) reach the container, nothing else.
 run() {
   docker run --rm --ulimit stack=33554432 \
     --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
+    -e SCA_FAKE_LEVELS -e SCA_FAKE_READ_ERROR \
     -v "$PWD:/src" -w /src "$IMAGE" "$@"
 }
 
@@ -59,5 +62,23 @@ rc=$?; [ "$rc" -eq 99 ] || fail "missing path must exit 99, got $rc"
 
 run --no-such-switch >/dev/null 2>&1
 rc=$?; [ "$rc" -eq 99 ] || fail "unknown switch must exit 99, got $rc"
+
+# The other graded exit codes, only reachable through the fake's knobs
+# (docker/fake/sca): knob <expected rc> <SCA_FAKE_LEVELS> <SCA_FAKE_READ_ERROR> [switches]
+knob() {
+  want=$1; lv=$2; re=$3; shift 3
+  ( export SCA_FAKE_LEVELS="$lv" SCA_FAKE_READ_ERROR="$re"
+    run --path examples/ShowcaseDemo --quiet "$@" >/dev/null 2>&1 )
+  rc=$?
+  [ "$rc" -eq "$want" ] || fail "SCA_FAKE_LEVELS=$lv SCA_FAKE_READ_ERROR=$re $*: want exit $want, got $rc"
+}
+if [ "$MODE" = fake ]; then
+  knob 0 none 0
+  knob 1 note 0
+  knob 2 warning,note 0
+  knob 4 none 1
+  knob 4 note 1 --fail-on warning
+  knob 0 none 1 --fail-on none
+fi
 
 echo 'SMOKE OK'
