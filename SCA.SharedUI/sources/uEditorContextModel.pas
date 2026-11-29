@@ -148,16 +148,31 @@ function OmittedLineIndex(const AModel: TFindingMenuModel): Integer;
 // Bytegleich, gleiche Laenge. Zwei leere Folgen sind gleich.
 function SameBytes(const A, B: TBytes): Boolean;
 
+// Strikt gueltiges UTF-8? Nein bei einer Folge, die nicht mit einem
+// Startbyte beginnt (80..BF), einem Startbyte C0/C1 oder F5..FF, einer
+// zu kurzen Folge (auch am Ende abgeschnitten), einer zu langen Kodierung
+// (Overlong, z. B. C0 AF oder E0 80 80), einem Surrogat U+D800..U+DFFF und
+// allem ueber U+10FFFF. Leer und reines ASCII: ja.
+function IsValidUtf8(const ABytes: TBytes): Boolean;
+
 // Ist der Editor-Puffer (UTF-8-Bytes ohne BOM, wie IOTAEditReader sie
-// liefert) inhaltsgleich mit den ROHEN Bytes der Datei? Geprueft wird jede
-// Lesart, in der die IDE die Datei geladen haben kann:
+// liefert) inhaltsgleich mit den ROHEN Bytes der Datei? Verglichen wird
+// mit der EINEN Lesart, in der die IDE die Datei geladen hat:
 //   UTF-8-BOM            die Bytes hinter dem BOM
 //   UTF-16-BOM (LE/BE)   dekodiert und nach UTF-8 gewandelt
-//   ohne BOM             die Bytes selbst (UTF-8, ASCII), sonst als ANSI
-//                        (Codepage des Systems) dekodiert und nach UTF-8
-// True nur bei Gleichheit unter einer dieser Lesarten. Eine falsche Lesart
-// kann nur zu False fuehren (dann fragt die IDE) - fuer ein falsches True
-// muesste der Puffer zufaellig genau die Fehldekodierung der Datei tragen.
+//   ohne BOM, gueltiges UTF-8 (IsValidUtf8; auch ASCII und leer)
+//                        NUR die Bytes selbst
+//   ohne BOM, sonst      als ANSI (Codepage des Systems) dekodiert und
+//                        nach UTF-8
+// Gemessen 2026-11-29 (Nico, RAD Studio 13): die IDE zeigt eine BOM-lose
+// UTF-8-Datei mit Umlauten richtig an, liest gueltiges UTF-8 ohne BOM also
+// als UTF-8. ANNAHME (nicht gemessen): ist die BOM-lose Datei KEIN
+// gueltiges UTF-8, liest die IDE sie als ANSI (Delphi-Voreinstellung).
+// Bis dahin galt ohne BOM bytegleich ODER ANSI-dekodiert gleich - ein
+// Puffer, der den ANSI-Zeichensalat einer gueltigen UTF-8-Datei trug (so
+// getippt oder korrigiert), galt als gleich, obwohl die IDE die Datei
+// anders gelesen hatte: das Modul schloss ohne Rueckfrage, die Arbeit war
+// weg. Eine falsche Lesart darf nur zu False fuehren (dann fragt die IDE).
 function BufferMatchesDisk(const ABufferUtf8, ADiskBytes: TBytes): Boolean;
 
 // Darf das Modul ohne Rueckfrage zu? AEditors: alle Datei-Editoren des
@@ -259,6 +274,63 @@ begin
         Exit(False);
 end;
 
+function IsValidUtf8(const ABytes: TBytes): Boolean;
+// Dieselbe Strenge wie uFileTextCache.IsValidUtf8 (RFC 3629; dort nur in
+// der implementation, und das Plugin ruft keine neue Engine-API - eigene
+// Kopie). Nur Byte-Arithmetik, keine Zeichenliterale: '#128' waere unter
+// HIGHCHARUNICODE OFF ein AnsiChar (U+20AC), siehe char_literal_gate.
+var
+  i, k, N    : Integer;
+  B          : Byte;
+  Need       : Integer;   // Folgebytes hinter dem Startbyte
+  Cp, MinCp  : Integer;   // Codepunkt; kleinster ohne Overlong
+begin
+  Result := False;
+  N := Length(ABytes);
+  i := 0;
+  while i < N do
+  begin
+    B := ABytes[i];
+    if B < $80 then
+    begin
+      Inc(i);
+      Continue;
+    end;
+    if (B >= $C2) and (B <= $DF) then
+    begin
+      Need  := 1;
+      Cp    := B and $1F;
+      MinCp := $80;
+    end
+    else if (B >= $E0) and (B <= $EF) then
+    begin
+      Need  := 2;
+      Cp    := B and $0F;
+      MinCp := $800;
+    end
+    else if (B >= $F0) and (B <= $F4) then
+    begin
+      Need  := 3;
+      Cp    := B and $07;
+      MinCp := $10000;
+    end
+    else
+      Exit;   // 80..BF ohne Startbyte, C0/C1 (immer Overlong), F5..FF
+    // Abgeschnitten: die Folgebytes i+1..i+Need muessen alle vorhanden sein.
+    if i + Need >= N then Exit;
+    for k := 1 to Need do
+    begin
+      B := ABytes[i + k];
+      if (B and $C0) <> $80 then Exit;
+      Cp := (Cp shl 6) or (B and $3F);
+    end;
+    if (Cp < MinCp) or (Cp > $10FFFF) then Exit;
+    if (Cp >= $D800) and (Cp <= $DFFF) then Exit;
+    Inc(i, Need + 1);
+  end;
+  Result := True;
+end;
+
 function Utf8OfDecoded(AEncoding: TEncoding; const ABytes: TBytes;
   AOffset: Integer): TBytes;
 // Die Bytes ab AOffset in AEncoding gelesen, als UTF-8 ohne BOM. Nichts
@@ -289,10 +361,13 @@ begin
     Exit(SameBytes(ABufferUtf8,
       Utf8OfDecoded(TEncoding.BigEndianUnicode, ADiskBytes, 2)));
   end;
-  if SameBytes(ABufferUtf8, ADiskBytes) then Exit(True);
-  // Leere Datei, aber nicht leerer Puffer (oder umgekehrt): ungleich - und
-  // GetString auf einer leeren Folge braucht es nicht.
-  if (Length(ADiskBytes) = 0) or (Length(ABufferUtf8) = 0) then Exit(False);
+  // Ohne BOM nur die Lesart der IDE (Messung 2026-11-29, siehe Interface):
+  // gueltiges UTF-8 - auch eine leere Datei - NUR bytegleich, nie zusaetzlich
+  // ANSI-dekodiert.
+  if IsValidUtf8(ADiskBytes) then
+    Exit(SameBytes(ABufferUtf8, ADiskBytes));
+  // Kein gueltiges UTF-8 (also auch nicht leer): die IDE liest ANSI. Den
+  // Rohbytes selbst kann der Puffer nicht gleichen - er ist immer UTF-8.
   Result := SameBytes(ABufferUtf8, Utf8OfDecoded(TEncoding.ANSI, ADiskBytes, 0));
 end;
 

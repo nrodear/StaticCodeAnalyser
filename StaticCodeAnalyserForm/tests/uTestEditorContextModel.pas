@@ -15,7 +15,10 @@ unit uTestEditorContextModel;
 // Sicherheitsregel der Tests: im Zweifel mcdAsk.
 // TTestBufferMatchesDisk: der Vergleich dahinter - SameBytes, und
 // BufferMatchesDisk mit jeder Lesart der Datei (UTF-8 mit/ohne BOM, UTF-16
-// LE/BE, ANSI); eine Abweichung darf nie als gleich durchgehen.
+// LE/BE, ANSI); eine Abweichung darf nie als gleich durchgehen. Ohne BOM
+// gilt nur die Lesart der IDE (2026-11-29): gueltiges UTF-8 (IsValidUtf8,
+// strikt) NUR bytegleich, sonst ANSI - der ANSI-Zeichensalat einer
+// gueltigen UTF-8-Datei im Puffer ist UNGLEICH.
 
 interface
 
@@ -94,6 +97,16 @@ type
     [Test] procedure Match_OneCharTyped_False;
     [Test] procedure Match_UsesEntryAddedByIde_False;
     [Test] procedure Match_LineEndingsAreNotNormalised_False;
+    // Ohne BOM nur die Lesart der IDE (2026-11-29)
+    [Test] procedure Match_Utf8NoBom_AnsiMisreadBuffer_False;
+    [Test] procedure Match_Cp1252Bytes_Utf8Buffer;
+    [Test] procedure Match_PureAscii_BothReadingsAgree;
+    [Test] procedure Match_Utf8TruncatedAtEnd_AnsiPath;
+    [Test] procedure Match_Utf8Overlong_AnsiPath;
+    // IsValidUtf8
+    [Test] procedure ValidUtf8_EmptyAndAscii;
+    [Test] procedure ValidUtf8_Boundaries_Accepted;
+    [Test] procedure ValidUtf8_Malformed_Rejected;
   end;
 
 implementation
@@ -820,6 +833,124 @@ end;
 procedure TTestBufferMatchesDisk.Match_LineEndingsAreNotNormalised_False;
 begin
   Assert.IsFalse(BufferMatchesDisk(Utf8Of('a'#10'b'), Utf8Of('a'#13#10'b')));
+end;
+
+// Der Puffer in der Lesart, die die IDE fuer eine BOM-lose Datei haette,
+// wenn sie ANSI laese: die Bytes mit der Codepage des Systems dekodiert.
+function AnsiReadingOf(const ADisk: TBytes): TBytes;
+begin
+  Result := Utf8Of(TEncoding.ANSI.GetString(ADisk));
+end;
+
+procedure TTestBufferMatchesDisk.Match_Utf8NoBom_AnsiMisreadBuffer_False;
+var
+  Disk    : TBytes;
+  Misread : TBytes;
+begin
+  // Die Luecke bis 2026-11-29: die IDE liest gueltiges UTF-8 ohne BOM als
+  // UTF-8 (gemessen, RAD Studio 13). Traegt der Puffer den ANSI-Zeichensalat
+  // derselben Bytes (so getippt oder korrigiert), hat der Nutzer die Datei
+  // GEAENDERT - bisher galt das als gleich, das Modul schloss ohne Rueckfrage.
+  Disk    := Utf8Of(UMLAUT_TEXT);
+  Misread := AnsiReadingOf(Disk);
+  Assert.IsTrue(IsValidUtf8(Disk), 'Vorbedingung: gueltiges UTF-8');
+  Assert.IsFalse(SameBytes(Misread, Disk), 'Vorbedingung: Lesarten verschieden');
+  Assert.IsFalse(BufferMatchesDisk(Misread, Disk),
+    'ANSI-Fehllesart einer gueltigen UTF-8-Datei ist nicht die Datei');
+  Assert.IsTrue(BufferMatchesDisk(Disk, Disk), 'die UTF-8-Lesart bleibt gleich');
+end;
+
+procedure TTestBufferMatchesDisk.Match_Cp1252Bytes_Utf8Buffer;
+var
+  Disk : TBytes;
+begin
+  // 'Gr', o-Umlaut, scharfes s, 'e' in cp1252: F6 ist kein gueltiges
+  // UTF-8-Startbyte, die IDE liest ANSI. Der Puffer traegt denselben Text
+  // als UTF-8 (unabhaengig von der Codepage der Testmaschine gebildet).
+  Disk := TBytes.Create($47, $72, $F6, $DF, $65);
+  Assert.IsFalse(IsValidUtf8(Disk), 'Vorbedingung: kein gueltiges UTF-8');
+  Assert.IsTrue(BufferMatchesDisk(AnsiReadingOf(Disk), Disk));
+  Assert.IsFalse(BufferMatchesDisk(AnsiReadingOf(Disk) + Utf8Of('x'), Disk));
+end;
+
+procedure TTestBufferMatchesDisk.Match_PureAscii_BothReadingsAgree;
+var
+  Disk : TBytes;
+begin
+  // Reines ASCII: beide Lesarten sind dieselben Bytes - nichts aendert sich.
+  Disk := Utf8Of(UNIT_LINE);
+  Assert.IsTrue(IsValidUtf8(Disk));
+  Assert.IsTrue(SameBytes(AnsiReadingOf(Disk), Disk), 'Vorbedingung');
+  Assert.IsTrue(BufferMatchesDisk(Utf8Of(UNIT_LINE), Disk));
+  Assert.IsFalse(BufferMatchesDisk(Utf8Of('unit a;'#13#10), Disk));
+end;
+
+procedure TTestBufferMatchesDisk.Match_Utf8TruncatedAtEnd_AnsiPath;
+var
+  Disk : TBytes;
+begin
+  // Gueltiges UTF-8 mit einem abgeschnittenen Startbyte C3 am Ende: kein
+  // gueltiges UTF-8 mehr, also die ANSI-Lesart - auch fuer den gueltigen
+  // Anfang. Die UTF-8-Lesart des Anfangs ist nicht die Lesart der IDE.
+  Disk := Utf8Of('Gr'#$00F6'e') + TBytes.Create($C3);
+  Assert.IsFalse(IsValidUtf8(Disk), 'Vorbedingung: abgeschnitten');
+  Assert.IsTrue(BufferMatchesDisk(AnsiReadingOf(Disk), Disk));
+  Assert.IsFalse(BufferMatchesDisk(Utf8Of('Gr'#$00F6'e'), Disk));
+end;
+
+procedure TTestBufferMatchesDisk.Match_Utf8Overlong_AnsiPath;
+var
+  Disk : TBytes;
+begin
+  // C0 AF ist '/' als Overlong - kein gueltiges UTF-8, also ANSI. Wer das
+  // Overlong als '/' liest, liest es anders als die IDE.
+  Disk := TBytes.Create($61, $C0, $AF, $62);
+  Assert.IsFalse(IsValidUtf8(Disk), 'Vorbedingung: Overlong');
+  Assert.IsTrue(BufferMatchesDisk(AnsiReadingOf(Disk), Disk));
+  Assert.IsFalse(BufferMatchesDisk(Utf8Of('a/b'), Disk));
+end;
+
+procedure ExpectUtf8(AExpected: Boolean; const ABytes: TBytes; const AWhy: string);
+begin
+  Assert.AreEqual<Boolean>(AExpected, IsValidUtf8(ABytes), AWhy);
+end;
+
+procedure TTestBufferMatchesDisk.ValidUtf8_EmptyAndAscii;
+begin
+  ExpectUtf8(True, nil, 'leer');
+  ExpectUtf8(True, TBytes.Create($00, $41, $7F), 'ASCII bis 7F');
+end;
+
+procedure TTestBufferMatchesDisk.ValidUtf8_Boundaries_Accepted;
+begin
+  ExpectUtf8(True, TBytes.Create($C2, $80), 'U+0080');
+  ExpectUtf8(True, TBytes.Create($DF, $BF), 'U+07FF');
+  ExpectUtf8(True, TBytes.Create($E0, $A0, $80), 'U+0800');
+  ExpectUtf8(True, TBytes.Create($ED, $9F, $BF), 'U+D7FF vor den Surrogaten');
+  ExpectUtf8(True, TBytes.Create($EE, $80, $80), 'U+E000 hinter den Surrogaten');
+  ExpectUtf8(True, TBytes.Create($EF, $BF, $BF), 'U+FFFF');
+  ExpectUtf8(True, TBytes.Create($F0, $90, $80, $80), 'U+10000');
+  ExpectUtf8(True, TBytes.Create($F4, $8F, $BF, $BF), 'U+10FFFF');
+  ExpectUtf8(True, Utf8Of(UMLAUT_TEXT), 'Umlaute');
+end;
+
+procedure TTestBufferMatchesDisk.ValidUtf8_Malformed_Rejected;
+begin
+  ExpectUtf8(False, TBytes.Create($80), 'Folgebyte ohne Startbyte');
+  ExpectUtf8(False, TBytes.Create($41, $BF), 'Folgebyte BF ohne Startbyte');
+  ExpectUtf8(False, TBytes.Create($C0, $AF), 'Overlong C0');
+  ExpectUtf8(False, TBytes.Create($C1, $BF), 'Overlong C1');
+  ExpectUtf8(False, TBytes.Create($E0, $9F, $BF), 'Overlong dreibytig');
+  ExpectUtf8(False, TBytes.Create($F0, $8F, $BF, $BF), 'Overlong vierbytig');
+  ExpectUtf8(False, TBytes.Create($ED, $A0, $80), 'Surrogat U+D800');
+  ExpectUtf8(False, TBytes.Create($ED, $BF, $BF), 'Surrogat U+DFFF');
+  ExpectUtf8(False, TBytes.Create($F4, $90, $80, $80), 'U+110000');
+  ExpectUtf8(False, TBytes.Create($F5, $80, $80, $80), 'Startbyte F5');
+  ExpectUtf8(False, TBytes.Create($FF), 'Byte FF');
+  ExpectUtf8(False, TBytes.Create($41, $C3), 'abgeschnitten zweibytig');
+  ExpectUtf8(False, TBytes.Create($E2, $82), 'abgeschnitten dreibytig');
+  ExpectUtf8(False, TBytes.Create($F0, $9F, $98), 'abgeschnitten vierbytig');
+  ExpectUtf8(False, TBytes.Create($C3, $41), 'Folgebyte fehlt');
 end;
 
 initialization
