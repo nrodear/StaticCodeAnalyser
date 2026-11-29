@@ -29,6 +29,7 @@ type
     [Test] procedure AutoOnNonRepo_ReturnsNilWithReason;
     [Test] procedure DiffOnNonRepo_ReturnsNilWithReason;
     [Test] procedure GetChangedWithVkNone_ReturnsNil;
+    [Test] procedure GitPathToNative_Windows_UsesBackslash;
   end;
 
 implementation
@@ -105,6 +106,16 @@ begin
   finally
     Files.Free;
   end;
+end;
+
+procedure TTestVcsChanges.GitPathToNative_Windows_UsesBackslash;
+begin
+  // git/svn liefern '/'; unter Windows muss daraus der native Trenner
+  // werden - sonst passen die Pfade nicht zu den Scan-Dateien (Linux-CLI:
+  // dort bleibt '/' stehen, der Zweig ist hier nicht pruefbar).
+  Assert.AreEqual<string>('src\a\b.pas', GitPathToNative('src/a/b.pas'));
+  Assert.AreEqual<string>('b.pas', GitPathToNative('b.pas'));
+  Assert.AreEqual<string>('', GitPathToNative(''));
 end;
 
 initialization

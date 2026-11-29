@@ -102,6 +102,12 @@ type
       ADialect: TSourceDialect): TStringList; static;
   end;
 
+// git/svn liefern Pfade mit '/'; Windows: auf '\' umstellen, POSIX:
+// unveraendert. Im Interface (bis 2026-11-29 unit-privat) NUR fuer die
+// Testbarkeit: uTestVcsChanges prueft die Windows-Umstellung direkt, ohne
+// ein echtes git-Repo anzulegen (Review Linux-CLI).
+function GitPathToNative(const APath: string): string;
+
 implementation
 
 // noinspection-file BeginEndRequired, ConcatToFormat, ConsecutiveSection, CyclomaticComplexity, DeepNesting, GroupedDeclaration, IfElseBegin, LengthUnderflow, LongMethod, NestedTry, NilComparison, PublicField, TooLongLine, UnsortedUses, UnusedLocalVar, UnusedParameter, UnusedPublicMember
