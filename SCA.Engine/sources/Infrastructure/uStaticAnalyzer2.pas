@@ -137,7 +137,9 @@ implementation
 
 uses
   uGateStats,   // gGateHits - Parallel-Gate, s. UseParallel
-  Winapi.Windows,   // OutputDebugString (IndexRoot-Warnung, Scan-Scope 2026-07-20)
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,   // (IndexRoot-Warnung jetzt ueber uCrashDiag.DebugTrace)
+  {$ENDIF}
   System.IOUtils, System.Diagnostics,
   // Perf Stufe 2 (2026-07-25): Per-File-Parallelisierung des Main-Loops.
   System.Threading, System.SyncObjs, uParallelScan,
@@ -3293,7 +3295,7 @@ begin
       begin
         IndexList := TStaticFiles.TryGetAllPasFiles(AIndexRoot, IndexErr);
         if IndexErr <> '' then
-          OutputDebugString(PChar('SCA IndexRoot: ' + IndexErr));
+          DebugTrace('SCA IndexRoot: ' + IndexErr);
         if IndexList <> nil then
         begin
           // Union: Analyse-Dateien AUSSERHALB des IndexRoot gehoeren trotzdem

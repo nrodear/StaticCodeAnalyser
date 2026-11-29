@@ -125,6 +125,13 @@ var
 ///   Lesefehler-Fund weiter statt mit Exit 99 abzubrechen (E4-Messung:
 ///   Win32, 28 Worker x 32 MB Stapel-Reserve).
 /// </remarks>
+// Entwickler-Diagnose ohne UI-/CLI-Kanal (2026-11-29, Linux-CLI): EINE
+// Stelle statt OutputDebugString in jeder Unit. Windows: unveraendert
+// OutputDebugString (Debugger/DebugView). POSIX: auf stderr, aber nur wenn
+// SCA_DEBUG_TRACE gesetzt ist - sonst bliebe die CLI-Ausgabe dort nicht
+// dieselbe wie unter Windows.
+procedure DebugTrace(const AText: string);
+
 function IsFatalScanException(E: TObject): Boolean;
 
 /// <summary>
@@ -378,6 +385,16 @@ end;
 function CrashDiagModuleBase: UIntPtr;
 begin
   Result := UIntPtr(HInstance);
+end;
+
+procedure DebugTrace(const AText: string);
+begin
+  {$IFDEF MSWINDOWS}
+  OutputDebugString(PChar(AText));
+  {$ELSE}
+  if System.SysUtils.GetEnvironmentVariable('SCA_DEBUG_TRACE') <> '' then
+    WriteLn(ErrOutput, AText);
+  {$ENDIF}
 end;
 
 function IsFatalScanException(E: TObject): Boolean;

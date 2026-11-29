@@ -328,7 +328,7 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  Winapi.Windows, System.Math, System.IOUtils,
+  {$IFDEF MSWINDOWS}Winapi.Windows,{$ENDIF} System.Math, System.IOUtils,
   uCrashDiag;   // IsFatalScanException (E3): Lade-Fangstellen reichen Stapel/Speicher durch
 
 // ---------------------------------------------------------------------------
@@ -678,8 +678,10 @@ procedure SafeGetFileStat(const FileName: string;
 // Liest mtime + Size oder liefert 0/0 wenn die Datei nicht (mehr) existiert.
 // Beides zusammen ist robuster gegen sub-Sekunden-Re-Writes mit
 // veraenderter Groesse (FileAge-Granularity ist meist 1-2 Sekunden).
+{$IFDEF MSWINDOWS}
 var
   Info : TWin32FileAttributeData;
+{$ENDIF}
 begin
   MTime := 0;
   Size  := 0;
@@ -690,8 +692,13 @@ begin
     MTime := 0;
   end;
   try
+    {$IFDEF MSWINDOWS}
     if GetFileAttributesEx(PChar(FileName), GetFileExInfoStandard, @Info) then
       Size := (Int64(Info.nFileSizeHigh) shl 32) or Int64(Info.nFileSizeLow);
+    {$ELSE}
+    // POSIX: stat ueber die RTL; wirft GetSize, faengt das except unten.
+    Size := TFile.GetSize(FileName);
+    {$ENDIF}
   except
     Size := 0;
   end;

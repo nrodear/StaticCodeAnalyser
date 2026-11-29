@@ -630,9 +630,10 @@ implementation
 // danach freigegeben).
 
 uses
-  Winapi.Windows, System.IOUtils,
+  {$IFDEF MSWINDOWS}Winapi.Windows,{$ENDIF} System.IOUtils,
   uIgnoreList, uSCAConsts, uCustomRuleDetector, uRuleCatalog,
   uPathOverrides,
+  uCrashDiag,   // DebugTrace - Diagnose plattformneutral
   uEngineLock;  // Acquire/ReleaseEngineLock - Schnappschuss der Discovery-
                 // Globals in PersistDiscoveredClasses. Blatt-Unit statt der
                 // Fassade uEngineApi (Review Bereich C, Major 11): die zog
@@ -2359,19 +2360,19 @@ begin
         begin
           // Konsolen-Output fuer Standalone, IDE-Plugin sieht das im
           // OutputDebugString-Stream. Kein Crash, kein Modal-Dialog.
-          OutputDebugString(PChar(Format(
+          DebugTrace(Format(
             'StaticCodeAnalyser: Custom-Rules-Datei nicht ladbar (%s): %s',
-            [ResolvedPath, E.Message])));
+            [ResolvedPath, E.Message]));
           uCustomRuleDetector.TCustomRuleDetector.ClearRules;
         end;
       end;
     end
     else
     begin
-      OutputDebugString(PChar(Format(
+      DebugTrace(Format(
         'StaticCodeAnalyser: CustomRulesFile nicht gefunden: "%s" '+
         '(gesucht in ProjectRoot="%s", ConfigDir, ExeDir)',
-        [FCustomRulesFile, AProjectRoot])));
+        [FCustomRulesFile, AProjectRoot]));
       uCustomRuleDetector.TCustomRuleDetector.ClearRules;
     end;
   end

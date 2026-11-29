@@ -354,7 +354,9 @@ function KnownProfileNames: TArray<string>;
 implementation
 
 uses
-  Winapi.Windows,   // OutputDebugString (ProjectScope-Warnungen)
+  {$IFDEF MSWINDOWS}
+  Winapi.Windows,   // (Diagnose jetzt ueber uCrashDiag.DebugTrace)
+  {$ENDIF}
   System.IOUtils,
   System.Generics.Defaults,   // TIStringComparer - IsKnownProfile wie der Katalog
   uEngineLock,      // prozessweiter Engine-Lock (Blatt-Unit, Review C Major 11)
@@ -944,7 +946,7 @@ begin
           // Kanal (OutputDebugString) - ein stderr-Kanal braeuchte einen
           // Warnings-Rueckgabeweg ueber TScanResult (Konzept par.9, offen).
           for W in Warnings do
-            OutputDebugString(PChar('SCA ProjectScope: ' + W));
+            DebugTrace('SCA ProjectScope: ' + W);
         finally
           MemberProjs.Free;
           Warnings.Free;
