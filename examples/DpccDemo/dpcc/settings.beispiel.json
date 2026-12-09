@@ -1,0 +1,10 @@
+{
+  "completion": {
+    "schemaFiles": ["dpcc/**/*.sql"],
+    "fieldNameRoutines": [
+      { "name": "GetStr", "nameIndex": 1, "dataSetIndex": 0 },
+      { "name": "TDpccDataSetHelper.Str", "nameIndex": 0 },
+      { "name": "SetParam", "nameIndex": 1, "dataSetIndex": 0, "kind": "param" }
+    ]
+  }
+}
