@@ -8,8 +8,6 @@ oder via CLI-Flag `--custom-rules <file>` aktiviert.
 
 [`ShowcaseDemo/`](ShowcaseDemo/README.md) - VCL-Demo für das Video: rund 190-290 Funde, jede mit Delphi-Code zeigbare Regel mit mindestens einem Fund (außer SCA175), jede reDelphix-Code-Aktion mindestens einmal angeboten; Drehbuch: [`ShowcaseDemo/DREHBUCH.md`](ShowcaseDemo/DREHBUCH.md).
 
-[`DpccDemo/`](DpccDemo/DPCC.md) - VCL-Demo für das Vervollständigungs-Plugin dpcc: jede Tippsituation mit einer markierten Stelle (`dpcc S01` …), getrennt vom ShowcaseDemo, damit dessen Fundzahlen stimmen; Drehbuch: [`DpccDemo/DPCC.md`](DpccDemo/DPCC.md).
-
 ## Verfügbare Profile
 
 | Datei | Fokus | Severity-Verteilung | Use-Case |
