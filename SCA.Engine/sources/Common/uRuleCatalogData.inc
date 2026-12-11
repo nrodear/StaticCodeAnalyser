@@ -3023,10 +3023,11 @@ const
         'FDQuery1.Filtered := True;';
       GoodEx   : 'FDQuery1.Filter := ''Name = '' + QuotedStr(Edit1.Text);' + #13#10 +
         'FDQuery1.Filtered := True;';
-      Anchor   : '';
-      FixMode  : '';
-      EditorHelp: False;
-      EditorHelps: ''
+      Anchor   : 'assign';
+      FixMode  : 'assisted';
+      EditorHelp: True;
+      EditorHelps: 'SCA218:changes:mask-with-quotedstr,SCA218.2:changes:force-number-inttostr-strtoint,SCA218.3:template:copy-onfilterrecord-template-to-clipboard,SCA218.4:template:copy-sql-condition-with-parameter-to-clipboard,SCA218.5:template:copy-locate-call-to-clip' +
+        'board'
     )
   );
 

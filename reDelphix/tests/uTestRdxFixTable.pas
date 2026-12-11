@@ -67,10 +67,10 @@ const
   // Gekennzeichnet (Changes) sind SCA007, SCA120, die Hilfen der Charge H4,
   // SCA121, SCA196, SCA115, SCA093, SCA161, SCA046, SCA002, SCA159 und
   // SCA065 sowie SCA137, SCA167, SCA144, SCA154, SCA017, SCA131, SCA169,
-  // SCA127, SCA174, SCA199, SCA111 und SCA112; SCA149, SCA096, SCA097 und
+  // SCA127, SCA174, SCA199, SCA111, SCA112 und SCA218; SCA149, SCA096, SCA097 und
   // SCA086 kennzeichnet der Planer, die zweiten Eintraege von SCA128/SCA059
   // kennzeichnen sich selbst.
-  EXPECTED: array[0..101] of TExpectedRow = (
+  EXPECTED: array[0..102] of TExpectedRow = (
     (Kind: fkExplicitTObjectInheritance; Plan: 'PlanExplicitTObject';
      Caption: 'Remove (TObject) from the class declaration';
      Changes: False; Alt: ''; AltCaption: ''),
@@ -393,7 +393,12 @@ const
     // SCA028 (2026-11-12, Runde 2).
     (Kind: fkDfmDeadEvent; Plan: 'PlanDfmDeadEvent';
      Caption: 'Delete the dead event binding';
-     Changes: False; Alt: ''; AltCaption: '')
+     Changes: False; Alt: ''; AltCaption: ''),
+    // SCA218 (2026-12-11, Konzept_FilterInjection 5.1).
+    (Kind: fkDataSetFilterInjection; Plan: 'PlanFilterQuote';
+     Caption: 'Mask %s with QuotedStr';
+     Changes: True; Alt: 'PlanFilterNumber';
+     AltCaption: 'Force a number: IntToStr(StrToInt(%s))')
   );
 
 procedure TTestRdxFixTable.EveryRow_HasPlanHintAndCaption;
@@ -664,8 +669,9 @@ begin
       F.Free;
     end;
   end;
-  Assert.AreEqual<Integer>(9, n,
-    'SCA168, SCA020, SCA093, SCA046, SCA128, SCA059, SCA017, SCA127, SCA061');
+  Assert.AreEqual<Integer>(10, n,
+    'SCA168, SCA020, SCA093, SCA046, SCA128, SCA059, SCA017, SCA127, SCA061, '
+    + 'SCA218');
 end;
 
 initialization

@@ -5218,6 +5218,16 @@
       "cwe": ["CWE-943", "CWE-89"],
       "owasp": ["A03:2021-Injection"],
       "detectorUnit": "uDataSetFilterInjection.pas",
+      "anchor": "assign",
+      "fixMode": "assisted",
+      "editorHelp": true,
+      "editorHelps": [
+        { "id": "SCA218", "effect": "changes", "slug": "mask-with-quotedstr" },
+        { "id": "SCA218.2", "effect": "changes", "slug": "force-number-inttostr-strtoint" },
+        { "id": "SCA218.3", "effect": "template", "slug": "copy-onfilterrecord-template-to-clipboard" },
+        { "id": "SCA218.4", "effect": "template", "slug": "copy-sql-condition-with-parameter-to-clipboard" },
+        { "id": "SCA218.5", "effect": "template", "slug": "copy-locate-call-to-clipboard" }
+      ],
       "examples": {
         "bad":  "FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';\nFDQuery1.Filtered := True;",
         "good": "FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);\nFDQuery1.Filtered := True;"

@@ -217,6 +217,10 @@ program reDelphix.Test;
 //                                 (Deklaration und Implementierung)
 //   * uTestRdxFuncNameFix       - SCA204 Result statt Funktionsname
 //   * uTestRdxFormatterMarkerFix - SCA206 Formatter-Marker exakt schreiben
+//   * uTestRdxFilterQuoteFix    - SCA218 Wert mit QuotedStr maskieren,
+//                                 Zahl erzwingen, Weigerungen
+//   * uTestRdxFilterTemplate    - SCA218 Vorlagen OnFilterRecord, SQL mit
+//                                 Parameter, Locate
 //   * uTestRdxContextRunner     - Code-Aktionen ohne Fund am Caret
 //                                 (Charge B): Konstrukt unter dem Caret,
 //                                 Lokale Konstante, try/finally um Create
@@ -353,6 +357,8 @@ uses
   uRdxPlacesRunner in '..\source\uRdxPlacesRunner.pas',
   uRdxFuncNameFix in '..\source\uRdxFuncNameFix.pas',
   uRdxFormatterMarkerFix in '..\source\uRdxFormatterMarkerFix.pas',
+  uRdxFilterQuoteFix in '..\source\uRdxFilterQuoteFix.pas',
+  uRdxFilterTemplate in '..\source\uRdxFilterTemplate.pas',
   uRdxCondExpr in '..\source\uRdxCondExpr.pas',
   uRdxIfFixes in '..\source\uRdxIfFixes.pas',
   uRdxCondFixes in '..\source\uRdxCondFixes.pas',
@@ -452,6 +458,8 @@ uses
   uTestRdxInheritedEmptyFix in 'uTestRdxInheritedEmptyFix.pas',
   uTestRdxFuncNameFix in 'uTestRdxFuncNameFix.pas',
   uTestRdxFormatterMarkerFix in 'uTestRdxFormatterMarkerFix.pas',
+  uTestRdxFilterQuoteFix in 'uTestRdxFilterQuoteFix.pas',
+  uTestRdxFilterTemplate in 'uTestRdxFilterTemplate.pas',
   uTestRdxContextRunner in 'uTestRdxContextRunner.pas',
   uTestRdxContextFormat in 'uTestRdxContextFormat.pas',
   uTestRdxContextIf in 'uTestRdxContextIf.pas',
