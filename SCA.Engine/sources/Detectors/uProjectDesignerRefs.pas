@@ -44,6 +44,14 @@ type
     // Fund aus einer Regel-Meldung, ohne Gating (Tests, Detect).
     class function FindingOf(const AIssue: TProjRefIssue;
       AKind: TFindingKind): TLeakFinding; static;
+  strict private
+    class procedure CollectProjects(const AProjectFile: string;
+      AMemberProjects, AProjects: TStrings); static;
+    // Fundart, Profil (DetectorEnabledKinds) und Mindestschwere.
+    class function Admitted(const AIssue: TProjRefIssue;
+      out AKind: TFindingKind): Boolean; static;
+    class function EmitAdmitted(AIssues: TList<TProjRefIssue>;
+      AResults: TObjectList<TLeakFinding>): Integer; static;
   end;
 
   // SCA213 DfmResourceMissing: Unit deklariert die Wurzelklasse ihrer
@@ -92,53 +100,105 @@ begin
   Result.LeakVariant := AIssue.Variant;
 end;
 
+// Schluessel einer Meldung: Datei und Zeile (SCA209 gegen SCA214/215).
+function LineKey(const AIssue: TProjRefIssue): string;
+begin
+  Result := LowerCase(AIssue.FileName) + '|' + IntToStr(AIssue.Line);
+end;
+
+class procedure TProjectDesignerRefsDetector.CollectProjects(
+  const AProjectFile: string; AMemberProjects, AProjects: TStrings);
+var
+  M : string;
+begin
+  if SameText(ExtractFileExt(AProjectFile), '.dproj') then
+    AProjects.Add(AProjectFile)
+  else if SameText(ExtractFileExt(AProjectFile), '.groupproj') and
+          (AMemberProjects <> nil) then
+    for M in AMemberProjects do
+      if SameText(ExtractFileExt(M), '.dproj') then
+        AProjects.Add(M);
+end;
+
+class function TProjectDesignerRefsDetector.Admitted(
+  const AIssue: TProjRefIssue; out AKind: TFindingKind): Boolean;
+var
+  Sev : TLeakSeverity;
+begin
+  Result := False;
+  if not KindOfRule(AIssue.Rule, AKind) then Exit;
+  // Per-Kind-Gating: Profil und Schwelle entscheidet dieser Pfad selbst.
+  if (uSCAConsts.DetectorEnabledKinds <> []) and
+     not (AKind in uSCAConsts.DetectorEnabledKinds) then
+    Exit;
+  Sev := KIND_META[AKind].DefaultSeverity;
+  if AIssue.IsHint then
+    Sev := lsHint;
+  Result := Ord(Sev) <= Ord(uSCAConsts.DetectorMinSeverity);
+end;
+
+// SCA214/SCA215 gewinnen (Nico 2026-12-11): fehlt einer Frame- bzw.
+// Vorfahren-Unit nur der .dpr-Kommentar, melden SCA209 und SCA214/215
+// dieselbe .dpr-Zeile mit derselben Korrektur - SCA214/215 nennen
+// zusaetzlich die Folge (das Formular oeffnet nicht). Erst nach dem Gating
+// pruefen: ist SCA214/215 im Profil aus, bleibt SCA209 stehen.
+class function TProjectDesignerRefsDetector.EmitAdmitted(
+  AIssues: TList<TProjRefIssue>; AResults: TObjectList<TLeakFinding>): Integer;
+var
+  Kinds   : TArray<TFindingKind>;
+  Admit   : TArray<Boolean>;
+  OwnedAt : TStringList;
+  i       : Integer;
+begin
+  Result := 0;
+  SetLength(Kinds, AIssues.Count);
+  SetLength(Admit, AIssues.Count);
+  OwnedAt := TStringList.Create;
+  try
+    OwnedAt.Sorted := True;
+    OwnedAt.Duplicates := dupIgnore;
+    for i := 0 to AIssues.Count - 1 do
+    begin
+      Admit[i] := Admitted(AIssues[i], Kinds[i]);
+      if Admit[i] and
+         (Kinds[i] in [fkFrameUnitNotInProject, fkFormAncestorNotInProject]) then
+        OwnedAt.Add(LineKey(AIssues[i]));
+    end;
+    for i := 0 to AIssues.Count - 1 do
+    begin
+      if not Admit[i] then Continue;
+      if (Kinds[i] = fkDprFormRefMissing) and
+         (OwnedAt.IndexOf(LineKey(AIssues[i])) >= 0) then
+        Continue;
+      AResults.Add(FindingOf(AIssues[i], Kinds[i]));
+      Inc(Result);
+    end;
+  finally
+    OwnedAt.Free;
+  end;
+end;
+
 class function TProjectDesignerRefsDetector.Detect(const AProjectFile: string;
   AMemberProjects: TStrings; AResults: TObjectList<TLeakFinding>;
   AIgnore: TIgnoreList): Integer;
 var
   Projects : TStringList;
   Issues   : TList<TProjRefIssue>;
-  Issue    : TProjRefIssue;
-  Kind     : TFindingKind;
-  Sev      : TLeakSeverity;
   Pred     : TPathPredicate;
-  F        : TLeakFinding;
   P        : string;
-  i        : Integer;
 begin
   Result := 0;
   if (AResults = nil) or (AProjectFile = '') then Exit;
   Projects := TStringList.Create;
   Issues := TList<TProjRefIssue>.Create;
   try
-    if SameText(ExtractFileExt(AProjectFile), '.dproj') then
-      Projects.Add(AProjectFile)
-    else if SameText(ExtractFileExt(AProjectFile), '.groupproj') and
-            (AMemberProjects <> nil) then
-      for i := 0 to AMemberProjects.Count - 1 do
-        if SameText(ExtractFileExt(AMemberProjects[i]), '.dproj') then
-          Projects.Add(AMemberProjects[i]);
+    CollectProjects(AProjectFile, AMemberProjects, Projects);
+    Pred := nil;
     if Assigned(AIgnore) then
-      Pred := AIgnore.IsIgnored
-    else
-      Pred := nil;
+      Pred := AIgnore.IsIgnored;
     for P in Projects do
       TProjectDesignerFacts.AnalyzeProject(P, Issues, Pred);
-    for Issue in Issues do
-    begin
-      if not KindOfRule(Issue.Rule, Kind) then Continue;
-      // Per-Kind-Gating: Profil und Schwelle entscheidet dieser Pfad selbst.
-      if (uSCAConsts.DetectorEnabledKinds <> []) and
-         not (Kind in uSCAConsts.DetectorEnabledKinds) then
-        Continue;
-      Sev := KIND_META[Kind].DefaultSeverity;
-      if Issue.IsHint then
-        Sev := lsHint;
-      if Ord(Sev) > Ord(uSCAConsts.DetectorMinSeverity) then Continue;
-      F := FindingOf(Issue, Kind);
-      AResults.Add(F);
-      Inc(Result);
-    end;
+    Result := EmitAdmitted(Issues, AResults);
   finally
     Issues.Free;
     Projects.Free;

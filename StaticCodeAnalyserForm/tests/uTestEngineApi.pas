@@ -996,8 +996,9 @@ begin
 end;
 
 procedure TTestEngineApi.ProjectFileRules_RunByDefault;
-// Positivkontrolle: ohne den Schalter meldet A1_frame seinen SCA209 - sonst
-// bewiese der Schalter-Test unten nichts.
+// Positivkontrolle: ohne den Schalter meldet A1_frame seinen SCA214 (der
+// SCA209 derselben Zeile entfaellt, Nico 2026-12-11) - sonst bewiese der
+// Schalter-Test unten nichts.
 var
   Res : TScanResult;
   F   : TLeakFinding;
@@ -1007,8 +1008,8 @@ begin
   try
     N := 0;
     for F in Res.Findings do
-      if F.Kind = fkDprFormRefMissing then Inc(N);
-    Assert.AreEqual<Integer>(1, N, 'SCA209 im A1_frame-Projekt');
+      if F.Kind = fkFrameUnitNotInProject then Inc(N);
+    Assert.AreEqual<Integer>(1, N, 'SCA214 im A1_frame-Projekt');
   finally
     Res.Free;
   end;

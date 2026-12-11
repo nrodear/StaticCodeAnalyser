@@ -21,6 +21,7 @@ type
     [Test] procedure Decode_Identifier_IsNoLiteral;
     [Test] procedure Quote_OddApostrophes_Inside;
     [Test] procedure Operator_BeforeQuotedOperand;
+    [Test] procedure FieldNamePosition_OnlyBeforeComparison;
     [Test] procedure Operator_BareAndIn;
     [Test] procedure Grammar_OutsideStringsOnly;
     [Test] procedure Dialog_PipeOrMask;
@@ -89,6 +90,23 @@ begin
   Assert.IsTrue(TFilterExprFacts.InsideFilterQuote('Name = '''), 'offenes Quote');
   Assert.IsFalse(TFilterExprFacts.InsideFilterQuote('Name = ''a'' AND ID = '), 'geschlossen');
   Assert.IsFalse(TFilterExprFacts.InsideFilterQuote('ID = '), 'kein Quote');
+end;
+
+procedure TTestFilterExprFacts.FieldNamePosition_OnlyBeforeComparison;
+begin
+  // Feldname: kein Operator davor, Vergleich danach - oder in [..] / "..".
+  Assert.IsTrue(TFilterExprFacts.AtFieldNamePosition('', ' = '), 'X + '' = ''');
+  Assert.IsTrue(TFilterExprFacts.AtFieldNamePosition('A = 1 AND ', ' LIKE ''x%'''), 'nach AND, vor LIKE');
+  Assert.IsTrue(TFilterExprFacts.AtFieldNamePosition('', ' NOT IN (1,2)'), 'NOT IN');
+  Assert.IsTrue(TFilterExprFacts.AtFieldNamePosition('', ' IS NULL'), 'IS NULL');
+  Assert.IsTrue(TFilterExprFacts.AtFieldNamePosition('[', '] = 1'), 'in eckigen Klammern');
+  Assert.IsTrue(TFilterExprFacts.AtFieldNamePosition('"', '" = 1'), 'in doppelten Quotes');
+  // Wert oder Teilfilter: bleibt ein Fund.
+  Assert.IsFalse(TFilterExprFacts.AtFieldNamePosition('ID = ', ''), 'Wert nach =');
+  Assert.IsFalse(TFilterExprFacts.AtFieldNamePosition('Name = ''', ''''), 'Wert im Quote');
+  Assert.IsFalse(TFilterExprFacts.AtFieldNamePosition('', ' AND Active = 1'), 'Teilfilter vorn');
+  Assert.IsFalse(TFilterExprFacts.AtFieldNamePosition('', ''), 'ganzer Filter');
+  Assert.IsFalse(TFilterExprFacts.AtFieldNamePosition('Name = ''[', '] '''), '[ im Filter-String');
 end;
 
 procedure TTestFilterExprFacts.Operator_BeforeQuotedOperand;

@@ -32,6 +32,7 @@ type
     [Test] procedure FDTable_ServerVariant;
     [Test] procedure FDTable_WholeExpression_Reported;
     [Test] procedure FilterSqlAndServerFilter_GoToSca003;
+    [Test] procedure SubFilterBeforeAnd_StillReported;
   end;
 
   [TestFixture]
@@ -51,6 +52,7 @@ type
     [Test] procedure WithBlock_KnownFalseNegative;
     [Test] procedure ForeignDeclaredClass_NoFinding;
     [Test] procedure IntFormatMask_NoFinding;
+    [Test] procedure FieldNamePosition_NoFinding;
   end;
 
 implementation
@@ -580,6 +582,38 @@ begin
   AssertNone(FormSrc('', 'var' + NL + '  N: Integer;' + NL,
     '  FDQuery1.Filter := Format(''ID = %d'', [N]);' + NL),
     'Format nur mit Zahl-Platzhaltern');
+end;
+
+procedure TTestDataSetFilterInjectionNeg.FieldNamePosition_NoFinding;
+begin
+  // Nico 2026-12-11 (JVCL-Fund im Korpus): steht der Operand nur an der
+  // Stelle eines Feldnamens, meldet SCA218 nicht.
+  AssertNone(FormSrc('', '',
+    '  FDQuery1.Filter := Edit1.Text + '' = '' + QuotedStr(''A'');' + NL),
+    'Feldname vor =, Wert maskiert');
+  AssertNone(FormSrc('', '',
+    '  FDQuery1.Filter := ''['' + Edit1.Text + ''] = 1'';' + NL),
+    'Feldname in eckigen Klammern');
+  AssertNone(FormSrc('', '',
+    '  FDQuery1.Filter := Edit1.Text + '' LIKE ''''A%'''''';' + NL),
+    'Feldname vor LIKE');
+end;
+
+procedure TTestDataSetFilterInjection.SubFilterBeforeAnd_StillReported;
+var
+  Src : string;
+  F   : TObjectList<TLeakFinding>;
+  Hit : TLeakFinding;
+begin
+  // Gegenprobe zur Feldnamen-Ausnahme: ohne Vergleich danach ist der
+  // Operand ein Teilfilter und bleibt ein Fund.
+  Src := FormSrc('', '', '  FDQuery1.Filter := Edit1.Text + '' AND Active = 1'';' + NL);
+  F := Analyze(Src);
+  try
+    AssertOne(F, Src, 'FDQuery1.Filter', Hit);
+  finally
+    F.Free;
+  end;
 end;
 
 initialization

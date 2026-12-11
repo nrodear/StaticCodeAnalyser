@@ -20,7 +20,10 @@ type
     [TearDown] procedure TearDown;
     [Test] procedure KindOfRule_Stage1Rules_Mapped;
     [Test] procedure Base_NoFindings;
-    [Test] procedure A1Frame_209_AtDprLine_Warning;
+    [Test] procedure A3Name_209_AtDprLine_Warning;
+    [Test] procedure A1Frame_214WinsOver209;
+    [Test] procedure A1Frame_214Off_209Stays;
+    [Test] procedure A1Form_215WinsOver209;
     [Test] procedure A2Extra_210_AtDprLine_Warning;
     [Test] procedure B1FrameDc_211HealsOnSave_IsHint;
     [Test] procedure B3Kind_211Disagrees_IsWarning;
@@ -141,16 +144,68 @@ begin
   end;
 end;
 
-procedure TTestProjectDesignerRefs.A1Frame_209_AtDprLine_Warning;
+procedure TTestProjectDesignerRefs.A3Name_209_AtDprLine_Warning;
 var
   L : TObjectList<TLeakFinding>;
   F : TLeakFinding;
 begin
+  // {FrameX: TFrame}: falscher Name, die Unit bleibt ein Frame - kein
+  // SCA214, also steht SCA209 allein.
+  L := Run('A3_name');
+  try
+    F := OneOf(L, fkDprFormRefMissing);
+    CheckFinding(F, 'Project1.dpr', 6, lsWarning, F.LeakVariant);
+    Assert.IsTrue(Pos('{Frame2: TFrame}', F.Message) > 0, F.Message);
+    Assert.AreEqual<Integer>(0, CountKind(L, fkFrameUnitNotInProject), 'kein 214');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.A1Frame_214WinsOver209;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  // Frame-Unit ohne .dpr-Kommentar, Form1 bettet sie ein: SCA209 und
+  // SCA214 stuenden auf derselben Zeile - SCA214 gewinnt (Nico 2026-12-11).
+  L := Run('A1_frame');
+  try
+    CheckFinding(OneOf(L, fkFrameUnitNotInProject), 'Project1.dpr', 6,
+      lsWarning, OneOf(L, fkFrameUnitNotInProject).LeakVariant);
+    Assert.AreEqual<Integer>(0, CountKind(L, fkDprFormRefMissing), 'SCA209 entfaellt');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.A1Frame_214Off_209Stays;
+var
+  L : TObjectList<TLeakFinding>;
+  F : TLeakFinding;
+begin
+  // Ist SCA214 im Profil aus, darf SCA209 nicht mitverschwinden.
+  uSCAConsts.DetectorEnabledKinds := [fkDprFormRefMissing];
   L := Run('A1_frame');
   try
     F := OneOf(L, fkDprFormRefMissing);
     CheckFinding(F, 'Project1.dpr', 6, lsWarning, 'missing');
     Assert.IsTrue(Pos('{Frame2: TFrame}', F.Message) > 0, F.Message);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.A1Form_215WinsOver209;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  // Vorfahren-Unit (Form5) ohne .dpr-Kommentar, Form6 erbt davon: SCA215
+  // gewinnt wie SCA214 (Nico 2026-12-11).
+  L := Run('A1_form');
+  try
+    CheckFinding(OneOf(L, fkFormAncestorNotInProject), 'Project1.dpr', 9,
+      lsWarning, OneOf(L, fkFormAncestorNotInProject).LeakVariant);
+    Assert.AreEqual<Integer>(0, CountKind(L, fkDprFormRefMissing), 'SCA209 entfaellt');
   finally
     L.Free;
   end;
@@ -249,12 +304,12 @@ begin
   Members := TStringList.Create;
   L := TObjectList<TLeakFinding>.Create(True);
   try
-    Members.Add(CaseProject('A1_frame'));
+    Members.Add(CaseProject('A3_name'));
     Members.Add(CaseProject('B2_extra'));
     Members.Add(ChangeFileExt(CaseProject('base'), '.lpi'));
     TProjectDesignerRefsDetector.Detect(
       ExtractFilePath(ProjectRefsFixtureRoot) + 'Group.groupproj', Members, L);
-    Assert.AreEqual<Integer>(1, CountKind(L, fkDprFormRefMissing), 'Member A1_frame');
+    Assert.AreEqual<Integer>(1, CountKind(L, fkDprFormRefMissing), 'Member A3_name');
     Assert.AreEqual<Integer>(1, CountKind(L, fkDprojDesignInfoSuperfluous), 'Member B2_extra');
   finally
     L.Free;
@@ -290,7 +345,7 @@ begin
     // sonst jede Unit ausblenden und den Test aus falschem Grund gruen machen.
     Ign.SkipTests := False;
     Ign.LoadFromFile(Cfg);
-    L := Run('A1_frame', Ign);
+    L := Run('A3_name', Ign);
     try
       Assert.AreEqual<Integer>(0, CountKind(L, fkDprFormRefMissing),
         'ignorierte Frame-Unit meldet nicht');

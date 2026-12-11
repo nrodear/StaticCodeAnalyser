@@ -4948,6 +4948,11 @@
           "example": "Unit7 in 'Unit7.pas' {Form7: TFrame},  // TForm7 = class(TcxForm) - kind not checked"
         },
         {
+          "case": "Same line already reported by SCA214 or SCA215",
+          "why": "When a frame unit or the ancestor of an inherited form only lacks its comment, SCA214 or SCA215 reports the same .dpr line with the same fix and also names the consequence (the form does not open). SCA209 then stays silent - unless SCA214/SCA215 is switched off in the profile.",
+          "example": "Unit2 in 'Unit2.pas',  // Form1 embeds TFrame2 - reported as SCA214 only"
+        },
+        {
           "case": "Directory and single-file scans",
           "why": "Without a .dproj there is no project source to compare; the rule runs only in project and project-group scans.",
           "example": "StaticCodeAnalyser.exe --dir C:\\src  // SCA209 does not run"
@@ -5247,6 +5252,11 @@
           "case": "Whole filter taken from input (client-side)",
           "why": "Filter := Edit1.Text without concatenation is a deliberate expert-filter feature: the user writes the whole expression and sees only rows of the local dataset. Reported only for the server variant (TFDTable).",
           "example": "FDQuery1.Filter := Edit1.Text;  // not reported"
+        },
+        {
+          "case": "Operand at a field name position",
+          "why": "An operand outside the filter strings with no operator before it and a comparison (=, <>, <, >, LIKE, IN, IS) right after it, or inside [..] or \"..\", names the field, not a value. QuotedStr would turn it into a string literal and break the comparison; field names come from code or configuration. A variable before AND/OR without a comparison is a sub-filter and stays reported.",
+          "example": "Table.Filter := FieldName + ' = ' + QuotedStr(Edit1.Text);  // not reported"
         },
         {
           "case": "File dialog filters",

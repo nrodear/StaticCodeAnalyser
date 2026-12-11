@@ -41,6 +41,13 @@ type
     // '<=', '>=', 'like', 'in' oder ''. Steht der Operand im Filter-String,
     // zaehlt der Text vor dessen oeffnendem Quote (Wildcards davor fallen weg).
     class function OperatorBefore(const DecodedBefore: string): string; static;
+    // True, wenn ein Operand an der Stelle eines FELDNAMENS steht (Nico
+    // 2026-12-11: dort kein SCA218): in [..] oder "..", oder ausserhalb der
+    // Filter-Strings ohne Operator davor UND mit einem Vergleich direkt
+    // danach ('X + '' = '' + QuotedStr(..)'). Ohne Vergleich danach
+    // (S + '' AND ..'') bleibt es ein Wert/Teilfilter.
+    class function AtFieldNamePosition(const DecodedBefore,
+      DecodedAfter: string): Boolean; static;
     // Filter-Grammatik im Skelett: ein Vergleichsoperator (= <> < > LIKE IN)
     // ausserhalb von Filter-Strings.
     class function HasFilterGrammar(const Skeleton: string): Boolean; static;
@@ -405,6 +412,61 @@ begin
     else
       Result := Result + C;
   end;
+end;
+
+// Offenes [ oder " ausserhalb der Filter-Strings: der Operand steht in
+// einem Feldnamen-Begrenzer.
+function InNameDelimiter(const Outside: string): Boolean;
+var
+  C            : Char;
+  nOpen, nDq   : Integer;
+begin
+  nOpen := 0;
+  nDq := 0;
+  for C in Outside do
+    if C = '[' then
+      Inc(nOpen)
+    else if (C = ']') and (nOpen > 0) then
+      Dec(nOpen)
+    else if C = '"' then
+      Inc(nDq);
+  Result := (nOpen > 0) or Odd(nDq);
+end;
+
+// Erstes Wort (Bezeichner-Zeichen) von S klein, Rest dahinter in ARest.
+function FirstWord(const S: string; out ARest: string): string;
+var
+  q : Integer;
+begin
+  q := 1;
+  while (q <= Length(S)) and IsIdentChar(S[q]) do Inc(q);
+  Result := LowerCase(Copy(S, 1, q - 1));
+  ARest := TrimLeft(Copy(S, q, MaxInt));
+end;
+
+// Beginnt der Text mit einem Vergleich (= < > LIKE IN IS, auch NOT LIKE/IN)?
+function StartsWithComparison(const DecodedAfter: string): Boolean;
+var
+  A, W, Rest : string;
+begin
+  A := TrimLeft(DecodedAfter);
+  if A = '' then Exit(False);
+  if CharInSet(A[1], ['=', '<', '>']) then Exit(True);
+  // Rest getrennt halten: const und out auf DERSELBEN String-Variablen
+  // gibt den Text frei, bevor FirstWord ihn liest.
+  W := FirstWord(A, Rest);
+  if W = 'not' then
+    W := FirstWord(Rest, A);
+  Result := (W = 'like') or (W = 'in') or (W = 'is');
+end;
+
+class function TFilterExprFacts.AtFieldNamePosition(const DecodedBefore,
+  DecodedAfter: string): Boolean;
+begin
+  if InsideFilterQuote(DecodedBefore) then Exit(False);
+  if InNameDelimiter(OutsideFilterStrings(DecodedBefore)) then Exit(True);
+  Result := (OperatorBefore(DecodedBefore) = '')
+    and StartsWithComparison(DecodedAfter);
 end;
 
 class function TFilterExprFacts.HasFilterGrammar(const Skeleton: string): Boolean;

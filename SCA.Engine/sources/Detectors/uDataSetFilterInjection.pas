@@ -385,7 +385,13 @@ begin
       EvalFormat(Method, Terms[i], Result);
       Continue;
     end;
-    if TermUnsafe(Method, Terms[i]) then
+    // Feldnamen-Stelle ('Feld' + '' = '' + QuotedStr(..)): kein Fund (Nico
+    // 2026-12-11) - der Text danach ist das naechste Literal, falls eines folgt.
+    if (i >= High(Terms))
+       or not TFilterExprFacts.TryDecodeLiteral(Terms[i + 1], D) then
+      D := '';
+    if TermUnsafe(Method, Terms[i])
+       and not TFilterExprFacts.AtFieldNamePosition(Result.Skeleton, D) then
       NoteUnsafe(Result, Terms[i], Result.Skeleton, '');
     Result.Skeleton := Result.Skeleton + FILTER_OPERAND_MARK;
   end;
