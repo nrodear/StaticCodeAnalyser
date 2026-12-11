@@ -232,6 +232,8 @@
         <DCCReference Include="uTestSourceEncoding.pas"/>
         <DCCReference Include="uTestProjectFiles.pas"/>
         <DCCReference Include="uTestNotIncludedInProject.pas"/>
+        <DCCReference Include="uTestProjectDesignerFacts.pas"/>
+        <DCCReference Include="uTestProjectDesignerRefs.pas"/>
         <DCCReference Include="uTestOwnershipSinks.pas"/>
         <DCCReference Include="uTestVisibilityCheck.pas"/>
         <DCCReference Include="uTestSynchronizeInDestructor.pas"/>

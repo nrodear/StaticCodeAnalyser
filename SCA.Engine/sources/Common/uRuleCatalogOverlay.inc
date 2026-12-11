@@ -11,7 +11,7 @@
 const
   // Index == Ord(TFindingKind), Drift-Guard im Leser wie bei
   // RULE_CATALOG_DATA (RuleID muss zur Position passen).
-  RULE_OVERLAY_DE : array[0..206] of TRuleOverlayData = (
+  RULE_OVERLAY_DE : array[0..211] of TRuleOverlayData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -2945,12 +2945,95 @@ const
         'hlen mit, weil der Formatter auch sie formatiert. Behebung: die Datei als UTF-8 mit BOM speichern (Delphi) oder den Bezeichner in ASCII umbenennen (ae, oe, ue, ss) - f' +
         #$00FC + 'r Free Pascal hilft nur der ASCII-Name. SCA185 meldet dasselbe fehlende BOM f' +
         #$00FC + 'r die Datei als Ganzes; Doppelg' + #$00E4 + 'nger-Buchstaben meldet SCA193.'
+    ),
+    // SCA208
+    (
+      RuleID   : 'SCA208';
+      Name     : 'Interface-uses-Eintrag, den nur die Implementation braucht (reserviert)';
+      ShortDesc: 'Reservierte Regelnummer: eine Unit in der uses-Klausel des Interface, die nur die Implementation braucht - wird noch nicht gemeldet';
+      FullDesc : 'Reserviert f' + #$00FC +
+        'r eine geplante Regel: Eine Unit in der uses-Klausel des Interface, deren Bezeichner nur im Implementation-Teil benutzt werden, k' +
+        #$00F6 + 'nnte in die uses-Klausel der Implementation wandern - das verk' + #$00FC +
+        'rzt Neukompilier-Ketten und l' + #$00F6 +
+        'st Unit-Zyklen auf Interface-Ebene. Der Nachweis, dass das Interface die Unit nicht braucht, verlangt einen datei' +
+        #$00FC +
+        'bergreifenden Symbolindex (welche Bezeichner jede Unit deklariert), den der Analyser noch nicht hat. Die Nummer bleibt belegt, damit SCA209 und folgende ihre Nummern behalten; diese Regel meldet nie einen Fund.'
+    ),
+    // SCA209
+    (
+      RuleID   : 'SCA209';
+      Name     : 'Designer-Kommentar in der .dpr fehlt oder ist falsch';
+      ShortDesc: 'Eine Formular-, Frame- oder Datenmodul-Unit in der Projekt-.dpr/.dpk hat keinen Designer-Kommentar ({Form2}, {Frame2: TFrame}, {DataModule1: TDataModule}) oder nennt die falsche Wurzel oder Art';
+      FullDesc : 'L' + #$00E4 + 'uft nur bei Projekt- und Projektgruppen-Scans. Die Delphi-IDE erf' + #$00E4 +
+        'hrt aus dem uses-Eintrag der Projektquelle (.dpr bzw. contains-Klausel einer .dpk), welche Units einen Designer haben: ''Unit2 in ''Unit2.pas'' {Form2}'' f' +
+        #$00FC + 'r ein Formular, {Frame2: TFrame} f' + #$00FC +
+        'r einen Frame, {DataModule1: TDataModule} f' + #$00FC + 'r ein Datenmodul. Die .dpr f' +
+        #$00FC +
+        'hrt - beim Speichern schreibt die IDE die .dproj daraus neu. Ohne Kommentar behandelt die IDE die Unit als reinen Code: Das Formular fehlt in der Liste der automatisch erzeugten Formulare, ein Frame ist den Formularen unbekannt, die ihn einbetten (SC' +
+        'A214), ein geerbtes Formular verliert seinen Vorfahren (SCA215). Ein Kommentar mit falschem Wurzelnamen oder falscher Art l' +
+        #$00E4 + 'sst die IDE beim Speichern falsche Eintr' + #$00E4 +
+        'ge in die .dproj schreiben. Als Designer-Unit z' + #$00E4 +
+        'hlt eine Unit, wenn eine .dfm/.fmx mit ihrem Dateinamen existiert, die Formulardatei mit einer object-, inherited- oder inline-Wurzel beginnt und die Unit die Wurzelklasse deklariert oder eine Formular-Ressourcendirektive tr' +
+        #$00E4 +
+        'gt. Die Art folgt der Vorfahrenkette durch die Klassen des Projekts; endet sie bei einer Klasse aus einem Package (TcxForm, ein Basis-Frame einer Bibliothek), ist die Art unbekannt: Ein fehlender Kommentar wird trotzdem gemeldet, die Art in einem vor' +
+        'handenen Kommentar nicht gepr' + #$00FC +
+        'ft. Gemeldet am uses-Eintrag (fehlt) bzw. am Kommentar (falsch); die Meldung nennt den erwarteten Eintrag w' +
+        #$00F6 +
+        'rtlich. Varianten (SARIF properties.variant): missing, wrong-name, wrong-kind. Behebung: den Eintrag so schreiben, wie die Meldung ihn zeigt, oder die Unit aus dem Projekt entfernen und mit Projekt > Dem Projekt hinzuf' +
+        #$00FC + 'gen neu aufnehmen.'
+    ),
+    // SCA210
+    (
+      RuleID   : 'SCA210';
+      Name     : #$00DC + 'berfl' + #$00FC + 'ssiger Designer-Kommentar in der .dpr';
+      ShortDesc: 'Eine Unit in der Projekt-.dpr/.dpk tr' + #$00E4 +
+        'gt einen Designer-Kommentar, obwohl sie keine Formulardatei (.dfm/.fmx) hat';
+      FullDesc : 'L' + #$00E4 +
+        'uft nur bei Projekt- und Projektgruppen-Scans. Ein Designer-Kommentar an einem uses-Eintrag der Projektquelle sagt der IDE, dass die Unit ein Formular, einen Frame oder ein Datenmodul hat. Hat die Unit keine gleichnamige .dfm/.fmx - die Formulardatei' +
+        ' wurde gel' + #$00F6 +
+        'scht oder umbenannt, oder der Kommentar kam beim Kopieren einer Zeile mit -, f' + #$00FC +
+        'hrt die IDE ein Phantomformular: Sie listet es unter den Formularen des Projekts, schreibt beim Speichern <Form> in die .dproj (SCA212) und scheitert beim ' +
+        #$00D6 +
+        'ffnen mit ''Datei nicht gefunden''. Gemeldet am Kommentar; die Meldung zeigt den Eintrag ohne ihn. Behebung: den Kommentar entfernen oder die Formulardatei wiederherstellen, falls sie verloren ging.'
+    ),
+    // SCA211
+    (
+      RuleID   : 'SCA211';
+      Name     : 'Designer-Angabe in der .dproj fehlt oder widerspricht';
+      ShortDesc: 'Eine <DCCReference> eines Formulars, Frames oder Datenmoduls in der .dproj hat kein <Form>/<DesignClass>, nennt eine andere Wurzel oder Formularart, oder ihr <DesignClass> widerspricht der Unit';
+      FullDesc : 'L' + #$00E4 + 'uft nur bei Projekt- und Projektgruppen-Scans. Die .dproj wiederholt f' +
+        #$00FC +
+        'r jede Unit die Designer-Angaben der .dpr: <Form>Form2</Form>, bei Frames und Datenmodulen zus' +
+        #$00E4 +
+        'tzlich <DesignClass>TFrame</DesignClass> bzw. <DesignClass>TDataModule</DesignClass>, bei FireMonkey <FormType>fmx</FormType>. Zwei F' +
+        #$00E4 +
+        'lle mit unterschiedlichem Gewicht (SARIF properties.variant): heals-on-save (Hint) - dem Eintrag fehlt <Form> oder <DesignClass>, oder er nennt eine andere Wurzel oder Formularart, w' +
+        #$00E4 + 'hrend der .dpr-Eintrag stimmt; die IDE stellt ihn beim n' + #$00E4 +
+        'chsten Speichern aus der .dpr wieder her, bis dahin sehen Werkzeuge, die nur die .dproj lesen (MSBuild, andere IDE-Versionen, die Projektverwaltung nach einem Merge), eine reine Unit. disagrees (Warning) - <DesignClass> behauptet eine andere Art, als' +
+        ' die Unit ist (TDataModule an einem Frame, TFrame an einem Formular): Hier gewinnt die .dproj, die IDE ' +
+        #$00F6 +
+        'ffnet die Unit mit dem falschen Designer und repariert das beim Speichern nicht. Fehlt der .dpr-Kommentar selbst oder ist er falsch, wird nur SCA209 gemeldet - die .dproj folgt, sobald die .dpr stimmt. Gemeldet an der <DCCReference>-Zeile. Behebung: ' +
+        'die Zeilen korrigieren, die die Meldung nennt, oder die Unit aus dem Projekt entfernen und neu aufnehmen.'
+    ),
+    // SCA212
+    (
+      RuleID   : 'SCA212';
+      Name     : #$00DC + 'berfl' + #$00FC + 'ssige Designer-Angabe in der .dproj';
+      ShortDesc: 'Eine <DCCReference> in der .dproj tr' + #$00E4 +
+        'gt <Form>, <FormType> oder <DesignClass>, obwohl die Unit keine Formulardatei (.dfm/.fmx) hat';
+      FullDesc : 'L' + #$00E4 +
+        'uft nur bei Projekt- und Projektgruppen-Scans. Eine <DCCReference>, deren Unit keine gleichnamige .dfm/.fmx hat, sollte kein <Form>, <FormType> oder <DesignClass> tragen. Solche Zeilen bleiben stehen, wenn eine Formulardatei gel' +
+        #$00F6 + 'scht oder eine Formular-Unit zu reinem Code umgebaut wird; die IDE f' + #$00FC +
+        'hrt weiter ein Phantomformular. Gemeldet an der <DCCReference>-Zeile; die Meldung nennt die ' +
+        #$00FC + 'berfl' + #$00FC +
+        'ssigen Zeilen. Behebung: sie entfernen - zusammen mit dem Designer-Kommentar in der .dpr, falls es einen gibt (SCA210), sonst schreibt die IDE sie beim Speichern zur' +
+        #$00FC + 'ck.'
     )
   );
 
   // Index == Ord(TFindingKind), Drift-Guard im Leser wie bei
   // RULE_CATALOG_DATA (RuleID muss zur Position passen).
-  RULE_OVERLAY_FR : array[0..206] of TRuleOverlayData = (
+  RULE_OVERLAY_FR : array[0..211] of TRuleOverlayData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -6861,6 +6944,128 @@ const
         'aide. SCA185 signale le m' + #$00EA +
         'me BOM manquant pour le fichier dans son ensemble ; les lettres sosies rel' + #$00E8 +
         'vent de SCA193.'
+    ),
+    // SCA208
+    (
+      RuleID   : 'SCA208';
+      Name     : 'Entr' + #$00E9 + 'e uses de l''interface utile seulement ' + #$00E0 + ' l''impl' + #$00E9 +
+        'mentation (r' + #$00E9 + 'serv' + #$00E9 + 'e)';
+      ShortDesc: 'Num' + #$00E9 + 'ro de r' + #$00E8 + 'gle r' + #$00E9 + 'serv' + #$00E9 + ' : une unit' +
+        #$00E9 + ' de la clause uses de l''interface dont seule l''impl' + #$00E9 +
+        'mentation a besoin - pas encore signal' + #$00E9 + 'e';
+      FullDesc : 'R' + #$00E9 + 'serv' + #$00E9 + ' pour une r' + #$00E8 + 'gle pr' + #$00E9 +
+        'vue : une unit' + #$00E9 +
+        ' de la clause uses de l''interface dont les identificateurs ne servent que dans la section implementation pourrait passer dans la clause uses de l''impl' +
+        #$00E9 + 'mentation, ce qui raccourcit les cha' + #$00EE +
+        'nes de recompilation et casse les cycles d''unit' + #$00E9 +
+        's au niveau de l''interface. Prouver que l''interface n''a pas besoin de l''unit' + #$00E9 +
+        ' exige un index de symboles entre fichiers (les identificateurs que d' + #$00E9 +
+        'clare chaque unit' + #$00E9 + '), que l''analyseur n''a pas encore. Le num' + #$00E9 +
+        'ro reste attribu' + #$00E9 + ' pour que SCA209 et les suivantes gardent leur num' + #$00E9 +
+        'ro ; cette r' + #$00E8 + 'gle ne signale jamais rien.'
+    ),
+    // SCA209
+    (
+      RuleID   : 'SCA209';
+      Name     : 'Commentaire de concepteur absent ou erron' + #$00E9 + ' dans le .dpr';
+      ShortDesc: 'Une unit' + #$00E9 + ' de fiche, de cadre ou de module de donn' + #$00E9 +
+        'es du .dpr/.dpk du projet n''a pas de commentaire de concepteur ({Form2}, {Frame2: TFrame}, {DataModule1: TDataModule}) ou indique une mauvaise racine ou un mauvais genre';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. L''IDE Delphi apprend par l''entr' +
+        #$00E9 + 'e uses de la source du projet (.dpr, ou clause contains d''un .dpk) quelles unit' +
+        #$00E9 +
+        's ont un concepteur : ''Unit2 in ''Unit2.pas'' {Form2}'' pour une fiche, {Frame2: TFrame} pour un cadre, {DataModule1: TDataModule} pour un module de donn' +
+        #$00E9 + 'es. Le .dpr fait foi - ' + #$00E0 + ' l''enregistrement, l''IDE r' + #$00E9 +
+        #$00E9 + 'crit le .dproj ' + #$00E0 +
+        ' partir de lui. Sans commentaire, l''IDE traite l''unit' + #$00E9 +
+        ' comme du code ordinaire : la fiche manque dans la liste des fiches cr' + #$00E9 + #$00E9 +
+        'es automatiquement, un cadre est inconnu des fiches qui l''incorporent (SCA214), une fiche h' +
+        #$00E9 + 'rit' + #$00E9 + 'e perd son anc' + #$00EA +
+        'tre (SCA215). Un commentaire avec un mauvais nom de racine ou un mauvais genre fait ' +
+        #$00E9 + 'crire ' + #$00E0 + ' l''IDE de mauvaises entr' + #$00E9 + 'es dans le .dproj ' +
+        #$00E0 + ' l''enregistrement. Une unit' + #$00E9 + ' compte comme unit' + #$00E9 +
+        ' de concepteur lorsqu''un .dfm/.fmx portant son nom de fichier existe, que le fichier de fiche commence par une racine object, inherited ou inline et que l''unit' +
+        #$00E9 + ' d' + #$00E9 +
+        'clare la classe racine ou porte une directive de ressource de fiche. Le genre suit la cha' +
+        #$00EE + 'ne des anc' + #$00EA + 'tres ' + #$00E0 +
+        ' travers les classes du projet ; si elle aboutit ' + #$00E0 +
+        ' une classe d''un paquet (TcxForm, un cadre de base d''une biblioth' + #$00E8 +
+        'que), le genre est inconnu : un commentaire absent est quand m' + #$00EA + 'me signal' +
+        #$00E9 + ', le genre d''un commentaire existant n''est pas v' + #$00E9 + 'rifi' + #$00E9 +
+        '. Signal' + #$00E9 + ' ' + #$00E0 + ' l''entr' + #$00E9 +
+        'e uses (absent) ou au commentaire (erron' + #$00E9 + ') ; le message donne l''entr' +
+        #$00E9 +
+        'e attendue mot pour mot. Variantes (SARIF properties.variant) : missing, wrong-name, wrong-kind. Correction : ' +
+        #$00E9 + 'crire l''entr' + #$00E9 + 'e comme le message la montre, ou retirer l''unit' +
+        #$00E9 + ' du projet et l''ajouter de nouveau avec Projet > Ajouter au projet.'
+    ),
+    // SCA210
+    (
+      RuleID   : 'SCA210';
+      Name     : 'Commentaire de concepteur superflu dans le .dpr';
+      ShortDesc: 'Une unit' + #$00E9 +
+        ' du .dpr/.dpk du projet porte un commentaire de concepteur bien qu''elle n''ait pas de fichier de fiche (.dfm/.fmx)';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. Un commentaire de concepteur sur une entr' +
+        #$00E9 + 'e uses de la source du projet indique ' + #$00E0 + ' l''IDE que l''unit' + #$00E9 +
+        ' a une fiche, un cadre ou un module de donn' + #$00E9 + 'es. Si l''unit' + #$00E9 +
+        ' n''a pas de .dfm/.fmx du m' + #$00EA + 'me nom - le fichier de fiche a ' + #$00E9 + 't' +
+        #$00E9 + ' supprim' + #$00E9 + ' ou renomm' + #$00E9 +
+        ', ou le commentaire a suivi une ligne copi' + #$00E9 + 'e -, l''IDE garde une fiche fant' +
+        #$00F4 + 'me : elle la liste parmi les fiches du projet, ' + #$00E9 +
+        'crit <Form> dans le .dproj ' + #$00E0 + ' l''enregistrement (SCA212) et ' + #$00E9 +
+        'choue avec ' + #$00AB + ' fichier introuvable ' + #$00BB + ' ' + #$00E0 +
+        ' l''ouverture de la fiche. Signal' + #$00E9 + ' au commentaire ; le message montre l''entr' +
+        #$00E9 +
+        'e sans lui. Correction : supprimer le commentaire, ou restaurer le fichier de fiche s''il a ' +
+        #$00E9 + 't' + #$00E9 + ' perdu.'
+    ),
+    // SCA211
+    (
+      RuleID   : 'SCA211';
+      Name     : 'Entr' + #$00E9 + 'e de concepteur absente ou contradictoire dans le .dproj';
+      ShortDesc: 'Une <DCCReference> d''une fiche, d''un cadre ou d''un module de donn' + #$00E9 +
+        'es dans le .dproj n''a pas de <Form>/<DesignClass>, indique une autre racine ou un autre type de fiche, ou son <DesignClass> contredit l''unit' +
+        #$00E9;
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. Le .dproj r' + #$00E9 +
+        'p' + #$00E8 + 'te pour chaque unit' + #$00E9 +
+        ' les informations de concepteur du .dpr : <Form>Form2</Form>, pour les cadres et modules de donn' +
+        #$00E9 +
+        'es aussi <DesignClass>TFrame</DesignClass> ou <DesignClass>TDataModule</DesignClass>, pour FireMonkey <FormType>fmx</FormType>. Deux cas de poids diff' +
+        #$00E9 +
+        'rent (SARIF properties.variant) : heals-on-save (Hint) - il manque <Form> ou <DesignClass> ' +
+        #$00E0 + ' l''entr' + #$00E9 +
+        'e, ou elle indique une autre racine ou un autre type de fiche, alors que l''entr' + #$00E9 +
+        'e du .dpr est correcte ; l''IDE la r' + #$00E9 + 'tablit ' + #$00E0 +
+        ' partir du .dpr au prochain enregistrement, mais jusque-l' + #$00E0 +
+        ' les outils qui ne lisent que le .dproj (MSBuild, d''autres versions de l''IDE, le gestionnaire de projets apr' +
+        #$00E8 + 's une fusion) voient une unit' + #$00E9 +
+        ' ordinaire. disagrees (Warning) - <DesignClass> affirme un autre genre que celui de l''unit' +
+        #$00E9 +
+        ' (TDataModule sur un cadre, TFrame sur une fiche) : ici le .dproj l''emporte, l''IDE ouvre l''unit' +
+        #$00E9 + ' avec le mauvais concepteur et ne le corrige pas ' + #$00E0 +
+        ' l''enregistrement. Si le commentaire du .dpr lui-m' + #$00EA + 'me est absent ou erron' +
+        #$00E9 + ', seule SCA209 est signal' + #$00E9 + 'e - le .dproj suit une fois le .dpr corrig' +
+        #$00E9 + '. Signal' + #$00E9 + ' ' + #$00E0 +
+        ' la ligne <DCCReference>. Correction : corriger les lignes que nomme le message, ou retirer l''unit' +
+        #$00E9 + ' du projet et l''ajouter de nouveau.'
+    ),
+    // SCA212
+    (
+      RuleID   : 'SCA212';
+      Name     : 'Entr' + #$00E9 + 'e de concepteur superflue dans le .dproj';
+      ShortDesc: 'Une <DCCReference> du .dproj porte <Form>, <FormType> ou <DesignClass> bien que l''unit' +
+        #$00E9 + ' n''ait pas de fichier de fiche (.dfm/.fmx)';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. Une <DCCReference> dont l''unit' +
+        #$00E9 + ' n''a pas de .dfm/.fmx du m' + #$00EA +
+        'me nom ne devrait porter ni <Form>, ni <FormType>, ni <DesignClass>. Ces lignes restent quand un fichier de fiche est supprim' +
+        #$00E9 + ' ou qu''une unit' + #$00E9 +
+        ' de fiche devient du code ordinaire ; l''IDE continue de lister une fiche fant' + #$00F4 +
+        'me. Signal' + #$00E9 + ' ' + #$00E0 +
+        ' la ligne <DCCReference> ; le message nomme les lignes superflues. Correction : les supprimer - avec le commentaire de concepteur du .dpr s''il y en a un (SCA210), sinon l''IDE les r' +
+        #$00E9 + #$00E9 + 'crit ' + #$00E0 + ' l''enregistrement.'
     )
   );
 

@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 207 detector rules. Click an ID for full details.
+All 212 detector rules. Click an ID for full details.
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -211,6 +211,11 @@ All 207 detector rules. Click an ID for full details.
 | [SCA205](SCA205.md) | Function name read in its own body is a recursive call | Error | Bug | `uFunctionNameResult.pas` |
 | [SCA206](SCA206.md) | Formatter off/on marker malformed or unpaired | Hint | Code Smell | `uFormatterMarker.pas` |
 | [SCA207](SCA207.md) | Non-ASCII identifier that tools break | Warning | Bug | `uSourceEncoding.pas` |
+| [SCA208](SCA208.md) | Interface uses entry needed only by the implementation (reserved) | Hint | Code Smell | `(reserved)` |
+| [SCA209](SCA209.md) | Designer comment in the .dpr missing or wrong | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA210](SCA210.md) | Superfluous designer comment in the .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA211](SCA211.md) | Designer entry in the .dproj missing or contradicting | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA212](SCA212.md) | Superfluous designer entry in the .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
 
 ---
 

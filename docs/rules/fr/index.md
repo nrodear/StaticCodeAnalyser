@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Catalogue de règles
 
-Les 207 règles de détection. Cliquez sur un identifiant pour le détail complet.
+Les 212 règles de détection. Cliquez sur un identifiant pour le détail complet.
 
 | ID | Nom | Sévérité | Type | Détecteur |
 |---|---|---|---|---|
@@ -211,6 +211,11 @@ Les 207 règles de détection. Cliquez sur un identifiant pour le détail comple
 | [SCA205](SCA205.md) | Le nom de la fonction lu dans son propre corps est un appel récursif | Error | Bug | `uFunctionNameResult.pas` |
 | [SCA206](SCA206.md) | Marqueur de désactivation du formateur mal écrit ou sans partenaire | Hint | Code Smell | `uFormatterMarker.pas` |
 | [SCA207](SCA207.md) | Identificateur non-ASCII que les outils cassent | Warning | Bug | `uSourceEncoding.pas` |
+| [SCA208](SCA208.md) | Entrée uses de l'interface utile seulement à l'implémentation (réservée) | Hint | Code Smell | `(reserved)` |
+| [SCA209](SCA209.md) | Commentaire de concepteur absent ou erroné dans le .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA210](SCA210.md) | Commentaire de concepteur superflu dans le .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA211](SCA211.md) | Entrée de concepteur absente ou contradictoire dans le .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA212](SCA212.md) | Entrée de concepteur superflue dans le .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
 
 ---
 

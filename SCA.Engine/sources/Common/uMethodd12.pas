@@ -200,6 +200,11 @@ type
     // im MissingVar-Suffix - der Meldetext traegt bloss den
     // Variablennamen. Leere Zeichenkette fuer jede andere Fundart.
     function MemoryLeakVariant: string;
+    // Variante eines Fundes fuer SARIF properties.variant: bei fkMemoryLeak
+    // MemoryLeakVariant (mit Ableitungs-Fallback), bei jeder anderen Art
+    // das vom Detektor gesetzte LeakVariant (heute nur die Projektdatei-
+    // Familie SCA209/211/214-217, uProjectDesignerRefs). Leer = kein Feld.
+    function FindingVariant: string;
     function FindingType: TFindingType;
     function TypeText: string;
 
@@ -441,6 +446,14 @@ begin
   LineNo := TDetectorUtils.LineForPos(ALineFor, AAtPos);
   if LineNo <= 0 then LineNo := 1;
   Result := New(AFileName, '', LineNo, AMissingVar, AKind);
+end;
+
+function TLeakFinding.FindingVariant: string;
+begin
+  if Kind = fkMemoryLeak then
+    Result := MemoryLeakVariant
+  else
+    Result := LeakVariant;
 end;
 
 function TLeakFinding.MemoryLeakVariant: string;

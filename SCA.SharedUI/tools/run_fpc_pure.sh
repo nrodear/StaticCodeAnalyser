@@ -42,7 +42,10 @@ if [ ${#UNITS[@]} -eq 0 ]; then
   # uFindingActions und uFindingActionMenu und damit den Engine-Kern
   # (uRuleCatalog mit System.JSON, uDetectorUtils mit RegularExpressions/
   # Masks, uAstNode) - nicht rein.
-  UNITS=(uHitCacheRepair uBulbDecision uFindingSourcePick)
+  # uProjectDesignerFacts ist eine Engine-Unit (Detectors), aber genauso
+  # rein: das Faktenmodell der Projektdatei-Familie SCA209-217 haengt nur
+  # an SysUtils/Classes/Generics.Collections (Konzept_ProjektFormEintraege).
+  UNITS=(uHitCacheRepair uBulbDecision uFindingSourcePick uProjectDesignerFacts)
 fi
 if [ ! -x "$FPC" ]; then
   echo "FPC nicht gefunden: $FPC (FPC=<pfad> setzen)" >&2
@@ -75,6 +78,13 @@ for U in "${UNITS[@]}"; do
   SRC="$WORK/$U"; OUT="$SRC/out"
   mkdir -p "$SRC" "$OUT"
   USRC="$SCA/SCA.SharedUI/sources/$U.pas"
+  # Reine Engine-Units (heute uProjectDesignerFacts) liegen unter
+  # SCA.Engine/sources/<Bereich>; die SharedUI-Quelle hat Vorrang.
+  if [ ! -f "$USRC" ]; then
+    for cand in "$SCA"/SCA.Engine/sources/*/"$U.pas"; do
+      [ -f "$cand" ] && USRC="$cand" && break
+    done
+  fi
   TSRC="$SCA/StaticCodeAnalyserForm/tests/$T.pas"
   for f in "$USRC" "$TSRC"; do
     if [ ! -f "$f" ]; then echo "Quelle fehlt: $f" >&2; exit 2; fi

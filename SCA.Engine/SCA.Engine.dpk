@@ -247,6 +247,8 @@ contains
   uNilDeref in 'sources\Detectors\uNilDeref.pas',
   uNoSonarMarker in 'sources\Detectors\uNoSonarMarker.pas',
   uNotIncludedInProject in 'sources\Detectors\uNotIncludedInProject.pas',
+  uProjectDesignerFacts in 'sources\Detectors\uProjectDesignerFacts.pas',
+  uProjectDesignerRefs in 'sources\Detectors\uProjectDesignerRefs.pas',
   uPathTraversal in 'sources\Detectors\uPathTraversal.pas',
   uPerfHotspots in 'sources\Detectors\uPerfHotspots.pas',
   uPointerArithmeticOnString in 'sources\Detectors\uPointerArithmeticOnString.pas',

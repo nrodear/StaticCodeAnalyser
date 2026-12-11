@@ -730,7 +730,7 @@ var
     LeakVariant : string;
     Helps       : TArray<string>;
   begin
-    LeakVariant := AFinding.MemoryLeakVariant;
+    LeakVariant := AFinding.FindingVariant;
     Helps       := HelpTokens[AFinding.Kind];
     if not (AOptions.ConfidenceProps or (LeakVariant <> '') or (Length(Helps) > 0)) then
       Exit;
@@ -982,9 +982,10 @@ begin
         // im Rumpf steht) und Funde verworfen; 59 Funde wurden dadurch
         // uneinheitlich bewertet.
         //
-        // Nur fuer fkMemoryLeak: MemoryLeakVariant liefert fuer jede
-        // andere Fundart eine leere Zeichenkette, und das SARIF soll nicht
-        // um 782.000 leere Felder wachsen.
+        // Nur wo eine Variante gesetzt ist (fkMemoryLeak und die
+        // Projektdatei-Familie, FindingVariant): jede andere Fundart
+        // liefert eine leere Zeichenkette, und das SARIF soll nicht um
+        // 782.000 leere Felder wachsen.
         WriteResultProperties(F);
 
         E.EndObj;                                      // result

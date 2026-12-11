@@ -371,6 +371,7 @@ uses
   uProjectFiles,    // ssProject/ssProjectGroup (Konzept_ScanScope_2026-07-20)
   uStaticFiles,     // TStaticFiles.ScanDialect - Dialekt-View-State (Lazarus A2)
   uNotIncludedInProject,   // SCA194 - verwaiste .pas/.dfm im Projektordner
+  uProjectDesignerRefs,    // SCA209-217 - Designer-Eintraege in .dpr/.dproj
   uCrashDiag;              // IsFatalScanException (E3) - Baseline-Fangstellen
 
 // Der Engine-Lock (frueher die Variable GEngineLock hier) liegt seit
@@ -943,6 +944,15 @@ begin
               TNotIncludedInProjectDetector.Detect(
                 Files, BaseDir, Findings, Req.IgnoreList, Req.Path,
                 MemberProjs);
+            // SCA209-212/214-217 Projektdatei-Familie: Designer-Eintraege
+            // der .dpr/.dpk gegen .dproj, .pas und .dfm (Konzept_Projekt-
+            // FormEintraege, E1 nur Projekt-Scans). Wie SCA194 am Post-
+            // Filter vorbei - Profil- und Schwellen-Gating je Fund in
+            // Detect. Files.Count>0: ohne aufgeloeste Projektliste ist die
+            // .dproj nicht lesbar gewesen, dann schweigt auch diese Familie.
+            if Files.Count > 0 then
+              TProjectDesignerRefsDetector.Detect(Req.Path, MemberProjs,
+                Findings, Req.IgnoreList);
           end;
           // Warnungen (fehlende Referenzen, Makro-Skips) nicht als Findings
           // (fkFileReadError wuerde Exit-Code 4 erzwingen). v1: NUR Debug-

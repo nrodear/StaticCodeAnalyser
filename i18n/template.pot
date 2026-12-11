@@ -1456,7 +1456,7 @@ msgstr ""
 msgid "Break the concatenations of the formatter-off region after each \"+\""
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:525
+#: SCA.Engine/sources/Common/uMethodd12.pas:538
 #: SCA.SharedUI/sources/uRuleListBox.pas:140
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:596
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1570
@@ -1655,7 +1655,7 @@ msgstr ""
 msgid "Code (>>> marks the line that triggered the rule)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:529
+#: SCA.Engine/sources/Common/uMethodd12.pas:542
 #: SCA.SharedUI/sources/uRuleListBox.pas:144
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:600
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1574
@@ -1666,7 +1666,7 @@ msgstr ""
 msgid "Code Quality"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:526
+#: SCA.Engine/sources/Common/uMethodd12.pas:539
 #: SCA.SharedUI/sources/uRuleListBox.pas:141
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:597
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1571
@@ -2093,7 +2093,7 @@ msgstr ""
 msgid "Enable silent analysis (editor right-click menu)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:503
+#: SCA.Engine/sources/Common/uMethodd12.pas:516
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:355
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:411
 #: SCA.SharedUI/sources/uRuleListBox.pas:129
@@ -2404,7 +2404,7 @@ msgstr ""
 msgid "Hardcoded path - load it from configuration instead"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:505
+#: SCA.Engine/sources/Common/uMethodd12.pas:518
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:363
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:413
 #: SCA.SharedUI/sources/uRuleListBox.pas:131
@@ -3304,8 +3304,8 @@ msgstr ""
 msgid "Re-run analysis for current file"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:500
-#: SCA.Engine/sources/Common/uMethodd12.pas:530
+#: SCA.Engine/sources/Common/uMethodd12.pas:513
+#: SCA.Engine/sources/Common/uMethodd12.pas:543
 #: SCA.SharedUI/sources/uRuleListBox.pas:145
 msgid "Read Error"
 msgstr ""
@@ -3678,7 +3678,7 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:528
+#: SCA.Engine/sources/Common/uMethodd12.pas:541
 #: SCA.SharedUI/sources/uRuleListBox.pas:143
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:599
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1573
@@ -4181,7 +4181,7 @@ msgstr ""
 msgid "Vulnerabilities: %d, Hotspots: %d, File errors: %d"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:527
+#: SCA.Engine/sources/Common/uMethodd12.pas:540
 #: SCA.SharedUI/sources/uRuleListBox.pas:142
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:598
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1572
@@ -4193,7 +4193,7 @@ msgstr ""
 msgid "WARNING"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:504
+#: SCA.Engine/sources/Common/uMethodd12.pas:517
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:359
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:412
 #: SCA.SharedUI/sources/uRuleListBox.pas:130

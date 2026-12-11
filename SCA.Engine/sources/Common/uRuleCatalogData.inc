@@ -13,7 +13,7 @@
 const
   // Index == Ord(TFindingKind) - die JSON ist positionsgleich zum Enum
   // (Test RuleIDMatchesOrdinal sichert das ab).
-  RULE_CATALOG_DATA : array[0..206] of TRuleFallbackData = (
+  RULE_CATALOG_DATA : array[0..211] of TRuleFallbackData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -2865,6 +2865,76 @@ const
         '  Groesse: Integer;  // written with o-umlaut and sharp s - the formatter inserts blanks into the name';
       GoodEx   : '// the same file saved as UTF-8 WITH BOM - or an ASCII name' + #13#10 + 'var' + #13#10 +
         '  Groesse: Integer;';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA208
+    (
+      RuleID   : 'SCA208';
+      Name     : 'Interface uses entry needed only by the implementation (reserved)';
+      ShortDesc: 'Reserved rule number: a unit in the interface uses clause that only the implementation needs - not reported yet';
+      BadEx    : 'unit A;' + #13#10 + 'interface' + #13#10 +
+        'uses B;  // B is used only in the implementation' + #13#10 + '...';
+      GoodEx   : 'unit A;' + #13#10 + 'interface' + #13#10 + '...' + #13#10 + 'implementation' + #13#10 +
+        'uses B;';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA209
+    (
+      RuleID   : 'SCA209';
+      Name     : 'Designer comment in the .dpr missing or wrong';
+      ShortDesc: 'A form, frame or data module unit in the project .dpr/.dpk lacks its designer comment ({Form2}, {Frame2: TFrame}, {DataModule1: TDataModule}) or names the wrong root or kind';
+      BadEx    : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 +
+        '  Unit2 in ''Unit2.pas'';  // Unit2.dfm holds the frame Frame2 - comment missing';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 +
+        '  Unit2 in ''Unit2.pas'' {Frame2: TFrame};';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA210
+    (
+      RuleID   : 'SCA210';
+      Name     : 'Superfluous designer comment in the .dpr';
+      ShortDesc: 'A unit in the project .dpr/.dpk carries a designer comment although it has no form file (.dfm/.fmx)';
+      BadEx    : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit4 in ''Unit4.pas'' {Form4};  // there is no Unit4.dfm';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit4 in ''Unit4.pas'';';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA211
+    (
+      RuleID   : 'SCA211';
+      Name     : 'Designer entry in the .dproj missing or contradicting';
+      ShortDesc: 'A <DCCReference> of a form, frame or data module in the .dproj lacks <Form>/<DesignClass>, names another root or form type, or its <DesignClass> contradicts the unit';
+      BadEx    : '<DCCReference Include="Unit2.pas">' + #13#10 + '    <Form>Frame2</Form>' + #13#10 +
+        '    <DesignClass>TDataModule</DesignClass>  <!-- Unit2 is a frame -->' + #13#10 +
+        '</DCCReference>';
+      GoodEx   : '<DCCReference Include="Unit2.pas">' + #13#10 + '    <Form>Frame2</Form>' + #13#10 +
+        '    <FormType>dfm</FormType>' + #13#10 + '    <DesignClass>TFrame</DesignClass>' + #13#10 +
+        '</DCCReference>';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA212
+    (
+      RuleID   : 'SCA212';
+      Name     : 'Superfluous designer entry in the .dproj';
+      ShortDesc: 'A <DCCReference> in the .dproj carries <Form>, <FormType> or <DesignClass> although the unit has no form file (.dfm/.fmx)';
+      BadEx    : '<DCCReference Include="Unit4.pas">' + #13#10 +
+        '    <Form>Form4</Form>  <!-- there is no Unit4.dfm -->' + #13#10 + '</DCCReference>';
+      GoodEx   : '<DCCReference Include="Unit4.pas"/>';
       Anchor   : '';
       FixMode  : '';
       EditorHelp: False;

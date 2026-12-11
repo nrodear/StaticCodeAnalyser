@@ -144,6 +144,8 @@ uses
   uTestSourceEncoding in 'uTestSourceEncoding.pas',
   uTestProjectFiles in 'uTestProjectFiles.pas',
   uTestNotIncludedInProject in 'uTestNotIncludedInProject.pas',
+  uTestProjectDesignerFacts in 'uTestProjectDesignerFacts.pas',
+  uTestProjectDesignerRefs in 'uTestProjectDesignerRefs.pas',
   uTestOwnershipSinks in 'uTestOwnershipSinks.pas',
   uTestVisibilityCheck in 'uTestVisibilityCheck.pas',
   uTestSynchronizeInDestructor in 'uTestSynchronizeInDestructor.pas',
