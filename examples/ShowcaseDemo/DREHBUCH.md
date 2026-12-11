@@ -6,8 +6,8 @@ Datei für Datei die Funde und die Code-Aktionen von reDelphix. Alle 108
 Code-Aktionen zu einem Fund (die 94 Quick-Fixes der Tabelle, ihre 8 zweiten
 Einträge, 6 Aktionen des Anbieters) haben mindestens eine Stelle – Anhang A
 nennt sie –, dazu die 10 Code-Aktionen ohne Fund (Szene 8). Die fünf
-Hilfen zu SCA218 (Dezember 2026, Szene 7 #1 und #2) kommen dazu; ihre
-Probe steht noch aus. Für jede Regel,
+Hilfen zu SCA218 (Dezember 2026, Szene 7 #1 und #2) kommen dazu, mit
+`RdxActionProbe.exe` geprobt (Anhang A Nr. 109–113). Für jede Regel,
 die sich mit Delphi-Code zeigen lässt, steht mindestens ein Fund im Projekt
 (Anhang B); es fehlt nur SCA175.
 
@@ -509,14 +509,16 @@ ohne neuen Fehler, außer Delphi-eigener Syntax (Inline-`var`/`const`,
 | 106 | Anbieter | - | Stelle zeigen | uOrderForm.pas:183 | ja | 5 / 0 |
 | 107 | Anbieter | - | Wirkungslosen Unterdrück-Marker entfernen | uOrderRepository.pas:253 | ja | 0 / 0 |
 | 108 | Anbieter | - | uses-Einträge qualifizieren (uses: X -> Scope.X / alle Einträge) | uLegacyImport.pas:8 | ja* | 5 / 1 |
-| 109 | SCA218 | 1 | Search.Text mit QuotedStr maskieren (ä. V.) | uOrderForm.pas:215 | offen | - |
-| 110 | SCA218 | 2 | Zahl erzwingen: IntToStr(StrToInt(Search.Text)) (ä. V.) | uOrderForm.pas:224 | offen | - |
-| 111 | Anbieter | - | OnFilterRecord-Vorlage in die Zwischenablage kopieren | uOrderForm.pas:215 | offen | - |
-| 112 | Anbieter | - | SQL-Bedingung mit Parameter in die Zwischenablage kopieren | uOrderForm.pas:215 | offen | - |
-| 113 | Anbieter | - | Locate-Aufruf in die Zwischenablage kopieren | uOrderForm.pas:215 | offen | - |
+| 109 | SCA218 | 1 | Search.Text mit QuotedStr maskieren (ä. V.) | uOrderForm.pas:215 | ja | 0 / 1 |
+| 110 | SCA218 | 2 | Zahl erzwingen: IntToStr(StrToInt(Search.Text)) (ä. V.) | uOrderForm.pas:224 | ja | 0 / 0 |
+| 111 | Anbieter | - | OnFilterRecord-Vorlage in die Zwischenablage kopieren | uOrderForm.pas:215 | ja | 1 / 0 |
+| 112 | Anbieter | - | SQL-Bedingung mit Parameter in die Zwischenablage kopieren | uOrderForm.pas:215 | ja | 1 / 0 |
+| 113 | Anbieter | - | Locate-Aufruf in die Zwischenablage kopieren | uOrderForm.pas:224 | ja | 0 / 0 |
 
-Nr. 109–113 (SCA218) kamen nach der Probe dazu; Status **offen** = noch
-nicht geprobt, in der IDE einmal anbieten lassen.
+Nr. 109–113 (SCA218) kamen nach der Probe dazu und sind 2026-12-11 mit
+`RdxActionProbe.exe` (Win64) geprobt. QuotedStr lehnt bei `:224` begründet
+ab (Wert ohne Apostrophe – dort gilt der zweite Eintrag); den
+Locate-Aufruf gibt es nur für `=`, darum `:224` und nicht `:215` (`LIKE`).
 
 ## Anhang B: Regeln, die nur mit ihrem Fund gezeigt werden
 

@@ -678,7 +678,7 @@ msgstr ""
 msgid "%s is a reserved word"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1104
+#: reDelphix/source/uRdxFilterTemplate.pas:1102
 msgid "%s is a table component - this needs a query component"
 msgstr ""
 
@@ -1318,7 +1318,7 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1102
+#: reDelphix/source/uRdxFilterTemplate.pas:1100
 msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
 msgstr ""
 
@@ -2177,7 +2177,7 @@ msgstr ""
 msgid "Evaluate the condition outside Assert"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:926
+#: reDelphix/source/uRdxFilterTemplate.pas:924
 msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
 msgstr ""
 
@@ -2239,7 +2239,7 @@ msgstr ""
 msgid "FieldByName in loop - cache the TField reference outside"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:923
+#: reDelphix/source/uRdxFilterTemplate.pas:921
 msgid "Fields in the class:"
 msgstr ""
 
@@ -2603,7 +2603,7 @@ msgstr ""
 msgid "Insert suppression marker"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:936
+#: reDelphix/source/uRdxFilterTemplate.pas:934
 msgid "Instead of the Filter line:"
 msgstr ""
 
@@ -3091,7 +3091,7 @@ msgstr ""
 msgid "Object created but never freed (memory leak)"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:922
+#: reDelphix/source/uRdxFilterTemplate.pas:920
 msgid "OnFilterRecord works only locally - %s fetches all rows first"
 msgstr ""
 
@@ -3099,7 +3099,7 @@ msgstr ""
 msgid "One line below (default)"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1128
+#: reDelphix/source/uRdxFilterTemplate.pas:1126
 msgid "One record instead of a filtered set - only if that is what the code needs:"
 msgstr ""
 
@@ -4622,15 +4622,15 @@ msgstr ""
 msgid "a string literal names %s (line %d) - a lookup by name (RTTI, scripts) could change"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:948
+#: reDelphix/source/uRdxFilterTemplate.pas:946
 msgid "a template in the clipboard - OnFilterRecord works only locally, all rows are fetched"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:950
+#: reDelphix/source/uRdxFilterTemplate.pas:948
 msgid "a template in the clipboard - nothing is written"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:662
+#: reDelphix/source/uRdxFilterTemplate.pas:661
 msgid "a wildcard stands inside the LIKE pattern"
 msgstr ""
 
@@ -4741,7 +4741,7 @@ msgstr ""
 msgid "another declaration stands between 'public' and this member - move this one by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1136
+#: reDelphix/source/uRdxFilterTemplate.pas:1134
 msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
 msgstr ""
 
@@ -5144,7 +5144,7 @@ msgstr ""
 msgid "comment, string or directive on the line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:933
+#: reDelphix/source/uRdxFilterTemplate.pas:931
 msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
 msgstr ""
 
@@ -6979,11 +6979,11 @@ msgstr ""
 msgid "operator - its signature is fixed"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1107
+#: reDelphix/source/uRdxFilterTemplate.pas:1105
 msgid "or Refresh, if it is open already"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1131
+#: reDelphix/source/uRdxFilterTemplate.pas:1129
 msgid "or with an index and a range:"
 msgstr ""
 
@@ -7475,7 +7475,7 @@ msgstr ""
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:945
+#: reDelphix/source/uRdxFilterTemplate.pas:943
 msgid "switching it on again evaluates the filter"
 msgstr ""
 
@@ -7597,8 +7597,8 @@ msgstr ""
 
 #: reDelphix/source/uRdxFilterTemplate.pas:282
 #: reDelphix/source/uRdxFilterTemplate.pas:293
-#: reDelphix/source/uRdxFilterTemplate.pas:1015
-#: reDelphix/source/uRdxFilterTemplate.pas:1027
+#: reDelphix/source/uRdxFilterTemplate.pas:1013
+#: reDelphix/source/uRdxFilterTemplate.pas:1025
 msgid "the Format pattern holds a placeholder the template does not read"
 msgstr ""
 
@@ -8303,12 +8303,12 @@ msgstr ""
 msgid "the file supports compilers without TThread.Start (%s, line %d) - Start exists from Delphi 2010 and FPC 2.6"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:729
-#: reDelphix/source/uRdxFilterTemplate.pas:754
+#: reDelphix/source/uRdxFilterTemplate.pas:728
+#: reDelphix/source/uRdxFilterTemplate.pas:753
 msgid "the filter contains a function (%s) - compare it in the event by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:732
+#: reDelphix/source/uRdxFilterTemplate.pas:731
 msgid "the filter contains an IN list"
 msgstr ""
 
@@ -8316,8 +8316,8 @@ msgstr ""
 msgid "the filter expression contains a multi-line string"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:852
-#: reDelphix/source/uRdxFilterTemplate.pas:863
+#: reDelphix/source/uRdxFilterTemplate.pas:850
+#: reDelphix/source/uRdxFilterTemplate.pas:861
 msgid "the filter holds no comparison with the value"
 msgstr ""
 
@@ -8325,8 +8325,8 @@ msgstr ""
 msgid "the filter text comes from the variable %s - mask the value where it is built"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:831
-#: reDelphix/source/uRdxFilterTemplate.pas:1067
+#: reDelphix/source/uRdxFilterTemplate.pas:829
+#: reDelphix/source/uRdxFilterTemplate.pas:1065
 msgid "the filter text comes from the variable %s - the template needs the expression"
 msgstr ""
 
@@ -8335,13 +8335,13 @@ msgstr ""
 #: reDelphix/source/uRdxFilterTemplate.pas:381
 #: reDelphix/source/uRdxFilterTemplate.pas:467
 #: reDelphix/source/uRdxFilterTemplate.pas:492
-#: reDelphix/source/uRdxFilterTemplate.pas:614
-#: reDelphix/source/uRdxFilterTemplate.pas:709
-#: reDelphix/source/uRdxFilterTemplate.pas:725
-#: reDelphix/source/uRdxFilterTemplate.pas:739
-#: reDelphix/source/uRdxFilterTemplate.pas:747
-#: reDelphix/source/uRdxFilterTemplate.pas:755
-#: reDelphix/source/uRdxFilterTemplate.pas:858
+#: reDelphix/source/uRdxFilterTemplate.pas:613
+#: reDelphix/source/uRdxFilterTemplate.pas:708
+#: reDelphix/source/uRdxFilterTemplate.pas:724
+#: reDelphix/source/uRdxFilterTemplate.pas:738
+#: reDelphix/source/uRdxFilterTemplate.pas:746
+#: reDelphix/source/uRdxFilterTemplate.pas:754
+#: reDelphix/source/uRdxFilterTemplate.pas:856
 msgid "the filter text is not understood near \"%s\""
 msgstr ""
 
@@ -9659,8 +9659,8 @@ msgstr ""
 msgid "the whole filter comes from the input - there is no single value to mask"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:836
-#: reDelphix/source/uRdxFilterTemplate.pas:1072
+#: reDelphix/source/uRdxFilterTemplate.pas:834
+#: reDelphix/source/uRdxFilterTemplate.pas:1070
 msgid "the whole filter comes from the input - there is nothing to compare"
 msgstr ""
 
