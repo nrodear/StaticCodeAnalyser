@@ -79,17 +79,29 @@ type
     Op       : string;
     Skeleton : string;   // dekodierter Filtertext, Operanden als Marke
     UserInput: Boolean;  // ein unsicherer Term traegt ein Eingabe-Token
+    PlainOperand: Boolean;  // RHS ist ein einzelner Operand (kein Literal, keine Kette)
+  end;
+
+  TFilterSite = record
+    Recv     : string;
+    TypeName : string;          // nur bei rpDeclared gefuellt
+    Proof    : TReceiverProof;
+    Server   : Boolean;         // TFDTable-Familie: Filter kann ins WHERE
   end;
 
   TUnitFacts = class
+  strict private
+    FFields     : TDictionary<string, string>;   // feldname klein -> Typ
+    FParents    : TDictionary<string, string>;   // klasse klein -> Vorfahr
+    FIndicators : TDictionary<string, Boolean>;  // empfaenger klein
   public
-    Fields     : TDictionary<string, string>;   // feldname klein -> Typ
-    Parents    : TDictionary<string, string>;   // klasse klein -> Vorfahr
-    Indicators : TDictionary<string, Boolean>;  // empfaenger klein
     constructor Create(UnitNode: TAstNode);
     destructor Destroy; override;
     function IsDataSetType(const TypeName: string): Boolean;
     function IsServerType(const TypeName: string): Boolean;
+    property Fields: TDictionary<string, string> read FFields;
+    property Parents: TDictionary<string, string> read FParents;
+    property Indicators: TDictionary<string, Boolean> read FIndicators;
   end;
 
 { TUnitFacts }
@@ -103,9 +115,9 @@ var
   p    : Integer;
 begin
   inherited Create;
-  Fields     := TDictionary<string, string>.Create;
-  Parents    := TDictionary<string, string>.Create;
-  Indicators := TDictionary<string, Boolean>.Create;
+  FFields     := TDictionary<string, string>.Create;
+  FParents    := TDictionary<string, string>.Create;
+  FIndicators := TDictionary<string, Boolean>.Create;
   Lst := UnitNode.FindAll(nkField);
   try
     for N in Lst do
@@ -146,9 +158,9 @@ end;
 
 destructor TUnitFacts.Destroy;
 begin
-  Indicators.Free;
-  Parents.Free;
-  Fields.Free;
+  FIndicators.Free;
+  FParents.Free;
+  FFields.Free;
   inherited;
 end;
 
@@ -210,6 +222,53 @@ begin
       Exit(Trim(Copy(Result, Length(M) + 1, MaxInt)));
 end;
 
+// Typ eines Parameters oder einer Local der Routine ('' = keiner).
+function TypeOfRoutineVar(Method: TAstNode; const Name: string): string;
+var
+  Kind : TNodeKind;
+  Lst  : TList<TAstNode>;
+  N    : TAstNode;
+begin
+  for Kind in [nkParam, nkLocalVar] do
+  begin
+    Lst := Method.FindAll(Kind);
+    try
+      for N in Lst do
+        if SameText(StripParamModifier(N.Name), Name)
+           and (Trim(N.TypeRef) <> '') then
+          Exit(Trim(N.TypeRef));
+    finally
+      Lst.Free;
+    end;
+  end;
+  Result := '';
+end;
+
+// Inline-Var 'var Q := TFDQuery.Create(nil)' traegt keinen Typ: Klasse aus
+// dem Konstruktoraufruf ('' = keiner).
+function TypeOfInlineCreate(Method: TAstNode; const Name: string): string;
+var
+  Lst : TList<TAstNode>;
+  N   : TAstNode;
+  R   : string;
+  p   : Integer;
+begin
+  Lst := Method.FindAll(nkAssign);
+  try
+    for N in Lst do
+    begin
+      if not SameText(Trim(N.Name), Name) then Continue;
+      R := Trim(N.TypeRef);
+      p := Pos('.create', LowerCase(R));
+      if (p > 1) and IsPlainIdent(Copy(R, 1, p - 1)) then
+        Exit(Copy(R, 1, p - 1));
+    end;
+  finally
+    Lst.Free;
+  end;
+  Result := '';
+end;
+
 // Deklarierter Typ des Empfaengers: einfacher Bezeichner -> Parameter/Local
 // der Routine (Inline-Var ohne Typ ueber '<Klasse>.Create'), dann Felder der
 // Unit; Pfad 'A.B' -> Feld B der Unit (Datenmodul in derselben Unit).
@@ -217,58 +276,30 @@ end;
 function DeclaredTypeOf(Method: TAstNode; Facts: TUnitFacts;
   const Receiver: string): string;
 var
-  Last, LastLow : string;
-  p             : Integer;
-  Kind          : TNodeKind;
-  Lst           : TList<TAstNode>;
-  N             : TAstNode;
-  R             : string;
+  Last : string;
+  p    : Integer;
 begin
   Result := '';
   if (Pos('[', Receiver) > 0) or (Pos('(', Receiver) > 0)
      or (Pos('^', Receiver) > 0) then Exit;
   p := LastDelimiter('.', Receiver);
   Last := Trim(Copy(Receiver, p + 1, MaxInt));
-  LastLow := LowerCase(Last);
   if not IsPlainIdent(Last) then Exit;
   if p = 0 then
-    for Kind in [nkParam, nkLocalVar] do
-    begin
-      Lst := Method.FindAll(Kind);
-      try
-        for N in Lst do
-          if SameText(StripParamModifier(N.Name), Last) then
-          begin
-            Result := Trim(N.TypeRef);
-            if Result <> '' then Exit;
-          end;
-      finally
-        Lst.Free;
-      end;
-    end;
-  if p = 0 then
   begin
-    // Inline-Var 'var Q := TFDQuery.Create(nil)' traegt keinen Typ.
-    Lst := Method.FindAll(nkAssign);
-    try
-      for N in Lst do
-        if SameText(Trim(N.Name), Last) then
-        begin
-          R := Trim(N.TypeRef);
-          p := Pos('.create', LowerCase(R));
-          if (p > 1) and IsPlainIdent(Copy(R, 1, p - 1)) then
-            Exit(Copy(R, 1, p - 1));
-        end;
-    finally
-      Lst.Free;
-    end;
+    Result := TypeOfRoutineVar(Method, Last);
+    if Result = '' then
+      Result := TypeOfInlineCreate(Method, Last);
+    if Result <> '' then Exit;
   end;
-  if not Facts.Fields.TryGetValue(LastLow, Result) then
+  if not Facts.Fields.TryGetValue(LowerCase(Last), Result) then
     Result := '';
 end;
 
 // Ein Term ist unsicher, wenn ihn nichts als sicher beweist (Kopf-Kommentar).
 function TermUnsafe(Method: TAstNode; const Term: string): Boolean;
+const
+  TO_STRING_SUFFIX = '.tostring';
 var
   T, TL, Base : string;
 begin
@@ -281,8 +312,9 @@ begin
   if TFilterExprFacts.IsNumericToString(TL) then Exit(False);
   // LId.ToString / bare Integer-Local
   Base := TL;
-  if (Length(Base) > 9) and (Copy(Base, Length(Base) - 8, 9) = '.tostring') then
-    Base := Copy(Base, 1, Length(Base) - 9);
+  if (Length(Base) > Length(TO_STRING_SUFFIX))
+     and Base.EndsWith(TO_STRING_SUFFIX) then
+    Base := Copy(Base, 1, Length(Base) - Length(TO_STRING_SUFFIX));
   if IsPlainIdent(Base)
      and TSQLInjectionDetector.IsLocalIntegerIdent(Method, Base) then
     Exit(False);
@@ -311,16 +343,35 @@ begin
       E.Form := 'bare';
 end;
 
+// Maske aus Literalteilen dekodieren; False, wenn ein Teil keine Konstante
+// ist - eine Variable als Maske ist nicht bewertbar.
+function TryDecodeMask(const Mask: string; out MaskText: string): Boolean;
+var
+  SB   : TStringBuilder;
+  P, D : string;
+begin
+  MaskText := '';
+  SB := TStringBuilder.Create;
+  try
+    for P in TFilterExprFacts.SplitConcat(Mask) do
+    begin
+      if not TFilterExprFacts.TryDecodeLiteral(P, D) then Exit(False);
+      SB.Append(D);
+    end;
+    MaskText := SB.ToString;
+    Result := True;
+  finally
+    SB.Free;
+  end;
+end;
+
 // Format('Name = ''%s''', [X]) - nur Text-Platzhalter tragen Eingabe.
 procedure EvalFormat(Method: TAstNode; const Term: string; var E: TFilterEval);
 var
-  Mask, MaskText, Before : string;
-  Elems                  : TArray<string>;
-  ArgIdx, MaskPos        : TArray<Integer>;
-  k                      : Integer;
-  Parts                  : TArray<string>;
-  P, D                   : string;
-  MaskKnown              : Boolean;
+  Mask, MaskText  : string;
+  Elems           : TArray<string>;
+  ArgIdx, MaskPos : TArray<Integer>;
+  k               : Integer;
 begin
   if not TFilterExprFacts.TrySplitFormat(Term, Mask, Elems) then
   begin
@@ -328,34 +379,21 @@ begin
       NoteUnsafe(E, Term, E.Skeleton, '');
     Exit;
   end;
-  // Maske aus Literalteilen dekodieren; eine Variable als Maske ist nicht
-  // bewertbar - dann gilt jedes unsichere Element.
-  MaskText := '';
-  MaskKnown := True;
-  Parts := TFilterExprFacts.SplitConcat(Mask);
-  for P in Parts do
-    if TFilterExprFacts.TryDecodeLiteral(P, D) then
-      MaskText := MaskText + D
-    else
-      MaskKnown := False;
-  if MaskKnown then
+  if not TryDecodeMask(Mask, MaskText) then
   begin
-    TFilterExprFacts.TextPlaceholders(MaskText, ArgIdx, MaskPos);
-    for k := 0 to High(ArgIdx) do
-      if (ArgIdx[k] <= High(Elems)) and TermUnsafe(Method, Elems[ArgIdx[k]]) then
-      begin
-        Before := E.Skeleton + Copy(MaskText, 1, MaskPos[k] - 1);
-        NoteUnsafe(E, Elems[ArgIdx[k]], Before, 'format');
-      end;
-    E.Skeleton := E.Skeleton + MaskText;
-  end
-  else
-  begin
+    // Maske unbekannt: jedes unsichere Element zaehlt.
     for k := 0 to High(Elems) do
       if TermUnsafe(Method, Elems[k]) then
         NoteUnsafe(E, Elems[k], E.Skeleton, 'format');
     E.Skeleton := E.Skeleton + FILTER_OPERAND_MARK;
+    Exit;
   end;
+  TFilterExprFacts.TextPlaceholders(MaskText, ArgIdx, MaskPos);
+  for k := 0 to High(ArgIdx) do
+    if (ArgIdx[k] <= High(Elems)) and TermUnsafe(Method, Elems[ArgIdx[k]]) then
+      NoteUnsafe(E, Elems[ArgIdx[k]],
+        E.Skeleton + Copy(MaskText, 1, MaskPos[k] - 1), 'format');
+  E.Skeleton := E.Skeleton + MaskText;
 end;
 
 // Bewertet einen Ausdruck mit Konkatenation oder Format. ALhs: Ziel der
@@ -407,10 +445,9 @@ begin
 end;
 
 // Bewertet die rechte Seite einer Filter-Zuweisung inkl. 1-Ebenen-
-// Datenfluss (S := '..' + Edit1.Text; DS.Filter := S) und - nur server -
-// den ganzen Ausdruck aus Eingabe.
-function EvalFilterRhs(Method: TAstNode; const Lhs, RHS: string;
-  Server: Boolean): TFilterEval;
+// Datenfluss (S := '..' + Edit1.Text; DS.Filter := S). Ein einzelner
+// Operand bleibt sicher und traegt PlainOperand (NoteServerWholeExpr).
+function EvalFilterRhs(Method: TAstNode; const Lhs, RHS: string): TFilterEval;
 var
   T     : string;
   Lst   : TList<TAstNode>;
@@ -444,14 +481,146 @@ begin
     end;
   end;
   Result.Skeleton := FILTER_OPERAND_MARK;
-  // Ganzer Ausdruck aus Eingabe: client-seitig bewusstes Experten-Feature
-  // (kein Fund), server-seitig SQL im WHERE (Fund) - E4.
-  if Server and TermUnsafe(Method, T) then
+  Result.PlainOperand := True;
+end;
+
+// Ganzer Ausdruck aus Eingabe: client-seitig bewusstes Experten-Feature
+// (kein Fund), server-seitig SQL im WHERE (Fund) - E4. Nur fuer einen
+// einzelnen Operanden (E.PlainOperand).
+procedure NoteServerWholeExpr(Method: TAstNode; const RHS: string;
+  var E: TFilterEval);
+var
+  T : string;
+begin
+  T := Trim(RHS);
+  if not TermUnsafe(Method, T) then Exit;
+  E.Unsafe := True;
+  E.Expr := T;
+  E.Form := 'whole';
+  E.UserInput := TFilterExprFacts.HasUserInputToken(LowerCase(T));
+end;
+
+// Beweis, dass der Empfaenger ein DataSet ist; rpNone = kein Fund (auch
+// fuer Dialog-Filter).
+function ProveReceiver(Method: TAstNode; Facts: TUnitFacts;
+  const Recv: string): TFilterSite;
+var
+  TypeName : string;
+begin
+  Result := Default(TFilterSite);
+  Result.Recv := Recv;
+  TypeName := DeclaredTypeOf(Method, Facts, Recv);
+  if TypeName <> '' then
   begin
-    Result.Unsafe := True;
-    Result.Expr := T;
-    Result.Form := 'whole';
-    Result.UserInput := TFilterExprFacts.HasUserInputToken(LowerCase(T));
+    if TFilterExprFacts.IsDialogFilterClass(TypeName) then Exit;
+    if Facts.IsDataSetType(TypeName) then
+    begin
+      Result.Proof := rpDeclared;
+      Result.TypeName := TypeName;
+      Result.Server := Facts.IsServerType(TypeName);
+      Exit;
+    end;
+  end;
+  if Facts.Indicators.ContainsKey(LowerCase(Recv)) then
+    Result.Proof := rpIndicator
+  else if TypeName = '' then
+    // Deklariert mit fremder Klasse und ohne Indiz: kein DataSet-Bezug,
+    // auch nicht ueber die Grammatik - nur Undeklariertes geht dorthin.
+    Result.Proof := rpGrammar;
+end;
+
+function EvalSite(Method, Assign: TAstNode; const Site: TFilterSite): TFilterEval;
+begin
+  Result := EvalFilterRhs(Method, Assign.Name, Assign.TypeRef);
+  if Site.Server and Result.PlainOperand then
+    NoteServerWholeExpr(Method, Assign.TypeRef, Result);
+end;
+
+// Unsicher, kein Dialog-Filter; ohne Typ- oder Indiz-Beweis muss der Text
+// nach Filter-Grammatik aussehen.
+function IsReportable(Proof: TReceiverProof; const E: TFilterEval): Boolean;
+begin
+  Result := E.Unsafe
+    and not TFilterExprFacts.LooksLikeDialogFilter(E.Skeleton)
+    and ((Proof <> rpGrammar)
+         or TFilterExprFacts.HasFilterGrammar(E.Skeleton));
+end;
+
+function ConfidenceOf(Proof: TReceiverProof; const E: TFilterEval): TFindingConfidence;
+begin
+  case Proof of
+    rpDeclared:
+      if E.UserInput then Result := fcHigh else Result := fcMedium;
+    rpIndicator:
+      Result := fcMedium;
+  else
+    Result := fcLow;
+  end;
+end;
+
+function FindingMessage(const Site: TFilterSite; const E: TFilterEval): string;
+var
+  Shown : string;
+begin
+  Shown := E.Expr;
+  if E.Form = 'var' then
+    Shown := E.Expr2 + ' (via ' + E.Expr + ')';
+  if Site.Server then
+    Result := Format('%s.Filter built from %s - a TFDTable filter can ' +
+      'reach the SQL WHERE (Live Data Window); use a parameterized query',
+      [Site.Recv, Shown])
+  else
+    Result := Format('%s.Filter built from %s - escape with QuotedStr ' +
+      'or filter in OnFilterRecord', [Site.Recv, Shown]);
+end;
+
+function NewFinding(const FileName: string; Method, Assign: TAstNode;
+  const Site: TFilterSite; const E: TFilterEval): TLeakFinding;
+begin
+  Result := TLeakFinding.New(FileName, Method.Name, Assign.Line,
+    FindingMessage(Site, E), fkDataSetFilterInjection,
+    ConfidenceOf(Site.Proof, E));
+  if Site.Server then
+    Result.LeakVariant := 'server'
+  else
+    Result.LeakVariant := 'client';
+  Result.WithFixCol(Assign.Col)
+   .WithFixArg(FA_NAME, Site.Recv)
+   .WithFixArg(FA_TYPE, Site.TypeName)
+   .WithFixArg(FA_EXPR, E.Expr)
+   .WithFixArg(FA_OP, E.Op)
+   .WithFixArg(FA_FORM, E.Form);
+  if E.Form = 'var' then
+    Result.WithFixArg(FA_EXPR2, E.Expr2);
+end;
+
+// Lines: je Zeile hoechstens ein Fund, ueber alle Routinen der Unit.
+procedure AnalyzeMethod(Method: TAstNode; Facts: TUnitFacts;
+  const FileName: string; Lines: TDictionary<Integer, Boolean>;
+  Results: TObjectList<TLeakFinding>);
+var
+  Assigns : TList<TAstNode>;
+  N       : TAstNode;
+  Recv    : string;
+  Site    : TFilterSite;
+  E       : TFilterEval;
+begin
+  Assigns := Method.FindAll(nkAssign);
+  try
+    for N in Assigns do
+    begin
+      if not TFilterExprFacts.TryFilterReceiver(N.Name, Recv) then Continue;
+      if Recv = '' then Continue;           // with-Block: bewusst stumm
+      if Lines.ContainsKey(N.Line) then Continue;
+      Site := ProveReceiver(Method, Facts, Recv);
+      if Site.Proof = rpNone then Continue;
+      E := EvalSite(Method, N, Site);
+      if not IsReportable(Site.Proof, E) then Continue;
+      Results.Add(NewFinding(FileName, Method, N, Site, E));
+      Lines.Add(N.Line, True);
+    end;
+  finally
+    Assigns.Free;
   end;
 end;
 
@@ -460,20 +629,10 @@ end;
 class procedure TDataSetFilterInjectionDetector.AnalyzeUnit(UnitNode: TAstNode;
   const FileName: string; Results: TObjectList<TLeakFinding>);
 var
-  Facts    : TUnitFacts;
-  Methods  : TList<TAstNode>;
-  Assigns  : TList<TAstNode>;
-  M, N     : TAstNode;
-  Recv     : string;
-  TypeName : string;
-  Proof    : TReceiverProof;
-  Server   : Boolean;
-  E        : TFilterEval;
-  Conf     : TFindingConfidence;
-  Msg      : string;
-  Shown    : string;
-  F        : TLeakFinding;
-  Lines    : TDictionary<Integer, Boolean>;
+  Facts   : TUnitFacts;
+  Methods : TList<TAstNode>;
+  M       : TAstNode;
+  Lines   : TDictionary<Integer, Boolean>;
 begin
   if UnitNode = nil then Exit;
   Facts := TUnitFacts.Create(UnitNode);
@@ -481,88 +640,7 @@ begin
   Methods := UnitNode.FindAll(nkMethod);
   try
     for M in Methods do
-    begin
-      Assigns := M.FindAll(nkAssign);
-      try
-        for N in Assigns do
-        begin
-          if not TFilterExprFacts.TryFilterReceiver(N.Name, Recv) then Continue;
-          if Recv = '' then Continue;           // with-Block: bewusst stumm
-          if Lines.ContainsKey(N.Line) then Continue;
-
-          // ---- Empfaenger ----
-          Proof := rpNone;
-          Server := False;
-          TypeName := DeclaredTypeOf(M, Facts, Recv);
-          if TypeName <> '' then
-          begin
-            if TFilterExprFacts.IsDialogFilterClass(TypeName) then Continue;
-            if Facts.IsDataSetType(TypeName) then
-            begin
-              Proof := rpDeclared;
-              Server := Facts.IsServerType(TypeName);
-            end;
-          end;
-          if (Proof = rpNone)
-             and Facts.Indicators.ContainsKey(LowerCase(Recv)) then
-            Proof := rpIndicator;
-          // Deklariert mit fremder Klasse und ohne Indiz: kein DataSet-
-          // Bezug, auch nicht ueber die Grammatik.
-          if (Proof = rpNone) and (TypeName = '') then
-            Proof := rpGrammar;
-          if Proof = rpNone then Continue;
-          if Proof <> rpDeclared then
-            TypeName := '';
-
-          // ---- Wert ----
-          E := EvalFilterRhs(M, N.Name, N.TypeRef, Server);
-          if not E.Unsafe then Continue;
-          if TFilterExprFacts.LooksLikeDialogFilter(E.Skeleton) then Continue;
-          if (Proof = rpGrammar)
-             and not TFilterExprFacts.HasFilterGrammar(E.Skeleton) then
-            Continue;
-
-          case Proof of
-            rpDeclared:
-              if E.UserInput then Conf := fcHigh else Conf := fcMedium;
-            rpIndicator:
-              Conf := fcMedium;
-          else
-            Conf := fcLow;
-          end;
-
-          Shown := E.Expr;
-          if E.Form = 'var' then
-            Shown := E.Expr2 + ' (via ' + E.Expr + ')';
-          if Server then
-            Msg := Format('%s.Filter built from %s - a TFDTable filter can ' +
-              'reach the SQL WHERE (Live Data Window); use a parameterized query',
-              [Recv, Shown])
-          else
-            Msg := Format('%s.Filter built from %s - escape with QuotedStr ' +
-              'or filter in OnFilterRecord', [Recv, Shown]);
-
-          F := TLeakFinding.New(FileName, M.Name, N.Line, Msg,
-            fkDataSetFilterInjection, Conf);
-          if Server then
-            F.LeakVariant := 'server'
-          else
-            F.LeakVariant := 'client';
-          F.WithFixCol(N.Col)
-           .WithFixArg(FA_NAME, Recv)
-           .WithFixArg(FA_TYPE, TypeName)
-           .WithFixArg(FA_EXPR, E.Expr)
-           .WithFixArg(FA_OP, E.Op)
-           .WithFixArg(FA_FORM, E.Form);
-          if E.Form = 'var' then
-            F.WithFixArg(FA_EXPR2, E.Expr2);
-          Results.Add(F);
-          Lines.Add(N.Line, True);
-        end;
-      finally
-        Assigns.Free;
-      end;
-    end;
+      AnalyzeMethod(M, Facts, FileName, Lines, Results);
   finally
     Methods.Free;
     Lines.Free;
