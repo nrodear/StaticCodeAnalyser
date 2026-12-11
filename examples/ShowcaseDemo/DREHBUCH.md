@@ -74,10 +74,10 @@ einfügt oder löscht – darum die Grundregel unten.
    ein. `MinConfidence=low` braucht es
    für die sechs Formatregeln SCA061, SCA063, SCA064, SCA069, SCA076,
    SCA079 – die Engine meldet sie mit niedriger Konfidenz. Erwartung:
-   **287 Funde**, davon 9 SCA007 (mit `MinConfidence=medium` 225; Profil
-   `default`: 257 bzw. 195, dort ohne SCA007 – mit `UsesCheck=1` 266 bzw.
-   204). Die beiden SCA218-Funde (`uOrderForm.pas:215`, `:224`) sind
-   eingerechnet, aber noch nicht nachgemessen.
+   **289 Funde**, davon 9 SCA007 (mit `MinConfidence=medium` 227; Profil
+   `default`: 259 bzw. 197, dort ohne SCA007 – mit `UsesCheck=1` 268 bzw.
+   206; gemessen 2026-12-11). Darin stecken die beiden SCA218-Funde
+   (`uOrderForm.pas:215`, `:224`) und je ein SCA164 zu ihren Routinen.
 4. Zurücksetzen: `git checkout examples/ShowcaseDemo`, `__history`
    löschen.
 5. Probelauf: einmal bauen (Win32, Debug). Erwartet: übersetzt mit
@@ -99,8 +99,8 @@ einfügt oder löscht – darum die Grundregel unten.
 
 ## Szene 2: Scan und Überblick
 
-- Analyse für das Projekt starten. Dock-Fenster: **287 Funde** (ohne
-  `UsesCheck=1` aus Szene 0: 278, die SCA007-Funde fehlen).
+- Analyse für das Projekt starten. Dock-Fenster: **289 Funde** (ohne
+  `UsesCheck=1` aus Szene 0: 280, die SCA007-Funde fehlen).
 - Nach Schwere sortieren, die Error-Kacheln zeigen. Highlights **ohne**
   Code-Aktion (kurz anklicken, Fundtext vorlesen, von Hand erklären):
   - `uPriceCalculator.pas:231` **SCA202** `not AQuantity = 0` – bindet
@@ -305,7 +305,9 @@ Verhalten)“: nach #1 löst eine Eingabe, die keine Zahl ist,
 `EConvertError` aus; nach #2 bleiben `%` und `*` in der Eingabe
 Platzhalter (Suchsemantik, keine Injection). Im selben Menü stehen drei
 Vorlagen für die Zwischenablage, die nichts schreiben: OnFilterRecord-
-Ereignis, SQL-Bedingung mit Parameter, Locate-Aufruf.
+Ereignis, SQL-Bedingung mit Parameter, Locate-Aufruf. `FilterOrders`
+und `FilterOrderNo` ruft niemand auf, dazu meldet SCA164 je einen Fund –
+stehen lassen wie `OpenInExcel` in Szene 3.
 
 Die sechs SCA007-Funde in Zeile 8–14 (FireDAC- und VCL-Units) **nicht**
 anwenden, sondern erklären: der uses-Check ist heuristisch, darum
