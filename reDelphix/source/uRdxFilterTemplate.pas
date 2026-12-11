@@ -604,7 +604,6 @@ var
   Typed                               : Integer;
   Lead, Trail                         : Boolean;
 begin
-  Result := False;
   AAtom := False;
   Fld := 'DataSet.FieldByName(' + Lit(AField) + ')';
   Inc(P.Compares);
@@ -770,7 +769,6 @@ var
   Atoms  : TArray<Boolean>;
   i      : Integer;
 begin
-  Result := False;
   Items := nil;
   Atoms := nil;
   repeat

@@ -617,7 +617,6 @@ begin
     if (j <= Length(Mask)) and (Mask[j] = ':') then
     begin
       TryStrToInt(Digits, Idx);
-      Seq := Idx;
       i := j + 1;
     end;
     while (i <= Length(Mask)) and CharInSet(Mask[i], ['-', '0'..'9', '*', '.']) do

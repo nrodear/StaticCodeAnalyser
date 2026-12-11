@@ -202,7 +202,8 @@ type
     IgnoreList     : TIgnoreList;       // nur ssRecursive: Ignore-/Test-Filter waehrend des rekursiven
                                         // Scans (IDE reicht ihre FIgnoreList durch). nil -> kein Filter.
     // ssProject/ssProjectGroup: die Projektdatei-Familie SCA209-212 und
-    // SCA214-217 (uProjectDesignerRefs) fuer DIESEN Lauf auslassen. Sie liest
+    // SCA214-217 (uProjectDesignerRefs) sowie SCA194/195 fuer DIESEN Lauf
+    // auslassen. Sie liest
     // .dpr/.dproj/.pas/.dfm von der Platte; das IDE-Plugin setzt den
     // Schalter, wenn das Projekt in der IDE ungespeichert ist - dann
     // widerspraeche die Platte dem, was der Nutzer sieht, und die Funde
@@ -935,7 +936,10 @@ begin
             // ParseLeaks-Post-Filter nicht durchlaeuft; die PER-KIND-
             // Entscheidung faellt in Detect selbst - hier nur "mindestens
             // eines an". Walk-Root = Verzeichnis der Projekt-/Gruppendatei.
-            if (Files.Count > 0) and
+            // SkipProjectFileRules gilt auch hier (Nico 2026-12-11): eine
+            // neu angelegte, noch ungespeicherte Unit stuende sonst als
+            // 'nicht im Projekt' da, obwohl die IDE sie schon fuehrt.
+            if (Files.Count > 0) and not Req.SkipProjectFileRules and
                ((uSCAConsts.DetectorEnabledKinds = []) or
                 (fkNotIncludedInProject in uSCAConsts.DetectorEnabledKinds) or
                 (fkUsedButNotInProject in uSCAConsts.DetectorEnabledKinds)) and

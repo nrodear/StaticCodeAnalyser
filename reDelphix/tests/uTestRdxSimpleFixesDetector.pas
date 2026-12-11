@@ -1248,6 +1248,7 @@ var
   Row  : TRdxFixRow;
   Meta : TRuleMeta;
   Soll : Integer;
+  k    : Integer;
 begin
   for i := 0 to TRdxFixTable.RowCount - 1 do
   begin
@@ -1256,8 +1257,14 @@ begin
     Soll := 1;
     if Assigned(Row.Alt) then
       Soll := 2;
-    Assert.AreEqual<Integer>(Soll, Length(Meta.EditorHelps),
+    // Die Zeile liefert die ersten Soll Eintraege; dahinter darf ein
+    // Rezept Vorlagen anhaengen (SCA218: AddFilterTemplates), aber nur
+    // mit effect 'template'.
+    Assert.IsTrue(Length(Meta.EditorHelps) >= Soll,
       'editorHelps in rules/sca-rules.json: ' + Meta.ID);
+    for k := Soll to High(Meta.EditorHelps) do
+      Assert.AreEqual('template', Meta.EditorHelps[k].Effect,
+        'nur Vorlagen hinter den Zeilen-Eintraegen: ' + Meta.EditorHelps[k].Id);
     Assert.AreEqual(Meta.ID, Meta.EditorHelps[0].Id, 'erster Eintrag');
     if Soll = 2 then
       Assert.AreEqual(Meta.ID + '.2', Meta.EditorHelps[1].Id, 'zweiter Eintrag');

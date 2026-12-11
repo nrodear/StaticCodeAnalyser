@@ -110,6 +110,9 @@ type
     // Schalter am selben Fixture (tests/fixtures/projectrefs/A1_frame).
     [Test] procedure ProjectFileRules_RunByDefault;
     [Test] procedure SkipProjectFileRules_SilencesTheFamily;
+    // Nico 2026-12-11: der Schalter gilt auch fuer SCA194/195 - eine neue,
+    // ungespeicherte Unit stuende sonst als 'nicht im Projekt' da.
+    [Test] procedure SkipProjectFileRules_AlsoSilencesSca194And195;
     // G2-5-Hook (2026-08-25): der Vertrag "ReleaseTransientCaches leert
     // den prozessweiten Text-Cache" - gemessen ueber TransientCacheCount.
     // Faellt der Hook einem Refactoring zum Opfer, waechst das
@@ -1019,6 +1022,38 @@ begin
   try
     Assert.AreEqual<Integer>(0, ProjectFileFamilyCount(Res.Findings),
       'mit SkipProjectFileRules kein Fund der Familie SCA209-212/214-217');
+  finally
+    Res.Free;
+  end;
+end;
+
+procedure TTestEngineApi.SkipProjectFileRules_AlsoSilencesSca194And195;
+// C2_frame_out: Unit2 liegt im Projektordner, wird per uses gezogen, steht
+// aber nicht im Projekt -> SCA195. Erst die Positivkontrolle ohne Schalter,
+// dann derselbe Lauf mit Schalter.
+  function OrphanCount(AFindings: TObjectList<TLeakFinding>): Integer;
+  var
+    F : TLeakFinding;
+  begin
+    Result := 0;
+    for F in AFindings do
+      if F.Kind in [fkNotIncludedInProject, fkUsedButNotInProject] then
+        Inc(Result);
+  end;
+var
+  Res : TScanResult;
+begin
+  Res := RunProjectRefsCase('C2_frame_out', False);
+  try
+    Assert.IsTrue(OrphanCount(Res.Findings) > 0,
+      'Positivkontrolle: C2_frame_out meldet ohne Schalter SCA194/195');
+  finally
+    Res.Free;
+  end;
+  Res := RunProjectRefsCase('C2_frame_out', True);
+  try
+    Assert.AreEqual<Integer>(0, OrphanCount(Res.Findings),
+      'mit SkipProjectFileRules kein SCA194/195');
   finally
     Res.Free;
   end;
