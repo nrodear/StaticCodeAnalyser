@@ -993,11 +993,11 @@ def expected_editor_helps(entries):
     Reihenfolge je Art: erst die Zeile von FIX_ROWS (Haupt-, dann zweiter
     Eintrag), dann die Quick-Fix-Rezepte in Konstruktor-Reihenfolge. Im
     Menue stehen FormatCall/SqlTemplate VOR der Tabellen-Bruecke
-    (uRdxProvider, FTreeRecipes) - heute ohne Wirkung: keine Art hat
-    zugleich eine Zeile und ein Rezept, und kein Rezept teilt sich eine
-    Art mit einem anderen. Bekommt eine Art beides, hier die Bruecken-
-    Position aus parse_provider nachziehen (und die Reihenfolge der
-    Gruppen Tree/Text im Menue pruefen). Arten, die ein Rezept ausdruecklich
+    (uRdxActionCore, FTreeRecipes). Einzige Art mit Zeile UND Rezept ist
+    SCA218: FilterTemplates (FTreeRecipes[5]) steht HINTER der Bruecke
+    AddSimpleFix ([4]), also passt 'erst Zeile, dann Rezept'. Bekommt eine
+    Art ein Rezept VOR der Bruecke, hier die Bruecken-Position aus
+    parse_provider nachziehen. Arten, die ein Rezept ausdruecklich
     ausnimmt (Kind = fkX im Rumpf, exc_rules), zaehlen nicht."""
     out = {}
     for e in sorted(entries, key=lambda e: e['sort']):
@@ -1141,7 +1141,14 @@ def build(inputs):
                 unknown.append(kind)
         for kind in unknown:
             errors.append('%s: Art %s fehlt im Katalog' % (rc['key'], kind))
-        rules = sorted({r['id']: r for r in rules}.values(), key=rule_number)
+        # Ausgenommene Arten (Kind = fkX im Rumpf) aus der Liste nehmen:
+        # SCA003 und SCA218 teilen fixMode 'assisted', SqlTemplate nimmt
+        # SCA218 aus, FilterTemplates SCA003 - sonst stuende in der Anzeige
+        # je die andere Regel mit.
+        exc_kinds = {r['kind'] for r in exc}
+        rules = sorted({r['id']: r for r in rules
+                        if r['kind'] not in exc_kinds}.values(),
+                       key=rule_number)
         recipe_kinds.update(r['kind'] for r in rules)
         if rc['modes'] and not any(r for r in rules if r.get('fixMode')):
             errors.append('%s: keine Regel im Katalog mit fixMode %s'

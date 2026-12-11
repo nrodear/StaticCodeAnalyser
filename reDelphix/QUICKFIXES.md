@@ -125,9 +125,9 @@ reDelphix hängt an Funde des SCA-Plugins Code-Aktionen. Hier steht jede: 103 Qu
 | SCA218 DataSetFilterInjection | `%s mit QuotedStr maskieren` / `Zahl erzwingen: IntToStr(StrToInt(%s))` | Quick-Fix | ja / ja | [SCA218](#sca218) |
 | jede Regel mit Anker im Regelkatalog (Feld `anchor`), wenn sich die Anweisung des Funds beschreiben lässt | `Stelle zeigen` | Navigation | nein | [Details](#rezept-showspan) |
 | SCA044 ConcatToFormat | `Format() aus Verkettung bilden` | Quick-Fix | nein | [Details](#rezept-formatcall) |
-| SCA003 SQLInjection, SCA218 DataSetFilterInjection | `Parametrisierte Vorlage in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-sqltemplate) |
+| SCA003 SQLInjection | `Parametrisierte Vorlage in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-sqltemplate) |
 | jeder Fund auf einer Zeile einer uses-Klausel (auch der Programm-Klausel einer .dpr/.lpr), etwa SCA142 UnsortedUses oder SCA007 UnusedUses | `uses: %s -> %s` *(fester Text)* / `uses: alle %d Einträge qualifizieren` | Refactoring | nein | [Details](#rezept-usesactions) |
-| SCA003 SQLInjection, SCA218 DataSetFilterInjection | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` / `SQL-Bedingung mit Parameter in die Zwischenablage kopieren` / `Locate-Aufruf in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-filtertemplates) |
+| SCA218 DataSetFilterInjection | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` / `SQL-Bedingung mit Parameter in die Zwischenablage kopieren` / `Locate-Aufruf in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-filtertemplates) |
 | SCA165 UnusedSuppression | `Wirkungslosen Unterdrückungs-Marker entfernen` | Quick-Fix | nein | [Details](#rezept-removemarker) |
 | alle außer SCA165 | `Hier unterdrücken` / `In dieser Datei unterdrücken` | Unterdrücken | nein | [Details](#rezept-suppress) |
 
@@ -5149,7 +5149,7 @@ Nachher:
 
 ### Parametrisierte SQL-Vorlage in die Zwischenablage
 
-- **Regel:** SCA003 `SQLInjection` – SQL string built via concatenation; SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input (Katalog: fixMode `assisted`)
+- **Regel:** SCA003 `SQLInjection` – SQL string built via concatenation (Katalog: fixMode `assisted`)
 - **Art:** Quick-Fix
 - **Ändert Verhalten:** nein
 
@@ -5245,7 +5245,7 @@ uses Winapi.Windows, System.Classes, Foo;
 
 ### Vorlagen statt Filtertext (OnFilterRecord, SQL mit Parameter, Locate)
 
-- **Regel:** SCA003 `SQLInjection` – SQL string built via concatenation; SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input (Katalog: fixMode `assisted`)
+- **Regel:** SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input (Katalog: fixMode `assisted`)
 - **Art:** Quick-Fix
 - **Ändert Verhalten:** nein
 
