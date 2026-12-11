@@ -92,7 +92,7 @@ procedure CheckFinding(F: TLeakFinding; const AFile: string; ALine: Integer;
   ASev: TLeakSeverity; const AVariant: string);
 begin
   Assert.AreEqual(AFile, ExtractFileName(F.FileName), 'Datei');
-  Assert.AreEqual<Integer>(ALine, F.Line, 'Zeile');
+  Assert.AreEqual<Integer>(ALine, F.LineInt, 'Zeile');
   Assert.IsTrue(F.Severity = ASev, 'Schwere');
   Assert.AreEqual(AVariant, F.LeakVariant, 'Variante');
   // SARIF properties.variant liest FindingVariant, nicht LeakVariant direkt.
