@@ -161,6 +161,13 @@ type
     // Identifier-/flexible Fortsetzung und werden NICHT gegatet.
     class function IsKeywordProse(const Hay, Kw: string;
       KwPos: Integer): Boolean; static;
+  public
+    // ---- Termpruefer, seit 2026-12-11 public (Entscheid E5 Filter-
+    // Injection): SCA218 (uDataSetFilterInjection) bewertet die Terme eines
+    // Filter-Ausdrucks mit DERSELBEN Logik. Nur die Sichtbarkeit ist neu,
+    // Verhalten und Reihenfolge der Deklarationen bleiben - SCA003 bewegt
+    // dadurch keinen Fund. Auslagerung in eine eigene Unit
+    // (uInjectionTerms) ist eine spaetere Aufraeum-Charge. ----
     // True wenn der String '+' AUSSERHALB von Stringliteralen enthaelt
     // (also echte Konkatenation mit Bezeichner/Variable). 'x'+'y' allein
     // ist kein Risiko, das ist nur Multi-Line-Stringliteral-Aufbau.
@@ -221,6 +228,7 @@ type
     // (RawUtf8-Parameter, api.impl CreateCustomer) bleiben Risiko.
     class function AreFormatArgsInjectionSafe(MethodNode: TAstNode;
       const CallLow: string; StartAt: Integer): Boolean; static;
+  private
     class function IsSafeFormatArgElement(MethodNode: TAstNode;
       const ElemLow: string): Boolean; static;
     // FP-Gate (2026-07-05): orm-sql-builder / sql-builder-api - True wenn
@@ -245,6 +253,7 @@ type
     // Zentral fuer bare Calls UND Member-Pfad-Call-Endungen in
     // AllConcatTermsSafe (Recharakterisierung after30 2026-07-12).
     class function IsSafeSqlHelperName(const NameLow: string): Boolean; static;
+  public
     // FP-Gate (2026-07-31, 30%-Real-World-Audit, FP-Klasse 'escaped-at-source'):
     // sanitizer-derived-local - 1-Ebenen-Datenfluss. True wenn JEDE Zuweisung
     // an IdentLow in dieser Routine ausschliesslich aus sicheren Operanden
@@ -255,6 +264,7 @@ type
     // 'der Wert ist an der Quelle entschaerft'.
     class function IsSanitizerDerivedLocal(MethodNode: TAstNode;
       const IdentLow: string): Boolean; static;
+  private
     // Hilfsfunktion zu IsSanitizerDerivedLocal: prueft eine komplette
     // Konkatenations-Expression Term fuer Term. SelfIdentLow (darf '' sein)
     // ist der Akkumulator-Bezeichner, der rechts auftauchen darf
@@ -348,6 +358,7 @@ type
     // darf die Builder-Rolle NIE freigeben.
     class function CallArgUsesRoutineParam(MethodNode: TAstNode;
       const S: string; OpenParen: Integer): Boolean; static;
+  public
     // True wenn IdentLow als Parameter/lokale Variable der Routine mit
     // Integer-Typ deklariert ist (Modifier out/var/const werden gestrippt).
     class function IsLocalIntegerIdent(MethodNode: TAstNode;
@@ -367,10 +378,15 @@ const
   // '.sql:=' stand hier bis zum Voll-Review 2026-09-12 (Major 81) und war
   // toter Code: nkAssign.Name enthaelt nie ein ':='. Das bare '<x>.SQL :='
   // faengt jetzt die Endungs-Pruefung H1b in IsAssignRisk.
-  SQL_PROPS: array[0..7] of string = (
+  // 'filtersql' (Devart UniDAC/SDAC/ODAC/MyDAC: setzt das WHERE und oeffnet
+  // neu) und 'serverfilter' (FPC SQLDB TSQLQuery: WHERE-Bedingung am
+  // SELECT) sind woertlich SQL - Entscheid E2 Filter-Injection 2026-12-11.
+  // Der client-seitige TDataSet.Filter ist KEIN SQL-Ziel; ihn meldet SCA218.
+  SQL_PROPS: array[0..9] of string = (
     'sql.text', '.sql.', 'commandtext', 'sqltext',
     'sqlcommand', 'query.sql',
-    'sql.strings[', 'commandtext.strings['
+    'sql.strings[', 'commandtext.strings[',
+    'filtersql', 'serverfilter'
   );
 
   // SQL-DML/DDL-Schlüsselwörter als Stringliteral-Anfang. Quote als erstes

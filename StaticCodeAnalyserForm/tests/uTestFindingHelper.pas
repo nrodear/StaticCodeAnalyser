@@ -22,6 +22,7 @@ uses
   uFunctionNameResult,   // SCA204/SCA205 - liest den Quelltext (FindingsOfFile)
   uFormatterMarker,      // SCA206 - liest den Dateitext (FindingsOfFile)
   uProjectDesignerRefs,  // SCA213 - liest Dateitext und gleichnamige .dfm/.fmx
+  uDataSetFilterInjection, // SCA218 - AST-only (FindingsOf)
   uTodoComment, uEmptyMethod, uFieldLeak, uDuplicateBlock,
   uCyclomaticComplexity, uWithStatement,
   uGotoStatement, uTabulationCharacter, uTooLongLine, uTrailingWhitespace,
@@ -160,6 +161,7 @@ begin
       TLeakDetector2.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TEmptyExceptDetector2.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TSQLInjectionDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
+      TDataSetFilterInjectionDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       THardcodedSecretDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TFormatMismatchDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TConcatToFormatDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);

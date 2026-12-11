@@ -337,6 +337,8 @@ contains
   uNotIncludedInProject in '..\SCA.Engine\sources\Detectors\uNotIncludedInProject.pas',
   uProjectDesignerFacts in '..\SCA.Engine\sources\Detectors\uProjectDesignerFacts.pas',
   uProjectDesignerRefs in '..\SCA.Engine\sources\Detectors\uProjectDesignerRefs.pas',
+  uFilterExprFacts in '..\SCA.Engine\sources\Detectors\uFilterExprFacts.pas',
+  uDataSetFilterInjection in '..\SCA.Engine\sources\Detectors\uDataSetFilterInjection.pas',
   uStaticFiles in '..\SCA.Engine\sources\Infrastructure\uStaticFiles.pas',
   uSuppression in '..\SCA.Engine\sources\Infrastructure\uSuppression.pas',
   uSuppressionTelemetry in '..\SCA.Engine\sources\Infrastructure\uSuppressionTelemetry.pas',

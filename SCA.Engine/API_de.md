@@ -11,7 +11,7 @@ komplette Analyse aufruft, ohne die internen Einheiten zu kennen.
 
 - **Package:** `SCA.Engine` (`requires rtl, xmlrtl;` — `xmlrtl` liest `.dproj`/`.groupproj` für die Projekt-Scopes; keine VCL/FMX-Abhängigkeit)
 - **Version:** 0.9.19 (`uSCAConsts.SCA_VERSION`)
-- **Umfang:** 217 Regeln (Regel-IDs `SCA001`–`SCA217`, `rules/sca-rules.json`)
+- **Umfang:** 218 Regeln (Regel-IDs `SCA001`–`SCA218`, `rules/sca-rules.json`)
 
 ---
 

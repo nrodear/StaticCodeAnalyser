@@ -7,7 +7,7 @@ poignée de détecteurs bonus propres à cet outil.
 
 Légende des statuts : ✅ implémenté · 🟡 partiel · 🔲 ouvert
 
-**Résumé :** Les **212 kinds de règles** du roster canonique [`rules/sca-rules.json`](rules/sca-rules.json) sont énumérés dans ce fichier - tous implémentés sauf le numéro réservé SCA208 (portés par **164 enregistrements de pipeline** ; plusieurs classes émettent plusieurs kinds — p. ex. `uVisibilityCheck` → 3 kinds de visibilité, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 et SCA207, `uDfmAnalysisRunner` → 23 kinds DFM ; **SCA194/SCA195, SCA209–SCA212 et SCA214–SCA217 sont à portée projet, non basés sur l'AST** — émis par le dispatch du scan projet/groupe, pas par le registre de détecteurs par fichier ; **SCA201** provient de la passe de configuration sur les fichiers .ini). 45 / 50 slots de règles Sonar complets, #16 partiel ; les 4 slots ouverts (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) exigent de l'inférence de types / une résolution inter-unités et n'ont pas encore de SCA-ID.
+**Résumé :** Les **218 kinds de règles** du roster canonique [`rules/sca-rules.json`](rules/sca-rules.json) sont énumérés dans ce fichier - tous implémentés sauf le numéro réservé SCA208 (portés par **165 enregistrements de pipeline** ; plusieurs classes émettent plusieurs kinds — p. ex. `uVisibilityCheck` → 3 kinds de visibilité, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 et SCA207, `uDfmAnalysisRunner` → 23 kinds DFM ; **SCA194/SCA195, SCA209–SCA212 et SCA214–SCA217 sont à portée projet, non basés sur l'AST** — émis par le dispatch du scan projet/groupe, pas par le registre de détecteurs par fichier ; **SCA201** provient de la passe de configuration sur les fichiers .ini). 45 / 50 slots de règles Sonar complets, #16 partiel ; les 4 slots ouverts (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) exigent de l'inférence de types / une résolution inter-unités et n'ont pas encore de SCA-ID.
 
 Les 4 slots encore ouverts exigent tous inférence de types / analyse de flux / résolution de symboles inter-unités : #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** dispose d'un MVP conservateur (`SCA166`) — la sensibilité complète aux chemins reste ouverte pour la phase 3.
 
@@ -492,6 +492,14 @@ Vérifie que la source du projet (.dpr/.dpk), le .dproj et les fichiers de fiche
 | SCA215 | **FormAncestorNotInProject** | fiche héritée (`inherited` dans le .dfm) dont l'unité de l'ancêtre n'est pas dans le projet (unit-missing) ou n'a pas de commentaire de concepteur (no-designer-entry) - l'IDE ne peut pas ouvrir la fiche | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
 | SCA216 | **DprDprojUnitListMismatch** | unité seulement dans le .dproj (only-in-dproj, Warning - l'IDE la retire à l'enregistrement) ou seulement dans le .dpr (only-in-dpr, Hint - l'IDE l'ajoute) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
 | SCA217 | **CreateFormMismatch** | `Application.CreateForm` dans le .dpr pour un cadre (frame) ou pour une classe dont l'unité n'a pas de commentaire de concepteur (no-designer-entry) | Warning | Bug | ✅ | `uProjectDesignerRefs` |
+
+## 🔐 Injection dans les filtres de jeux de données (1 règle, SCA218)
+
+Un `TDataSet.Filter` est une expression évaluée par le client (moteur d'expressions FireDAC, TExprParser de `Data.DBCommon`, moteur de curseur ADO) - pas une requête paramétrée. Construit par `+` ou `Format` à partir d'une valeur non échappée, une apostrophe le casse et `x' OR Name<>'` l'élargit (CWE-943). La règle exige la preuve que le destinataire est un jeu de données : déclaration dans l'unité (champ, variable locale, paramètre, descendant propre), `Filtered`/`FilterOptions`/`OnFilterRecord` sur le même destinataire, ou seulement une grammaire de filtre dans le littéral (confiance basse). Variante `server` : le filtre d'un `TFDTable` peut atteindre le WHERE SQL (Live Data Window). `FilterSQL` (Devart) et `ServerFilter` (FPC SQLDB) sont des cibles SQL de SCA003. Actions de code : échapper avec QuotedStr, forcer un nombre, modèles OnFilterRecord, paramètre SQL et Locate.
+
+| SCA | Règle | Description | Sévérité | Type | Statut | Unit |
+|-----|-------|-------------|----------|------|--------|------|
+| SCA218 | **DataSetFilterInjection** | `DS.Filter := 'Name = ''' + Edit1.Text + ''''` - expression de filtre construite à partir d'une valeur non échappée (QuotedStr, producteurs de nombres/dates, constantes et `Filter := Edit1.Text` en entier ne sont pas signalés côté client) | Warning | Vulnerability | ✅ | `uDataSetFilterInjection` |
 
 ## ⚙️ Configuration — SCA001 OwnershipSinks (liste blanche des fuites mémoire)
 

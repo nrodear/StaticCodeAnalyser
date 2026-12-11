@@ -817,6 +817,7 @@ begin
   Assert.IsTrue(fkDfmSqlFromUserInput in P, 'security: DfmSqlFromUserInput fehlt');
   Assert.IsTrue(fkHardcodedIpAddress  in P, 'security: HardcodedIpAddress fehlt');
   Assert.IsTrue(fkHardcodedIpInConfig in P, 'security: HardcodedIpInConfig fehlt');
+  Assert.IsTrue(fkDataSetFilterInjection in P, 'security: DataSetFilterInjection fehlt');
   // Draussen: alles andere.
   Assert.IsFalse(fkMemoryLeak  in P, 'security: MemoryLeak sollte raus');
   Assert.IsFalse(fkLongMethod  in P, 'security: LongMethod sollte raus');

@@ -100,8 +100,8 @@ msgstr ""
 msgid "\"%s\" between Create(True) and Resume - Resume could run more than once or for another thread"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2411
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2457
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2413
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2459
 msgid "\"%s\" comes from the project file %s and is read-only."
 msgstr ""
 
@@ -149,11 +149,11 @@ msgstr ""
 msgid "\"%s\" is \"%s\" - a linker, a library or C code binds the routine by its exact name"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2402
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2404
 msgid "\"%s\" is a built-in profile and cannot be changed."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2451
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2453
 msgid "\"%s\" is a built-in profile."
 msgstr ""
 
@@ -558,7 +558,7 @@ msgstr ""
 msgid "%s carries %d arguments here, the RTL form without TFormatSettings has %d"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2118
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2120
 msgid "%s contains \"%s\" in several spellings - the alphabetically last one wins."
 msgstr ""
 
@@ -800,7 +800,7 @@ msgstr ""
 msgid "%s is not a pointer type of the RTL with one target type"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1919
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1921
 msgid "%s is not a valid JSON object."
 msgstr ""
 
@@ -1100,7 +1100,7 @@ msgstr ""
 msgid "@%s in line %d - the pointer can change"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2393
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2395
 #: SCA.SharedUI/sources/uProfileViewer.pas:707
 msgid "A profile without rules would find nothing."
 msgstr ""
@@ -1214,7 +1214,7 @@ msgstr ""
 msgid "AllocMem without assignment - the buffer cannot be tracked"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2388
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2390
 msgid "Allowed characters: letters, digits, hyphen, underscore and dot."
 msgstr ""
 
@@ -1535,7 +1535,7 @@ msgstr ""
 msgid "Cannot open or find the file in the editor"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1911
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1913
 msgid "Cannot read %s: %s"
 msgstr ""
 
@@ -2224,7 +2224,7 @@ msgstr ""
 msgid "File not found: "
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1894
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1896
 msgid "File not found: %s"
 msgstr ""
 
@@ -3185,19 +3185,19 @@ msgstr ""
 msgid "Project profile \"%s\" - active on next analysis run, not saved (it belongs to this project)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2128
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2130
 msgid "Project profile \"%s\" from %s replaces your own profile of the same name for this project."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2112
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2114
 msgid "Project profile \"%s\" in %s is ignored: the name belongs to a built-in profile."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2137
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2139
 msgid "Project profile \"%s\" in %s names no rule this version knows - it runs all rules."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2184
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2186
 msgid "Project profiles not loaded, the scan runs without them: %s"
 msgstr ""
 
@@ -4002,11 +4002,11 @@ msgstr ""
 msgid "The function name on the right side is a recursive call, not the current result"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2379
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2381
 msgid "The profile name must not be empty."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2463
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2465
 msgid "There is no profile \"%s\"."
 msgstr ""
 

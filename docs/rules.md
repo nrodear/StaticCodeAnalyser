@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 217 detector rules. Single source of truth: [`rules/sca-rules.json`](../rules/sca-rules.json).
+All 218 detector rules. Single source of truth: [`rules/sca-rules.json`](../rules/sca-rules.json).
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -221,6 +221,7 @@ All 217 detector rules. Single source of truth: [`rules/sca-rules.json`](../rule
 | [SCA215](#sca215) | Inherited form whose ancestor is not in the project | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA216](#sca216) | Unit listed in only one of .dpr and .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA217](#sca217) | Application.CreateForm for a frame or a class without designer entry | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA218](#sca218) | Dataset filter built from unescaped input | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
 
 ---
 
@@ -6159,6 +6160,44 @@ Application.CreateForm(TDataModule3, DataModule3): Unit3 has no designer comment
 ```
 
 Variants: `frame` and `no-designer-entry`, both at the CreateForm call.
+
+---
+
+## SCA218
+**Dataset filter built from unescaped input**
+
+> TDataSet.Filter is built by concatenation or Format with an operand that is not escaped (filter expression injection)
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Vulnerability |
+| Tags | `security`, `injection`, `dataset`, `filter` |
+| CWE | [CWE-943](https://cwe.mitre.org/data/definitions/943.html), [CWE-89](https://cwe.mitre.org/data/definitions/89.html) |
+| OWASP | A03:2021-Injection |
+| Detector | `uDataSetFilterInjection.pas` |
+
+A dataset filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable and others) is an expression that the client evaluates: FireDAC expression engine, Data.DBCommon TExprParser or the ADO cursor engine. An apostrophe in the input breaks the expression (EDatabaseError, EOleException), and input such as x' OR Name<>' widens the condition and shows rows the filter should hide (CWE-943). There are no parameterized filters. Safe ways: QuotedStr around the value (doubling the apostrophe is the valid escape in all three parsers), OnFilterRecord with a typed field comparison, Locate or SetRange, or the condition with a parameter in the SQL WHERE. Variant server: for a TFDTable in Live Data Window mode FireDAC puts the filter into the WHERE of the generated SELECT, so the input can reach the SQL. Proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant; confidence high with a user-input token such as Edit1.Text, else medium), Filtered/FilterOptions/OnFilterRecord set on the same receiver (medium), or only filter grammar in the literal (low, hidden by default). FilterSQL (Devart) and ServerFilter (FPC SQLDB) are SQL and reported by SCA003.
+
+```pascal
+// BAD
+FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
+FDQuery1.Filtered := True;
+
+// GOOD
+FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);
+FDQuery1.Filtered := True;
+```
+
+**Not reported:** values escaped with QuotedStr (also inside LIKE); numbers, dates, constants and literals; the whole filter taken from input (`Filter := Edit1.Text`) on a client-side dataset; file dialog filters (dialog classes, literals with `|` or `*.`); receivers that cannot be proven a dataset (with block, other class, other unit without filter indicator).
+
+What the messages look like:
+
+```
+FDQuery1.Filter built from Edit1.Text - escape with QuotedStr or filter in OnFilterRecord
+FDTable1.Filter built from Edit1.Text - a TFDTable filter can reach the SQL WHERE (Live Data Window); use a parameterized query
+```
+
+Variants: `client` (the dataset evaluates the filter itself) and `server` (TFDTable, Live Data Window), both at the Filter assignment.
 
 ---
 

@@ -13,7 +13,7 @@
 const
   // Index == Ord(TFindingKind) - die JSON ist positionsgleich zum Enum
   // (Test RuleIDMatchesOrdinal sichert das ab).
-  RULE_CATALOG_DATA : array[0..216] of TRuleFallbackData = (
+  RULE_CATALOG_DATA : array[0..217] of TRuleFallbackData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -3009,6 +3009,20 @@ const
       GoodEx   : 'Application.Initialize;' + #13#10 + 'Application.CreateForm(TForm1, Form1);' + #13#10 +
         'Application.Run;' + #13#10 +
         '// the frame sits on Form1 or is created with TFrame2.Create(Form1)';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA218
+    (
+      RuleID   : 'SCA218';
+      Name     : 'Dataset filter built from unescaped input';
+      ShortDesc: 'TDataSet.Filter is built by concatenation or Format with an operand that is not escaped (filter expression injection)';
+      BadEx    : 'FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';' + #13#10 +
+        'FDQuery1.Filtered := True;';
+      GoodEx   : 'FDQuery1.Filter := ''Name = '' + QuotedStr(Edit1.Text);' + #13#10 +
+        'FDQuery1.Filtered := True;';
       Anchor   : '';
       FixMode  : '';
       EditorHelp: False;

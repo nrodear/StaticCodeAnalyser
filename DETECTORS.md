@@ -7,7 +7,7 @@ specific to this tool.
 
 Status legend: ✅ implemented · 🟡 partial · 🔲 open
 
-**Summary:** All **212 rule kinds** from the canonical roster [`rules/sca-rules.json`](rules/sca-rules.json) are enumerated in this file - all implemented except the reserved number SCA208 (delivered by **164 pipeline registrations**; several classes emit multiple kinds — e.g. `uVisibilityCheck` → 3 visibility kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 and SCA207, `uDfmAnalysisRunner` → 23 DFM kinds; **SCA194/SCA195, SCA209–SCA212 and SCA214–SCA217 are project-scope, not AST-based** — emitted from the project/group scan dispatch, not the per-file detector registry; **SCA201** comes from the configuration pass over .ini files). 45 / 50 Sonar-rule slots complete, #16 partial; the 4 open slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) need type-inference / cross-unit resolution and have no SCA-ID yet.
+**Summary:** All **218 rule kinds** from the canonical roster [`rules/sca-rules.json`](rules/sca-rules.json) are enumerated in this file - all implemented except the reserved number SCA208 (delivered by **165 pipeline registrations**; several classes emit multiple kinds — e.g. `uVisibilityCheck` → 3 visibility kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 and SCA207, `uDfmAnalysisRunner` → 23 DFM kinds; **SCA194/SCA195, SCA209–SCA212 and SCA214–SCA217 are project-scope, not AST-based** — emitted from the project/group scan dispatch, not the per-file detector registry; **SCA201** comes from the configuration pass over .ini files). 45 / 50 Sonar-rule slots complete, #16 partial; the 4 open slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) need type-inference / cross-unit resolution and have no SCA-ID yet.
 
 Remaining 4 open slots all need type-inference / flow-analysis / cross-unit symbol resolution: #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** has a conservative MVP (`SCA166`) — full path-sensitivity remains open for Phase 3.
 
@@ -487,6 +487,14 @@ Checks that the project source (.dpr/.dpk), the .dproj and the form files agree 
 | SCA215 | **FormAncestorNotInProject** | inherited form (`inherited` in the .dfm) whose ancestor unit is not in the project (unit-missing) or has no designer comment (no-designer-entry) - the IDE cannot open the form | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
 | SCA216 | **DprDprojUnitListMismatch** | unit only in the .dproj (only-in-dproj, Warning - the IDE drops it on save) or only in the .dpr (only-in-dpr, Hint - the IDE adds it) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
 | SCA217 | **CreateFormMismatch** | `Application.CreateForm` in the .dpr for a frame (frame) or for a class whose unit has no designer comment (no-designer-entry) | Warning | Bug | ✅ | `uProjectDesignerRefs` |
+
+## 🔐 Dataset filter injection (1 rule, SCA218)
+
+A `TDataSet.Filter` is an expression the client evaluates (FireDAC expression engine, `Data.DBCommon` TExprParser, ADO cursor engine) - not a parameterized query. Built by `+` or `Format` from an unescaped value, an apostrophe breaks it and `x' OR Name<>'` widens it (CWE-943). The rule needs proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant), `Filtered`/`FilterOptions`/`OnFilterRecord` on the same receiver, or only filter grammar in the literal (confidence low). Variant `server`: a `TFDTable` filter can reach the SQL WHERE (Live Data Window). `FilterSQL` (Devart) and `ServerFilter` (FPC SQLDB) are SQL targets of SCA003. Code actions: mask with QuotedStr, force a number, OnFilterRecord / SQL-parameter / Locate templates.
+
+| SCA | Rule | Description | Severity | Type | Status | Unit |
+|-----|------|-------------|----------|------|--------|------|
+| SCA218 | **DataSetFilterInjection** | `DS.Filter := 'Name = ''' + Edit1.Text + ''''` - filter expression built from a value that is not escaped (QuotedStr, number/date producers, constants and `Filter := Edit1.Text` as a whole are not reported on the client side) | Warning | Vulnerability | ✅ | `uDataSetFilterInjection` |
 
 ## ⚙️ Configuration — SCA001 OwnershipSinks (memory-leak whitelist)
 
