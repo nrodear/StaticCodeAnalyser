@@ -146,6 +146,12 @@ type
     //     Major 2). Ein ungespeicherter Editorpuffer kann abweichen - dann
     //     korrigiert der naechste Scan, und der Marker ist mit Strg+Z
     //     zurueckzunehmen.
+    //   * ABGELEHNT ausserdem (Konzept_ProjektFormEintraege, E3: nur Meldung
+    //     und Editor): .dproj/.groupproj - MSBuild-XML kennt keinen
+    //     '//'-Kommentar, ein Marker machte die Projektdatei unlesbar; und
+    //     jeder Fund der Projektdatei-Familie SCA209-212/214-217 - sie
+    //     laeuft am Post-Filter vorbei (uEngineApi, wie SCA194) und liest
+    //     keine Marker, ein Marker in der .dpr bliebe wirkungslos.
     class function MarkerTargetFor(const AFileName: string; ALine: Integer;
       AKind: TFindingKind; out ATarget: TMarkerTarget;
       out AReason: string): Boolean; static;
@@ -530,6 +536,20 @@ begin
   if ALine <= 0 then
   begin
     AReason := 'finding has no source line';
+    Exit;
+  end;
+  if SameText(ExtractFileExt(AFileName), '.dproj')
+     or SameText(ExtractFileExt(AFileName), '.groupproj') then
+  begin
+    AReason := 'no suppression marker in a project XML file';
+    Exit;
+  end;
+  if AKind in [fkDprFormRefMissing, fkDprFormRefSuperfluous,
+               fkDprojDesignInfoMissing, fkDprojDesignInfoSuperfluous,
+               fkFrameUnitNotInProject, fkFormAncestorNotInProject,
+               fkDprDprojUnitListMismatch, fkCreateFormMismatch] then
+  begin
+    AReason := 'project file rules do not read suppression markers';
     Exit;
   end;
   // Dialektfrei (s. Deklaration): NICHT ResolveMarkerHostFile/

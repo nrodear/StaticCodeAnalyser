@@ -9,10 +9,19 @@ unit uDfmTextViewer;
 // Bewusst leichtgewichtig: keine .dfm-Resource fuer den Viewer selbst,
 // Form wird zur Laufzeit komponiert. So muss nichts ans Projekt-Layout
 // angeschlossen werden und der Viewer hat keine eigene UI-Decke.
+//
+// Seit der Projektdatei-Familie SCA209-217 zeigt derselbe Betrachter auch
+// .dpr/.dpk/.dproj/.groupproj (ShowFileAsText): der Windows-Standardhandler
+// dieser Endungen ist die Delphi-IDE, und die laedt sie als PROJEKT statt
+// sie als Text zu zeigen (Konzept_ProjektFormEintraege 4.6). Die .dproj ist
+// UTF-8 mit BOM - LoadFromFile mit TEncoding.UTF8 ueberspringt die BOM.
 
 interface
 
 procedure ShowDfmAsText(const FileName: string; HighlightLine: Integer);
+
+// Derselbe Betrachter fuer eine beliebige Textdatei (Projektdateien).
+procedure ShowFileAsText(const FileName: string; HighlightLine: Integer);
 
 implementation
 
@@ -25,7 +34,9 @@ uses
   Winapi.Windows, Winapi.Messages,
   uLocalization;   // _() - die Fehlermeldung sprach hart deutsch
 
-procedure ShowDfmAsText(const FileName: string; HighlightLine: Integer);
+procedure ShowTextFile(const FileName: string; HighlightLine: Integer;
+  const ATitle: string);
+// ATitle ist die Ueberschrift der Fehlermeldung, wenn die Datei fehlt.
 var
   Dlg      : TForm;
   Memo     : TMemo;
@@ -40,7 +51,7 @@ begin
   if not TFile.Exists(FileName) then
   begin
     Application.MessageBox(PChar(_('File not found: ') + #13#10 + FileName),
-                           PChar(_('DFM Viewer')), 0);
+                           PChar(ATitle), 0);
     Exit;
   end;
 
@@ -112,6 +123,16 @@ begin
   finally
     Dlg.Free;
   end;
+end;
+
+procedure ShowDfmAsText(const FileName: string; HighlightLine: Integer);
+begin
+  ShowTextFile(FileName, HighlightLine, _('DFM Viewer'));
+end;
+
+procedure ShowFileAsText(const FileName: string; HighlightLine: Integer);
+begin
+  ShowTextFile(FileName, HighlightLine, _('Text viewer'));
 end;
 
 end.

@@ -750,6 +750,7 @@ uses
   uIDEFindingBulb,              // Gluehbirne an der Caret-Zeile (Element EditorBulb)
   uFindingSourcePick,           // PickFindingSource - Dock oder Silent-Kopien je Datei
   uEditorFindingStore,          // TEditorFindingStore - die Silent-Kopien je Datei
+  uProjectFileNav,              // IsProjectFileFinding/IsProjectScanTarget - SCA209-217
   uPathNormalize;               // NormalizePathForKey - Pfade wie der Highlighter
 
 // noinspection-file BeginEndRequired, BooleanParam, ClassPerFile, ConsecutiveSection, EmptyExcept, ExceptOnException, GodClass, GroupedDeclaration, IfElseBegin, LargeClass, LongMethod, NestedRoutine, NestedTry, PublicField, PublicMemberWithoutDoc, RedundantJump, StringConcatInLoop, TooLongLine, UnsortedUses, UnusedPublicMember, UnusedRoutine
@@ -3642,10 +3643,17 @@ begin
   if Assigned(FAnalyseRunner) and not FAnalyseRunner.IsBusy then
     ReleaseResultsBeforeBulkScan;
   PrepareAnalysis;
+  // Konzept_ProjektFormEintraege 4.5: die Projektdatei-Pruefungen
+  // SCA209-212/214-217 lesen .dpr/.dproj/.pas/.dfm von der Platte. Ist das
+  // Projekt (oder die Gruppe) in der IDE ungespeichert, meldeten sie Fehler,
+  // die beim Speichern verschwinden, oder uebersaehen neue - dann entfallen
+  // sie in diesem Lauf, und die Statuszeile sagt es nach dem Lauf.
+  var SkipProjectFileRules: Boolean := IsProjectScanTarget(FProjectPath.Text)
+    and TIDEEditor.ProjectStateUnsaved(Trim(FProjectPath.Text));
   // Asynchron: RunAll kehrt sofort zurueck; FinishAnalysis kommt via
   // OnRunDone-Callback des Runners nach dem Lauf-Ende.
   if Assigned(FAnalyseRunner) then
-    FAnalyseRunner.RunAll(FProjectPath.Text);
+    FAnalyseRunner.RunAll(FProjectPath.Text, SkipProjectFileRules);
 end;
 
 procedure TAnalyserFrame.AnalyseCurrentFileClick(Sender: TObject);
@@ -4596,6 +4604,32 @@ begin
   // Sprung - etwa wenn der Nutzer die Rueckfrage der IDE beim Schliessen
   // des Form-Moduls abbrach, ein Sprung schon lief oder der Fund keine
   // Zeile hat.
+  // Projektdatei-Fund (SCA209-217, Konzept_ProjektFormEintraege 4.6, E5):
+  // .dpr/.dpk zeigt die IDE ueber das geladene Projekt an der Zeile;
+  // .dproj/.groupproj - und eine .dpr, die kein geladenes Projekt fuehrt -
+  // gehen an einen Texteditor ausserhalb der IDE, denn die IDE oeffnete sie
+  // als Projekt. Nur hier, beim ausdruecklichen Oeffnen: die Vorschau beim
+  // Durchblaettern startet kein externes Programm.
+  if IsProjectFileFinding(absPath) then
+  begin
+    if GLiveAnalyserFrame <> Pointer(Self) then Exit;   // Lifecycle-Sentinel
+    var Outcome: TFindingJumpOutcome := fjoNotOpened;
+    var OpenErr: string := '';
+    if (FindingFileOpenerOf(absPath) = ffoProjectSource)
+       and TIDEEditor.ShowFileCenteredAtLine(absPath, lineNo) then
+      Outcome := fjoOpened
+    else if TIDEEditor.OpenInTextEditor(absPath, lineNo, OpenErr) then
+      Outcome := fjoTextEditor;
+    if Outcome = fjoOpened then
+      ScheduleHighlightRefresh(absPath);
+    if (Outcome = fjoNotOpened) and (OpenErr <> '') then
+      StatusMode(Format('%s - %s',
+        [FindingJumpStatusText(Outcome, absPath, lineNo), OpenErr]))
+    else
+      StatusMode(FindingJumpStatusText(Outcome, absPath, lineNo));
+    Exit;
+  end;
+
   if not SameText(ExtractFileExt(absPath), '.dfm') then
   begin
     if GLiveAnalyserFrame <> Pointer(Self) then Exit;   // Lifecycle-Sentinel

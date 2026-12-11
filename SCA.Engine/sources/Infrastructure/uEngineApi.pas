@@ -201,6 +201,16 @@ type
                                         // '' -> Single-File ohne Cross-Unit-Index (1-arg-Ueberladung).
     IgnoreList     : TIgnoreList;       // nur ssRecursive: Ignore-/Test-Filter waehrend des rekursiven
                                         // Scans (IDE reicht ihre FIgnoreList durch). nil -> kein Filter.
+    // ssProject/ssProjectGroup: die Projektdatei-Familie SCA209-212 und
+    // SCA214-217 (uProjectDesignerRefs) fuer DIESEN Lauf auslassen. Sie liest
+    // .dpr/.dproj/.pas/.dfm von der Platte; das IDE-Plugin setzt den
+    // Schalter, wenn das Projekt in der IDE ungespeichert ist - dann
+    // widerspraeche die Platte dem, was der Nutzer sieht, und die Funde
+    // verschwaenden bzw. entstuenden erst beim Speichern
+    // (Konzept_ProjektFormEintraege 4.5). SCA213 bleibt: er ist ein
+    // gewoehnlicher Datei-Detektor jedes Scans. Init: False (EXE und CLI
+    // setzen ihn nie).
+    SkipProjectFileRules: Boolean;
     // Perf Stufe 2 (2026-07-25): Per-File-Parallelisierung des Scan-Main-
     // Loops (opt-in, Default False; CLI-Flag --parallel). Die Engine faellt
     // trotz True still auf seriell zurueck, wenn ein nicht parallel-sicherer
@@ -459,6 +469,7 @@ begin
   Result.IndexRoot := '';
   Result.SingleFileProjectRoot := '';
   Result.IgnoreList        := nil;
+  Result.SkipProjectFileRules := False;
   Result.Parallel          := False;   // Perf Stufe 2: opt-in, Default AUS
   Result.ParallelWorkers   := 0;       // 0 = auto (ProcessorCount)
   Result.Progress        := nil;
@@ -950,7 +961,9 @@ begin
             // Filter vorbei - Profil- und Schwellen-Gating je Fund in
             // Detect. Files.Count>0: ohne aufgeloeste Projektliste ist die
             // .dproj nicht lesbar gewesen, dann schweigt auch diese Familie.
-            if Files.Count > 0 then
+            // SkipProjectFileRules: das Plugin hat ein ungespeichertes
+            // Projekt erkannt - die Platte ist nicht der Stand der IDE.
+            if (Files.Count > 0) and not Req.SkipProjectFileRules then
               TProjectDesignerRefsDetector.Detect(Req.Path, MemberProjs,
                 Findings, Req.IgnoreList);
           end;

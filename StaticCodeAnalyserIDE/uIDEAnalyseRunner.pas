@@ -84,6 +84,11 @@ type
     FPath      : string;
     FFiles     : TArray<string>;
     FUsesCheck : Boolean;
+    // Projekt in der IDE ungespeichert (Konzept_ProjektFormEintraege 4.5):
+    // die Projektdatei-Familie SCA209-212/214-217 laeuft in diesem Lauf
+    // nicht (TScanRequest.SkipProjectFileRules). Nur bkAll mit .dproj/
+    // .groupproj; der UI-Thread liest es nach dem Lauf fuer die Statuszeile.
+    FSkipProjectFileRules : Boolean;
     FIgnore    : TIgnoreList;   // eigene Deep-Copy, Ownership hier
     FLastTick  : Cardinal;      // Throttle-State (nur Worker-Thread)
     FFilePhase : Boolean;       // Phasen-Wechsel Scan->Datei erzwingt Tick
@@ -109,7 +114,8 @@ type
     // AIgnoreCopy: Ownership geht an den Worker ueber (auch im Fehlerfall).
     constructor Create(ARunner: TAnalyseRunner; AKind: TBulkScanKind;
       const APath: string; const AFiles: TArray<string>;
-      AUsesCheck: Boolean; AIgnoreCopy: TIgnoreList);
+      AUsesCheck: Boolean; AIgnoreCopy: TIgnoreList;
+      ASkipProjectFileRules: Boolean);
     destructor Destroy; override;
   end;
 
@@ -138,7 +144,8 @@ type
     // Meldung eines fatalen Abbruchs (E2): Dateizahl und Ausweg.
     procedure ReportFatalAbort(AWorker: TBulkScanWorker);
     function  StartWorker(AKind: TBulkScanKind; const APath: string;
-      const AFiles: TArray<string>; ATotalKnown: Integer): Boolean;
+      const AFiles: TArray<string>; ATotalKnown: Integer;
+      ASkipProjectFileRules: Boolean = False): Boolean;
     // Vom Worker via TThread.Queue: UI-Progress (Marquee/Normal, Texte,
     // Cancel-Poll).
     procedure HandleProgressUI(ACurrent, ATotal: Integer);
@@ -161,7 +168,12 @@ type
                        AOnAbortStatus: TAnalyseStatusProc = nil); reintroduce;
     destructor Destroy; override;
 
-    procedure RunAll(const APath: string);
+    // ASkipProjectFileRules: der Aufrufer hat per ToolsAPI festgestellt,
+    // dass das Projekt bzw. die Gruppe APath ungespeichert ist - die
+    // Projektdatei-Pruefungen SCA209-212/214-217 entfallen in diesem Lauf,
+    // die Statuszeile sagt es nach dem Lauf (Konzept_ProjektFormEintraege
+    // 4.5). Wirkt nur bei .dproj/.groupproj.
+    procedure RunAll(const APath: string; ASkipProjectFileRules: Boolean = False);
     procedure RunCurrent(const AFilePath: string);
     procedure RunChanged(const AStartPath: string);
 
@@ -248,7 +260,8 @@ end;
 
 constructor TBulkScanWorker.Create(ARunner: TAnalyseRunner;
   AKind: TBulkScanKind; const APath: string; const AFiles: TArray<string>;
-  AUsesCheck: Boolean; AIgnoreCopy: TIgnoreList);
+  AUsesCheck: Boolean; AIgnoreCopy: TIgnoreList;
+  ASkipProjectFileRules: Boolean);
 begin
   inherited Create(False);  // sofort starten
   // Welle 1b (2026-07-20): FreeOnTerminate AUS - GBulkWorkers besitzt den
@@ -261,6 +274,8 @@ begin
   FFiles     := AFiles;
   FUsesCheck := AUsesCheck;
   FIgnore    := AIgnoreCopy;
+  // Vor Execute gesetzt: der Thread startet erst in AfterConstruction.
+  FSkipProjectFileRules := ASkipProjectFileRules;
 end;
 
 destructor TBulkScanWorker.Destroy;
@@ -307,6 +322,10 @@ begin
               Req.Scope := ssRecursive;
             Req.Path       := FPath;
             Req.IgnoreList := FIgnore;
+            // Nur bei Projekt/Gruppe wirksam; ein Ordner-Scan kennt die
+            // Projektdatei-Familie ohnehin nicht.
+            Req.SkipProjectFileRules := FSkipProjectFileRules
+              and (Req.Scope in [ssProject, ssProjectGroup]);
             // FBaseDir (Plugin-lokal fuer Marker/Export): bei Projektdatei
             // deren Verzeichnis; die Engine liefert intern zusaetzlich den
             // CommonRoot fuer die Findings-Pfade.
@@ -545,7 +564,8 @@ begin
 end;
 
 function TAnalyseRunner.StartWorker(AKind: TBulkScanKind; const APath: string;
-  const AFiles: TArray<string>; ATotalKnown: Integer): Boolean;
+  const AFiles: TArray<string>; ATotalKnown: Integer;
+  ASkipProjectFileRules: Boolean): Boolean;
 var
   IgnoreCopy: TIgnoreList;
 begin
@@ -590,7 +610,8 @@ begin
     // noch Slot-Zuweisung plus Zaehler und kann nicht mehr werfen.
     GBulkWorkers.Capacity := GBulkWorkers.Count + 1;
     FWorker := TBulkScanWorker.Create(Self, AKind, APath, AFiles,
-      Assigned(FRepoSettings) and FRepoSettings.UsesCheck, IgnoreCopy);
+      Assigned(FRepoSettings) and FRepoSettings.UsesCheck, IgnoreCopy,
+      ASkipProjectFileRules);
     // Ab hier gehoert die Kopie dem Worker (FIgnore, FreeAndNil im
     // Worker-Destruktor). Die lokale Referenz MUSS weg, sonst gibt der
     // except-Zweig unten sie ein zweites Mal frei, wenn das folgende Add
@@ -660,9 +681,14 @@ begin
       FOnStatusMode(_('Analysis error: ') + AWorker.FErrorMsg)
     else
     begin
+      // Nur nach gelungener Uebergabe meldet die Statuszeile die
+      // uebersprungenen Projektdatei-Pruefungen - eine Fehlermeldung des
+      // Nachlaufs bleibt stehen.
+      var Delivered: Boolean := False;
       if Assigned(AFindings) then
       try
         FOnFindings(AFindings, AWorker.FBaseDir);  // BORROWED - Worker gibt frei
+        Delivered := True;
       except
         // HandleScanDone laeuft ueber Synchronize IM WORKER-Kontext: eine
         // Exception von hier wird von Synchronize im Worker-Thread neu
@@ -689,7 +715,12 @@ begin
         FOnStatusMode(Format(
           _('More than %d files found - scan cancelled.'), [MAX_SCAN_FILES]))
       else if AWorker.FCancelled then
-        FOnStatusMode(_('Analysis cancelled - no new findings loaded'));
+        FOnStatusMode(_('Analysis cancelled - no new findings loaded'))
+      else if AWorker.FSkipProjectFileRules and Delivered then
+        // Nach der Ergebnisuebergabe, damit keine andere Meldung des
+        // Laufs sie ueberschreibt: die Liste ist ohne SCA209-212/214-217
+        // nicht vollstaendig, und der Nutzer soll wissen, warum.
+        FOnStatusMode(_('Project unsaved - project file checks skipped'));
     end;
   finally
     if Assigned(FProgress) then
@@ -767,9 +798,10 @@ begin
     FOnStatusMode(Msg);
 end;
 
-procedure TAnalyseRunner.RunAll(const APath: string);
+procedure TAnalyseRunner.RunAll(const APath: string;
+  ASkipProjectFileRules: Boolean);
 begin
-  StartWorker(bkAll, APath, nil, 0);
+  StartWorker(bkAll, APath, nil, 0, ASkipProjectFileRules);
 end;
 
 procedure TAnalyseRunner.RunCurrent(const AFilePath: string);

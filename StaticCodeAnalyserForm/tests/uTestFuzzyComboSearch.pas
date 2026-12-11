@@ -300,6 +300,9 @@ type
     [Test] procedure Texts_ShowFileNameNotPath;
     // Ein Fund ohne Zeile meldet keine "Line: 0".
     [Test] procedure NotOpened_WithoutLine_HasNoLineNumber;
+    // Projektdatei-Fund im externen Texteditor (Konzept_ProjektForm-
+    // Eintraege, E5).
+    [Test] procedure TextEditor_OwnText_NamesFileAndLine;
   end;
 
 implementation
@@ -2169,6 +2172,21 @@ begin
     Assert.IsTrue(Pos('uOrder.dfm', S) > 0, 'Dateiname');
     Assert.IsTrue(Pos('sub\', S) = 0, 'kein Pfad');
   end;
+end;
+
+procedure TTestFindingJumpStatus.TextEditor_OwnText_NamesFileAndLine;
+// Projektdatei-Fund im externen Texteditor (E5): eigener Text - weder
+// "Opened" (das hiesse: im IDE-Editor) noch "Not opened".
+var
+  S : string;
+begin
+  S := FindingJumpStatusText(fjoTextEditor, 'proj\Project1.dproj', 12);
+  Assert.IsFalse(S = FindingJumpStatusText(fjoOpened, 'proj\Project1.dproj', 12),
+    'nicht wie ein Sprung im IDE-Editor');
+  Assert.IsFalse(S = FindingJumpStatusText(fjoNotOpened, 'proj\Project1.dproj', 12),
+    'nicht wie ein gescheiterter Sprung');
+  Assert.IsTrue(Pos('Project1.dproj', S) > 0, 'Dateiname');
+  Assert.IsTrue(Pos('12', S) > 0, 'Zeile');
 end;
 
 procedure TTestFindingJumpStatus.NotOpened_WithoutLine_HasNoLineNumber;
