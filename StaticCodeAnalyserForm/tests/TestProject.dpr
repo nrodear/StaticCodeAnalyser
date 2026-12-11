@@ -168,6 +168,7 @@ uses
   uTestFindingKeyPolicy in 'uTestFindingKeyPolicy.pas',
   uTestBulbDecision in 'uTestBulbDecision.pas',
   uTestFindingSourcePick in 'uTestFindingSourcePick.pas',
+  uTestProjectFileNav in 'uTestProjectFileNav.pas',
   uTestFindingFileIndex in 'uTestFindingFileIndex.pas',
   uTestMarkerTarget in 'uTestMarkerTarget.pas',
   uTestPerfHotspots in 'uTestPerfHotspots.pas',

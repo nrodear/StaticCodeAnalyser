@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7352 Zeilen, 354827 Bytes
-  CPoLines_de: array[0..7351] of string = (
+  // i18n\de.po - 7366 Zeilen, 355233 Bytes
+  CPoLines_de: array[0..7365] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7366,7 +7366,21 @@ const
     'msgstr "Nicht ge'#$00F6'ffnet: %s  Zeile: %d"',
     '',
     'msgid "Not opened: %s"',
-    'msgstr "Nicht ge'#$00F6'ffnet: %s"'
+    'msgstr "Nicht ge'#$00F6'ffnet: %s"',
+    '',
+    '# --- 2026-12-11: Projektdatei-Familie SCA209-217 (Plugin/EXE) ---',
+    '',
+    'msgid "Project unsaved - project file checks skipped"',
+    'msgstr "Projekt ungespeichert - Projektdatei-Pr'#$00FC'fungen '#$00FC'bersprungen"',
+    '',
+    'msgid "Opened in text editor: %s  Line: %d"',
+    'msgstr "Im Texteditor ge'#$00F6'ffnet: %s  Zeile: %d"',
+    '',
+    'msgid "Text viewer: %s  Line: %d"',
+    'msgstr "Textbetrachter: %s  Zeile: %d"',
+    '',
+    'msgid "Text viewer"',
+    'msgstr "Textbetrachter"'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -7641,8 +7655,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7348 Zeilen, 368998 Bytes
-  CPoLines_fr: array[0..7347] of string = (
+  // i18n\fr.po - 7362 Zeilen, 369439 Bytes
+  CPoLines_fr: array[0..7361] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -14990,7 +15004,21 @@ const
     'msgstr "Non ouvert : %s  Ligne : %d"',
     '',
     'msgid "Not opened: %s"',
-    'msgstr "Non ouvert : %s"'
+    'msgstr "Non ouvert : %s"',
+    '',
+    '# --- 2026-12-11: Projektdatei-Familie SCA209-217 (Plugin/EXE) ---',
+    '',
+    'msgid "Project unsaved - project file checks skipped"',
+    'msgstr "Projet non enregistr'#$00E9' - v'#$00E9'rifications des fichiers de projet ignor'#$00E9'es"',
+    '',
+    'msgid "Opened in text editor: %s  Line: %d"',
+    'msgstr "Ouvert dans l'''#$00E9'diteur de texte : %s  Ligne : %d"',
+    '',
+    'msgid "Text viewer: %s  Line: %d"',
+    'msgstr "Visionneuse de texte : %s  Ligne : %d"',
+    '',
+    'msgid "Text viewer"',
+    'msgstr "Visionneuse de texte"'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

@@ -45,7 +45,7 @@ if [ ${#UNITS[@]} -eq 0 ]; then
   # uProjectDesignerFacts ist eine Engine-Unit (Detectors), aber genauso
   # rein: das Faktenmodell der Projektdatei-Familie SCA209-217 haengt nur
   # an SysUtils/Classes/Generics.Collections (Konzept_ProjektFormEintraege).
-  UNITS=(uHitCacheRepair uBulbDecision uFindingSourcePick uProjectDesignerFacts)
+  UNITS=(uHitCacheRepair uBulbDecision uFindingSourcePick uProjectDesignerFacts uProjectFileNav)
 fi
 if [ ! -x "$FPC" ]; then
   echo "FPC nicht gefunden: $FPC (FPC=<pfad> setzen)" >&2

@@ -372,6 +372,7 @@ contains
   uFindingsPropertiesFrame in '..\SCA.SharedUI\sources\uFindingsPropertiesFrame.pas' {FindingsPropertiesFrame: TFrame},
   uFindingFilter in '..\SCA.SharedUI\sources\uFindingFilter.pas',
   uFindingSourcePick in '..\SCA.SharedUI\sources\uFindingSourcePick.pas',
+  uProjectFileNav in '..\SCA.SharedUI\sources\uProjectFileNav.pas',
   uFindingFileIndex in '..\SCA.SharedUI\sources\uFindingFileIndex.pas',
   uFuzzyComboSearch in '..\SCA.SharedUI\sources\uFuzzyComboSearch.pas',
   uFuzzyMatch in '..\SCA.SharedUI\sources\uFuzzyMatch.pas',

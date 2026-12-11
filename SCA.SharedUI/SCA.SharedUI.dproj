@@ -118,6 +118,7 @@
         <DCCReference Include="sources\uExportMenu.pas"/>
         <DCCReference Include="sources\uFindingFilter.pas"/>
         <DCCReference Include="sources\uFindingSourcePick.pas"/>
+        <DCCReference Include="sources\uProjectFileNav.pas"/>
         <DCCReference Include="sources\uFindingFileIndex.pas"/>
         <DCCReference Include="sources\uFindingGridRenderer.pas"/>
         <DCCReference Include="sources\uFindingsPropertiesFrame.pas">

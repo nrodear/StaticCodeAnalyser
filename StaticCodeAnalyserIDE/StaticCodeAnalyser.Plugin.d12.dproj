@@ -381,6 +381,7 @@
         </DCCReference>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingFilter.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingSourcePick.pas"/>
+        <DCCReference Include="..\SCA.SharedUI\sources\uProjectFileNav.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingFileIndex.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFuzzyComboSearch.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFuzzyMatch.pas"/>

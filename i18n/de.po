@@ -7350,3 +7350,17 @@ msgstr "Nicht geöffnet: %s  Zeile: %d"
 
 msgid "Not opened: %s"
 msgstr "Nicht geöffnet: %s"
+
+# --- 2026-12-11: Projektdatei-Familie SCA209-217 (Plugin/EXE) ---
+
+msgid "Project unsaved - project file checks skipped"
+msgstr "Projekt ungespeichert - Projektdatei-Prüfungen übersprungen"
+
+msgid "Opened in text editor: %s  Line: %d"
+msgstr "Im Texteditor geöffnet: %s  Zeile: %d"
+
+msgid "Text viewer: %s  Line: %d"
+msgstr "Textbetrachter: %s  Zeile: %d"
+
+msgid "Text viewer"
+msgstr "Textbetrachter"

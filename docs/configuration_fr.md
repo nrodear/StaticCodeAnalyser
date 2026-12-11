@@ -225,7 +225,14 @@ l'argument repose sur la raison structurelle plutôt que sur le taux.
 ## `[Editor]` — comment un résultat s'ouvre (exécutable autonome uniquement)
 
 Le plugin IDE saute directement à l'emplacement via la ToolsAPI et ignore
-cette section.
+cette section - à une exception près : les résultats dans les fichiers
+`.dproj`/`.groupproj` (règles SCA211/SCA212/SCA216). L'IDE ne sait les
+charger que comme projet ; le plugin les ouvre donc dans `ExternalEditor`
+s'il est défini, sinon dans le programme que Windows utilise pour les
+fichiers `.txt`. L'exécutable autonome affiche les résultats dans `.dpr`,
+`.dpk`, `.dproj` et `.groupproj` dans sa visionneuse de texte intégrée si
+aucun éditeur externe n'est défini ; l'IDE Delphi les chargerait comme
+projet.
 
 | Clé | Type | Défaut | Signification |
 |---|---|---|---|
