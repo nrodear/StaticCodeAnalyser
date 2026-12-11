@@ -50,6 +50,20 @@ type
     [Test] procedure B3_DesignClassContradicts_211Disagrees;
     [Test] procedure Fmx_WrongFormType_211;
     [Test] procedure ForeignBase_MissingReported_KindUnknown;
+    // --- Stufe 2: SCA213-217 ---
+    [Test] procedure C1_ResourceMissing_213AtImplementation;
+    [Test] procedure C1_ResourceInComment_Still213;
+    [Test] procedure Res_ExplicitOrIncludeOrFmx_No213;
+    [Test] procedure Res_RootClassNotDeclared_No213;
+    [Test] procedure Base_Unit5WithResource_No213;
+    [Test] procedure C2_FrameUnitOutsideProject_214;
+    [Test] procedure A1Frame_FrameWithoutEntry_214;
+    [Test] procedure C3_AncestorUnitOutsideProject_215;
+    [Test] procedure A1Form_AncestorWithoutEntry_215And217;
+    [Test] procedure C4_UnitOnlyInDproj_216Warning;
+    [Test] procedure C4_UnitOnlyInDpr_216Hint;
+    [Test] procedure C6_CreateFormForFrame_217;
+    [Test] procedure A1DataModule_CreateFormWithoutEntry_217;
   end;
 
 // tests/fixtures/projectrefs (Vollpfad, '' wenn nicht gefunden) - auch fuer
@@ -624,6 +638,204 @@ begin
     I := TheOne(L, prDprEntry);
     CheckAt(I, 'Project1.dpr', 11, 'missing', False);
     CheckMsgHas(I, 'Unit7 in ''Unit7.pas'' {Form7}"');
+  finally
+    L.Free;
+  end;
+end;
+
+// --- Stufe 2: SCA213-217 ----------------------------------------------------
+
+function CasePath(const ACase, AFile: string): string;
+begin
+  Result := ProjectRefsFixtureRoot + PathDelim + ACase + PathDelim + AFile;
+end;
+
+function ResIssue(const ACase, AText: string; out AIssue: TProjRefIssue): Boolean;
+// AText = '' liest Unit5.pas des Falls; sonst zaehlt der uebergebene Text
+// (die .dfm neben der Datei bleibt die des Falls).
+var
+  Path, T : string;
+begin
+  Path := CasePath(ACase, 'Unit5.pas');
+  if AText = '' then
+    Assert.IsTrue(TProjectDesignerFacts.ReadTextFile(Path, T), 'Unit5.pas lesbar')
+  else
+    T := AText;
+  Result := TProjectDesignerFacts.CheckResourceMissing(Path, T, AIssue);
+end;
+
+function Unit5Text(const AImplTail: string): string;
+begin
+  Result := 'unit Unit5;' + CRLF + 'interface' + CRLF + 'uses Vcl.Forms;' + CRLF +
+            'type' + CRLF + '  TForm5 = class(TForm)' + CRLF + '  end;' + CRLF +
+            'implementation' + CRLF + AImplTail + CRLF + 'end.' + CRLF;
+end;
+
+procedure TTestProjectDesignerFacts.C1_ResourceMissing_213AtImplementation;
+var
+  I : TProjRefIssue;
+begin
+  Assert.IsTrue(ResIssue('C1_res', '', I), 'SCA213 erwartet');
+  Assert.IsTrue(I.Rule = prResourceMissing, 'Regel');
+  CheckAt(I, 'Unit5.pas', 20, '', False);
+  CheckMsgHas(I, '{$R *.dfm}');
+  CheckMsgHas(I, 'TForm5');
+end;
+
+procedure TTestProjectDesignerFacts.C1_ResourceInComment_Still213;
+var
+  I : TProjRefIssue;
+begin
+  // Kommentare zaehlen nie als Code: '// {$R *.dfm}' bindet nichts ein.
+  Assert.IsTrue(ResIssue('C1_res_comment', '', I), 'auskommentierte Direktive zaehlt nicht');
+  CheckAt(I, 'Unit5.pas', 20, '', False);
+end;
+
+procedure TTestProjectDesignerFacts.Res_ExplicitOrIncludeOrFmx_No213;
+var
+  I : TProjRefIssue;
+begin
+  Assert.IsFalse(ResIssue('C1_res', Unit5Text('{$R Unit5.dfm}'), I), 'expliziter Dateiname');
+  Assert.IsFalse(ResIssue('C1_res', Unit5Text('{$R *.DFM}'), I), 'Grossschreibung');
+  Assert.IsFalse(ResIssue('C1_res', Unit5Text('{$IFDEF X}{$R *.dfm}{$ENDIF}'), I), 'IFDEF-Zweig');
+  Assert.IsFalse(ResIssue('C1_res', Unit5Text('{$I Unit5.inc}'), I), '{$I} kann die Direktive tragen');
+  Assert.IsTrue(ResIssue('C1_res', Unit5Text('{$I+}'), I), '{$I+} ist der IO-Schalter, kein Include');
+  Assert.IsTrue(ResIssue('C1_res', Unit5Text('{$R *.res}'), I), '{$R *.res} ist keine Formdatei');
+end;
+
+procedure TTestProjectDesignerFacts.Res_RootClassNotDeclared_No213;
+var
+  I : TProjRefIssue;
+begin
+  // Die .dfm gehoert nur dann zur Unit, wenn sie die Wurzelklasse deklariert.
+  Assert.IsFalse(ResIssue('C1_res', 'unit Unit5;' + CRLF + 'interface' + CRLF +
+    'type TOther = class end;' + CRLF + 'implementation' + CRLF + 'end.' + CRLF, I));
+end;
+
+procedure TTestProjectDesignerFacts.Base_Unit5WithResource_No213;
+var
+  I : TProjRefIssue;
+begin
+  Assert.IsFalse(ResIssue('base', '', I));
+end;
+
+procedure TTestProjectDesignerFacts.C2_FrameUnitOutsideProject_214;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('C2_frame_out');
+  try
+    I := TheOne(L, prFrameUnit);
+    CheckAt(I, 'Project1.dpr', 5, 'unit-missing', False);
+    CheckMsgHas(I, 'add "Unit2 in ''Unit2.pas'' {Frame2: TFrame}"');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.A1Frame_FrameWithoutEntry_214;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('A1_frame');
+  try
+    I := TheOne(L, prFrameUnit);
+    CheckAt(I, 'Project1.dpr', 6, 'no-frame-entry', False);
+    CheckMsgHas(I, 'Frame21: TFrame2');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.C3_AncestorUnitOutsideProject_215;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('C3_ancestor_out');
+  try
+    I := TheOne(L, prAncestorUnit);
+    CheckAt(I, 'Project1.dpr', 9, 'unit-missing', False);
+    CheckMsgHas(I, 'add "Unit5 in ''Unit5.pas'' {Form5}"');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.A1Form_AncestorWithoutEntry_215And217;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('A1_form');
+  try
+    I := TheOne(L, prAncestorUnit);
+    CheckAt(I, 'Project1.dpr', 9, 'no-designer-entry', False);
+    I := TheOne(L, prCreateForm);
+    CheckAt(I, 'Project1.dpr', 19, 'no-designer-entry', False);
+    CheckMsgHas(I, 'Application.CreateForm(TForm5, Form5)');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.C4_UnitOnlyInDproj_216Warning;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('C4_dproj_only');
+  try
+    I := TheOne(L, prUnitListMismatch);
+    CheckAt(I, 'Project1.dproj', 31, 'only-in-dproj', False);
+    CheckMsgHas(I, 'add "Unit4 in ''Unit4.pas''"');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.C4_UnitOnlyInDpr_216Hint;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('C4_dpr_only');
+  try
+    I := TheOne(L, prUnitListMismatch);
+    CheckAt(I, 'Project1.dpr', 8, 'only-in-dpr', True);
+    CheckMsgHas(I, '<DCCReference Include="Unit4.pas"/>');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.C6_CreateFormForFrame_217;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('C6_frame_create');
+  try
+    I := TheOne(L, prCreateForm);
+    CheckAt(I, 'Project1.dpr', 21, 'frame', False);
+    CheckMsgHas(I, 'TFrame2.Create(Owner)');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerFacts.A1DataModule_CreateFormWithoutEntry_217;
+var
+  L : TList<TProjRefIssue>;
+  I : TProjRefIssue;
+begin
+  L := Analyze('A1_dm');
+  try
+    I := TheOne(L, prCreateForm);
+    CheckAt(I, 'Project1.dpr', 18, 'no-designer-entry', False);
+    CheckMsgHas(I, '{DataModule3: TDataModule}');
   finally
     L.Free;
   end;

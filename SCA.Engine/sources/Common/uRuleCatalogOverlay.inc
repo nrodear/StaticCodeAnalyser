@@ -11,7 +11,7 @@
 const
   // Index == Ord(TFindingKind), Drift-Guard im Leser wie bei
   // RULE_CATALOG_DATA (RuleID muss zur Position passen).
-  RULE_OVERLAY_DE : array[0..211] of TRuleOverlayData = (
+  RULE_OVERLAY_DE : array[0..216] of TRuleOverlayData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -3028,12 +3028,103 @@ const
         #$00FC + 'berfl' + #$00FC +
         'ssigen Zeilen. Behebung: sie entfernen - zusammen mit dem Designer-Kommentar in der .dpr, falls es einen gibt (SCA210), sonst schreibt die IDE sie beim Speichern zur' +
         #$00FC + 'ck.'
+    ),
+    // SCA213
+    (
+      RuleID   : 'SCA213';
+      Name     : 'Formular-Unit ohne {$R *.dfm}';
+      ShortDesc: 'Eine Unit deklariert die Wurzelklasse ihrer .dfm/.fmx, bindet die Formulardatei aber nicht mit {$R *.dfm} / {$R *.fmx} ein - das Erzeugen des Formulars wirft EResNotFound';
+      FullDesc : 'L' + #$00E4 +
+        'uft in jedem Scan, nicht nur bei Projekt-Scans. Eine Unit, die die Wurzelklasse der Formulardatei neben ihr deklariert (gleicher Dateiname, .dfm oder .fmx; erste Zeile ''object Form5: TForm5'', inherited oder inline), bindet das Formular nur ' +
+        #$00FC +
+        'ber die Compiler-Direktive {$R *.dfm} (FireMonkey: {$R *.fmx}) ins Programm ein. Ohne sie kompiliert das Programm, der IDE-Designer ' +
+        #$00F6 +
+        'ffnet das Formular weiterhin, doch sein Erzeugen wirft zur Laufzeit EResNotFound (''Resource TForm5 not found''). Die Direktive geht typischerweise verloren, wenn eine Unit kopiert, gemergt oder von einem Werkzeug umgeschrieben wird. Text- und Bin' +
+        #$00E4 +
+        'r-Formulardateien werden gelesen. Nicht gemeldet, wenn die Unit irgendeine Formular-Ressourcendirektive tr' +
+        #$00E4 +
+        'gt ({$R *.dfm}, {$R Unit5.dfm}, *.DFM, *.fmx, auch in einem {$IFDEF}) oder ein {$I}-Include, das sie tragen kann. Eine Direktive in einem Kommentar z' +
+        #$00E4 +
+        'hlt nicht. Gemeldet an der Zeile ''implementation''. Behebung: {$R *.dfm} direkt unter ''implementation'' einf' +
+        #$00FC + 'gen.'
+    ),
+    // SCA214
+    (
+      RuleID   : 'SCA214';
+      Name     : 'Eingebetteter Frame ohne Projekteintrag';
+      ShortDesc: 'Ein Formular bettet einen Frame ein (inline in der .dfm), dessen Unit nicht im Projekt ist oder keinen Eintrag {Name: TFrame} in der .dpr hat - die IDE kann das Formular nicht ' +
+        #$00F6 + 'ffnen';
+      FullDesc : 'L' + #$00E4 +
+        'uft nur bei Projekt- und Projektgruppen-Scans. Ein Formular, das einen Frame benutzt, speichert ihn in seiner .dfm als ''inline Frame21: TFrame2''. Um das Formular zu ' +
+        #$00F6 +
+        'ffnen, muss der IDE-Designer TFrame2 als Frame des Projekts kennen: Seine Unit muss in der uses-Klausel der .dpr mit dem Kommentar {Frame2: TFrame} stehen. Ist die Unit gar nicht im Projekt (Variante unit-missing - sie kompiliert trotzdem ' +
+        #$00FC +
+        'ber den Suchpfad) oder fehlt der Frame-Kommentar (Variante no-frame-entry), scheitert das ' +
+        #$00D6 +
+        'ffnen mit ''Klasse TFrame2 nicht gefunden'', und die IDE bietet an, den Frame zu entfernen - was ihn aus dem Formular l' +
+        #$00F6 + 'scht. Das Programm selbst kompiliert und l' + #$00E4 + 'uft. Die Frame-Unit wird ' +
+        #$00FC +
+        'ber die uses-Klausel der einbettenden Unit in den Ordnern des Projekts gesucht. Frames aus Packages oder au' +
+        #$00DF +
+        'erhalb der Projektordner werden nicht gemeldet. Gemeldet am .dpr-Eintrag der Frame-Unit bzw. am Eintrag der einbettenden Unit, wenn die Frame-Unit fehlt. Behebung: den Eintrag erg' +
+        #$00E4 + 'nzen, den die Meldung zeigt.'
+    ),
+    // SCA215
+    (
+      RuleID   : 'SCA215';
+      Name     : 'Geerbtes Formular, dessen Vorfahr nicht im Projekt ist';
+      ShortDesc: 'Ein Formular erbt von einem Formular oder Frame (inherited in der .dfm), dessen Unit nicht im Projekt ist oder keinen Designer-Kommentar in der .dpr hat - die IDE kann das Formular nicht ' +
+        #$00F6 + 'ffnen';
+      FullDesc : 'L' + #$00E4 +
+        'uft nur bei Projekt- und Projektgruppen-Scans. Visuelle Formularvererbung speichert ''inherited Form6: TForm6'' in der .dfm. Um TForm6 zu ' +
+        #$00F6 +
+        'ffnen, braucht der IDE-Designer den Vorfahren TForm5 als Designer-Unit des Projekts: seine Unit in der .dpr mit {Form5}. Ist die Vorfahren-Unit nicht im Projekt (Variante unit-missing) oder hat sie keinen Designer-Kommentar (Variante no-designer-entr' +
+        'y), scheitert das ' + #$00D6 + 'ffnen des Nachfahren mit ''Vorfahr f' + #$00FC +
+        'r TForm6 nicht gefunden''. Das Programm kompiliert und l' + #$00E4 + 'uft. Es z' + #$00E4 +
+        'hlen nur Vorfahren, deren Unit in den Projektordnern gefunden wird; Vorfahren aus Packages (TcxForm, ein Basisformular einer Bibliothek) werden nicht gemeldet. Gemeldet am .dpr-Eintrag der Vorfahren-Unit bzw. am Eintrag der erbenden Unit, wenn die Vo' +
+        'rfahren-Unit fehlt. Behebung: den Eintrag erg' + #$00E4 + 'nzen, den die Meldung zeigt.'
+    ),
+    // SCA216
+    (
+      RuleID   : 'SCA216';
+      Name     : 'Unit nur in einer von .dpr und .dproj aufgef' + #$00FC + 'hrt';
+      ShortDesc: 'Eine Unit steht in der .dproj, aber nicht in der uses-Klausel der .dpr (die IDE entfernt sie beim Speichern), oder in der .dpr, aber nicht in der .dproj';
+      FullDesc : 'L' + #$00E4 +
+        'uft nur bei Projekt- und Projektgruppen-Scans. Projektquelle (.dpr/.dpk) und .dproj f' +
+        #$00FC +
+        'hren die Units des Projekts doppelt. Widersprechen sie sich, gewinnt die .dpr. Eine Unit nur in der .dproj (Variante only-in-dproj, Warning) entfernt die IDE beim n' +
+        #$00E4 + 'chsten Speichern aus dem Projekt - sie kompiliert weiter ' + #$00FC +
+        'ber den Suchpfad, wenn eine andere Unit sie benutzt, f' + #$00E4 +
+        'llt aber aus der Projektverwaltung und der projektweiten Suche. Eine Unit nur in der .dpr (Variante only-in-dpr, Hint) tr' +
+        #$00E4 + 'gt die IDE beim n' + #$00E4 + 'chsten Speichern in die .dproj nach; bis dahin ' +
+        #$00FC +
+        'bersehen sie Werkzeuge, die nur die .dproj lesen. Die Listen driften meist durch Merges oder Handbearbeitung auseinander. Es z' +
+        #$00E4 + 'hlen nur .pas-Verweise; .dproj-Eintr' + #$00E4 +
+        'ge mit MSBuild-Variablen ($(...)) werden ' + #$00FC +
+        'bersprungen, beide Zweige eines {$IFDEF} in der .dpr z' + #$00E4 +
+        'hlen. Gemeldet an der .dproj-Zeile bzw. am .dpr-Eintrag. Behebung: die fehlende Zeile erg' +
+        #$00E4 + 'nzen, die die Meldung zeigt, oder die Unit aus der anderen Liste entfernen.'
+    ),
+    // SCA217
+    (
+      RuleID   : 'SCA217';
+      Name     : 'Application.CreateForm f' + #$00FC + 'r einen Frame oder eine Klasse ohne Designer-Eintrag';
+      ShortDesc: 'Application.CreateForm in der .dpr erzeugt einen Frame, oder ein Formular bzw. Datenmodul, dessen Unit keinen Designer-Kommentar in der uses-Klausel hat';
+      FullDesc : 'L' + #$00E4 +
+        'uft nur bei Projekt- und Projektgruppen-Scans. Die Aufrufe von Application.CreateForm in der Projektquelle sind die Liste der automatisch erzeugten Formulare, die die IDE unter Projekt > Optionen > Formulare pflegt. Zwei Widerspr' +
+        #$00FC + 'che werden gemeldet. CreateForm f' + #$00FC +
+        'r einen Frame (Variante frame): Die IDE erzeugt Frames nie automatisch, und ein von Application ohne Parent erzeugter Frame bleibt unsichtbar und lebt bis zum Programmende. CreateForm f' +
+        #$00FC +
+        'r ein Formular oder Datenmodul, dessen Unit keinen Designer-Kommentar in der uses-Klausel hat (Variante no-designer-entry): Die IDE zeigt das Formular nicht in der Liste und kann die Zeile beim Bearbeiten der Liste verlieren oder verdoppeln. Es z' +
+        #$00E4 +
+        'hlen nur Klassen aus Units des Projekts. Gemeldet am CreateForm-Aufruf. Behebung: bei einem Frame die Zeile entfernen und den Frame auf ein Formular setzen oder mit TFrame2.Create(Owner) erzeugen; sonst den Designer-Kommentar erg' +
+        #$00E4 + 'nzen, den die Meldung zeigt.'
     )
   );
 
   // Index == Ord(TFindingKind), Drift-Guard im Leser wie bei
   // RULE_CATALOG_DATA (RuleID muss zur Position passen).
-  RULE_OVERLAY_FR : array[0..211] of TRuleOverlayData = (
+  RULE_OVERLAY_FR : array[0..216] of TRuleOverlayData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -7066,6 +7157,126 @@ const
         'me. Signal' + #$00E9 + ' ' + #$00E0 +
         ' la ligne <DCCReference> ; le message nomme les lignes superflues. Correction : les supprimer - avec le commentaire de concepteur du .dpr s''il y en a un (SCA210), sinon l''IDE les r' +
         #$00E9 + #$00E9 + 'crit ' + #$00E0 + ' l''enregistrement.'
+    ),
+    // SCA213
+    (
+      RuleID   : 'SCA213';
+      Name     : 'Unit' + #$00E9 + ' de fiche sans {$R *.dfm}';
+      ShortDesc: 'Une unit' + #$00E9 + ' d' + #$00E9 +
+        'clare la classe racine de son .dfm/.fmx mais n''incorpore pas le fichier de fiche avec {$R *.dfm} / {$R *.fmx} - la cr' +
+        #$00E9 + 'ation de la fiche l' + #$00E8 + 've EResNotFound';
+      FullDesc : 'S''ex' + #$00E9 + 'cute dans toute analyse, pas seulement pour les projets. Une unit' +
+        #$00E9 + ' qui d' + #$00E9 + 'clare la classe racine du fichier de fiche voisin (m' + #$00EA +
+        'me nom de fichier, .dfm ou .fmx ; premi' + #$00E8 +
+        're ligne ''object Form5: TForm5'', inherited ou inline) n''incorpore la fiche dans le programme que par la directive de compilation {$R *.dfm} (FireMonkey : {$R *.fmx}). Sans elle, le programme compile, le concepteur de l''IDE ouvre toujours la fiche, ma' +
+        'is sa cr' + #$00E9 + 'ation l' + #$00E8 +
+        've EResNotFound (''Resource TForm5 not found'') ' + #$00E0 + ' l''ex' + #$00E9 +
+        'cution. La directive se perd typiquement quand une unit' + #$00E9 + ' est copi' + #$00E9 +
+        'e, fusionn' + #$00E9 + 'e ou r' + #$00E9 + #$00E9 +
+        'crite par un outil. Les fichiers de fiche texte et binaires sont lus. Pas signal' + #$00E9 +
+        ' si l''unit' + #$00E9 +
+        ' porte une directive de ressource de fiche quelconque ({$R *.dfm}, {$R Unit5.dfm}, *.DFM, *.fmx, aussi dans un {$IFDEF}) ou une inclusion {$I}, qui peut la porter. Une directive dans un commentaire ne compte pas. Signal' +
+        #$00E9 + ' ' + #$00E0 +
+        ' la ligne ''implementation''. Correction : ajouter {$R *.dfm} juste sous ''implementation''.'
+    ),
+    // SCA214
+    (
+      RuleID   : 'SCA214';
+      Name     : 'Cadre incorpor' + #$00E9 + ' sans entr' + #$00E9 + 'e de projet';
+      ShortDesc: 'Une fiche incorpore un cadre (inline dans le .dfm) dont l''unit' + #$00E9 +
+        ' n''est pas dans le projet ou n''a pas d''entr' + #$00E9 +
+        'e {Name: TFrame} dans le .dpr - l''IDE ne peut pas ouvrir la fiche';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. Une fiche qui utilise un cadre l''enregistre dans son .dfm sous la forme ''inline Frame21: TFrame2''. Pour ouvrir la fiche, le concepteur de l''IDE doit conna' +
+        #$00EE + 'tre TFrame2 comme cadre du projet : son unit' + #$00E9 +
+        ' doit figurer dans la clause uses du .dpr avec le commentaire {Frame2: TFrame}. Si l''unit' +
+        #$00E9 + ' n''est pas du tout dans le projet (variante unit-missing - elle compile quand m' +
+        #$00EA +
+        'me via le chemin de recherche) ou si le commentaire de cadre manque (variante no-frame-entry), l''ouverture ' +
+        #$00E9 + 'choue avec ' + #$00AB + ' Classe TFrame2 introuvable ' + #$00BB +
+        ' et l''IDE propose de retirer le cadre - ce qui le supprime de la fiche. Le programme lui-m' +
+        #$00EA + 'me compile et s''ex' + #$00E9 + 'cute. L''unit' + #$00E9 + ' du cadre est cherch' +
+        #$00E9 + 'e via la clause uses de l''unit' + #$00E9 +
+        ' qui l''incorpore, dans les dossiers du projet. Les cadres de paquets ou hors des dossiers du projet ne sont pas signal' +
+        #$00E9 + 's. Signal' + #$00E9 + ' ' + #$00E0 + ' l''entr' + #$00E9 + 'e .dpr de l''unit' +
+        #$00E9 + ' du cadre, ou ' + #$00E0 + ' l''entr' + #$00E9 + 'e de l''unit' + #$00E9 +
+        ' qui l''incorpore quand l''unit' + #$00E9 +
+        ' du cadre manque. Correction : ajouter l''entr' + #$00E9 + 'e que montre le message.'
+    ),
+    // SCA215
+    (
+      RuleID   : 'SCA215';
+      Name     : 'Fiche h' + #$00E9 + 'rit' + #$00E9 + 'e dont l''anc' + #$00EA +
+        'tre n''est pas dans le projet';
+      ShortDesc: 'Une fiche h' + #$00E9 +
+        'rite d''une fiche ou d''un cadre (inherited dans le .dfm) dont l''unit' + #$00E9 +
+        ' n''est pas dans le projet ou n''a pas de commentaire de concepteur dans le .dpr - l''IDE ne peut pas ouvrir la fiche';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. L''h' + #$00E9 +
+        'ritage visuel de fiches enregistre ''inherited Form6: TForm6'' dans le .dfm. Pour ouvrir TForm6, le concepteur de l''IDE a besoin de l''anc' +
+        #$00EA + 'tre TForm5 comme unit' + #$00E9 + ' de concepteur du projet : son unit' + #$00E9 +
+        ' dans le .dpr avec {Form5}. Si l''unit' + #$00E9 + ' de l''anc' + #$00EA +
+        'tre n''est pas dans le projet (variante unit-missing) ou n''a pas de commentaire de concepteur (variante no-designer-entry), l''ouverture du descendant ' +
+        #$00E9 + 'choue avec ' + #$00AB + ' Anc' + #$00EA + 'tre de TForm6 introuvable ' + #$00BB +
+        '. Le programme compile et s''ex' + #$00E9 + 'cute. Seuls comptent les anc' + #$00EA +
+        'tres dont l''unit' + #$00E9 + ' se trouve dans les dossiers du projet ; les anc' + #$00EA +
+        'tres de paquets (TcxForm, une fiche de base d''une biblioth' + #$00E8 +
+        'que) ne sont pas signal' + #$00E9 + 's. Signal' + #$00E9 + ' ' + #$00E0 + ' l''entr' +
+        #$00E9 + 'e .dpr de l''unit' + #$00E9 + ' de l''anc' + #$00EA + 'tre, ou ' + #$00E0 +
+        ' l''entr' + #$00E9 + 'e de l''unit' + #$00E9 + ' qui h' + #$00E9 + 'rite quand l''unit' +
+        #$00E9 + ' de l''anc' + #$00EA + 'tre manque. Correction : ajouter l''entr' + #$00E9 +
+        'e que montre le message.'
+    ),
+    // SCA216
+    (
+      RuleID   : 'SCA216';
+      Name     : 'Unit' + #$00E9 + ' list' + #$00E9 + 'e dans un seul des fichiers .dpr et .dproj';
+      ShortDesc: 'Une unit' + #$00E9 +
+        ' figure dans le .dproj mais pas dans la clause uses du .dpr (l''IDE la retire ' + #$00E0 +
+        ' l''enregistrement), ou dans le .dpr mais pas dans le .dproj';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. La source du projet (.dpr/.dpk) et le .dproj listent deux fois les unit' +
+        #$00E9 + 's du projet. En cas de d' + #$00E9 + 'saccord, le .dpr l''emporte. Une unit' +
+        #$00E9 + ' pr' + #$00E9 +
+        'sente seulement dans le .dproj (variante only-in-dproj, Warning) est retir' + #$00E9 +
+        'e du projet par l''IDE au prochain enregistrement - elle compile encore via le chemin de recherche si une autre unit' +
+        #$00E9 +
+        ' l''utilise, mais sort du gestionnaire de projets et de la recherche dans le projet. Une unit' +
+        #$00E9 + ' pr' + #$00E9 +
+        'sente seulement dans le .dpr (variante only-in-dpr, Hint) est ajout' + #$00E9 +
+        'e au .dproj par l''IDE au prochain enregistrement ; d''ici l' + #$00E0 +
+        ', les outils qui ne lisent que le .dproj l''ignorent. Les listes divergent en g' + #$00E9 +
+        'n' + #$00E9 + 'ral par des fusions ou des modifications manuelles. Seules les r' + #$00E9 +
+        'f' + #$00E9 + 'rences .pas comptent ; les entr' + #$00E9 +
+        'es du .dproj avec des variables MSBuild ($(...)) sont ignor' + #$00E9 +
+        'es, les deux branches d''un {$IFDEF} du .dpr comptent. Signal' + #$00E9 + ' ' + #$00E0 +
+        ' la ligne du .dproj ou ' + #$00E0 + ' l''entr' + #$00E9 +
+        'e du .dpr. Correction : ajouter la ligne absente que montre le message, ou retirer l''unit' +
+        #$00E9 + ' de l''autre liste.'
+    ),
+    // SCA217
+    (
+      RuleID   : 'SCA217';
+      Name     : 'Application.CreateForm pour un cadre ou une classe sans entr' + #$00E9 + 'e de concepteur';
+      ShortDesc: 'Application.CreateForm dans le .dpr cr' + #$00E9 +
+        'e un cadre, ou une fiche ou un module de donn' + #$00E9 + 'es dont l''unit' + #$00E9 +
+        ' n''a pas de commentaire de concepteur dans la clause uses';
+      FullDesc : 'S''ex' + #$00E9 +
+        'cute seulement lors des analyses de projet et de groupe de projets. Les appels ' + #$00E0 +
+        ' Application.CreateForm de la source du projet forment la liste des fiches cr' + #$00E9 +
+        #$00E9 + 'es automatiquement que l''IDE g' + #$00E8 +
+        're sous Projet > Options > Fiches. Deux incoh' + #$00E9 + 'rences sont signal' + #$00E9 +
+        'es. CreateForm pour un cadre (variante frame) : l''IDE ne cr' + #$00E9 +
+        'e jamais automatiquement de cadres, et un cadre cr' + #$00E9 + #$00E9 +
+        ' par Application sans parent reste invisible et vit jusqu''' + #$00E0 +
+        ' la fin du programme. CreateForm pour une fiche ou un module de donn' + #$00E9 +
+        'es dont l''unit' + #$00E9 +
+        ' n''a pas de commentaire de concepteur dans la clause uses (variante no-designer-entry) : l''IDE n''affiche pas la fiche dans la liste et peut perdre ou dupliquer la ligne quand la liste est modifi' +
+        #$00E9 + 'e. Seules comptent les classes des unit' + #$00E9 + 's du projet. Signal' + #$00E9 +
+        ' ' + #$00E0 +
+        ' l''appel CreateForm. Correction : pour un cadre, supprimer la ligne et poser le cadre sur une fiche ou le cr' +
+        #$00E9 +
+        'er avec TFrame2.Create(Owner) ; sinon ajouter le commentaire de concepteur que montre le message.'
     )
   );
 

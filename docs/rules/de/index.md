@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Regelkatalog
 
-Alle 212 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibung.
+Alle 217 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibung.
 
 | ID | Name | Schweregrad | Typ | Detektor |
 |---|---|---|---|---|
@@ -216,6 +216,11 @@ Alle 212 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibu
 | [SCA210](SCA210.md) | Überflüssiger Designer-Kommentar in der .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA211](SCA211.md) | Designer-Angabe in der .dproj fehlt oder widerspricht | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA212](SCA212.md) | Überflüssige Designer-Angabe in der .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA213](SCA213.md) | Formular-Unit ohne {$R *.dfm} | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA214](SCA214.md) | Eingebetteter Frame ohne Projekteintrag | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA215](SCA215.md) | Geerbtes Formular, dessen Vorfahr nicht im Projekt ist | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA216](SCA216.md) | Unit nur in einer von .dpr und .dproj aufgeführt | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA217](SCA217.md) | Application.CreateForm für einen Frame oder eine Klasse ohne Designer-Eintrag | Warning | Bug | `uProjectDesignerRefs.pas` |
 
 ---
 

@@ -7,7 +7,7 @@ specific to this tool.
 
 Status legend: ✅ implemented · 🟡 partial · 🔲 open
 
-**Summary:** All **212 rule kinds** from the canonical roster [`rules/sca-rules.json`](rules/sca-rules.json) are enumerated in this file - all implemented except the reserved number SCA208 (delivered by **163 pipeline registrations**; several classes emit multiple kinds — e.g. `uVisibilityCheck` → 3 visibility kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 and SCA207, `uDfmAnalysisRunner` → 23 DFM kinds; **SCA194/SCA195 and SCA209–SCA212 are project-scope, not AST-based** — emitted from the project/group scan dispatch, not the per-file detector registry; **SCA201** comes from the configuration pass over .ini files). 45 / 50 Sonar-rule slots complete, #16 partial; the 4 open slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) need type-inference / cross-unit resolution and have no SCA-ID yet.
+**Summary:** All **212 rule kinds** from the canonical roster [`rules/sca-rules.json`](rules/sca-rules.json) are enumerated in this file - all implemented except the reserved number SCA208 (delivered by **164 pipeline registrations**; several classes emit multiple kinds — e.g. `uVisibilityCheck` → 3 visibility kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 and SCA207, `uDfmAnalysisRunner` → 23 DFM kinds; **SCA194/SCA195, SCA209–SCA212 and SCA214–SCA217 are project-scope, not AST-based** — emitted from the project/group scan dispatch, not the per-file detector registry; **SCA201** comes from the configuration pass over .ini files). 45 / 50 Sonar-rule slots complete, #16 partial; the 4 open slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) need type-inference / cross-unit resolution and have no SCA-ID yet.
 
 Remaining 4 open slots all need type-inference / flow-analysis / cross-unit symbol resolution: #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** has a conservative MVP (`SCA166`) — full path-sensitivity remains open for Phase 3.
 
@@ -471,9 +471,9 @@ Managed return types (string family, dynamic arrays, `Variant`, interfaces) retu
 | SCA206 | **FormatterMarker** | formatter marker `{(*}` / `{*)}` with blanks or tabs inside (`{ (*}`), or unpaired: a start never closed, an end without a start, a second start in an open region - GExperts, CnWizards and JCF then format the region anyway or stop formatting; markers in strings and comments are not reported | Hint | Code Smell | ✅ | `uFormatterMarker` |
 | SCA207 | **FragileNonAsciiIdentifier** | identifier with non-ASCII letters (umlaut, accent, Cyrillic, Greek) that tools break: in a UTF-8 file without BOM the Delphi IDE and formatter read ANSI and split the name (Warning); under `--dialect=fpc` in every encoding, because Free Pascal accepts only ASCII identifiers (Error, without the name in an ANSI file); one finding per distinct name and file; comments and strings are not reported | Warning | Bug | ✅ | `uSourceEncoding` |
 
-## 🗂️ Project files and designer entries (5 rules, SCA208–SCA212)
+## 🗂️ Project files and designer entries (10 rules, SCA208–SCA217)
 
-Checks that the project source (.dpr/.dpk), the .dproj and the form files agree on which units have a designer (form, frame, data module). The .dpr leads: on save the IDE rewrites the .dproj from it. Not an AST/per-file detector: runs only for `.dproj`/`.groupproj` scans, like SCA194/SCA195, from the project/group scan dispatch; findings point at the .dpr or .dproj line of the entry and the message names the missing or superfluous line literally. No code actions. SCA208 is a reserved number (no findings).
+Checks that the project source (.dpr/.dpk), the .dproj and the form files agree on which units have a designer (form, frame, data module). The .dpr leads: on save the IDE rewrites the .dproj from it. Except SCA213 (a per-file detector in every scan: the unit and its form file are enough), not an AST/per-file detector: runs only for `.dproj`/`.groupproj` scans, like SCA194/SCA195, from the project/group scan dispatch; findings point at the .dpr or .dproj line of the entry and the message names the missing or superfluous line literally. No code actions. SCA208 is a reserved number (no findings).
 
 | SCA | Rule | Description | Severity | Type | Status | Unit |
 |-----|------|-------------|----------|------|--------|------|
@@ -482,6 +482,11 @@ Checks that the project source (.dpr/.dpk), the .dproj and the form files agree 
 | SCA210 | **DprFormRefSuperfluous** | designer comment on a .dpr entry whose unit has no .dfm/.fmx - the IDE keeps a phantom form | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
 | SCA211 | **DprojDesignInfoMissing** | `<DCCReference>` lacks `<Form>`/`<DesignClass>` or names another root/form type (heals-on-save, Hint), or its `<DesignClass>` contradicts the unit (disagrees, Warning) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
 | SCA212 | **DprojDesignInfoSuperfluous** | `<DCCReference>` carries `<Form>`/`<FormType>`/`<DesignClass>` although the unit has no .dfm/.fmx | Hint | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA213 | **DfmResourceMissing** | unit declares the root class of its .dfm/.fmx but has no `{$R *.dfm}`/`{$R *.fmx}` - EResNotFound when the form is created; runs in every scan (per-file detector) | Warning | Bug | ✅ | `uProjectDesignerRefs` |
+| SCA214 | **FrameUnitNotInProject** | form embeds a frame (`inline` in the .dfm) whose unit is not in the project (unit-missing) or has no `{Name: TFrame}` entry (no-frame-entry) - the IDE cannot open the form | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA215 | **FormAncestorNotInProject** | inherited form (`inherited` in the .dfm) whose ancestor unit is not in the project (unit-missing) or has no designer comment (no-designer-entry) - the IDE cannot open the form | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA216 | **DprDprojUnitListMismatch** | unit only in the .dproj (only-in-dproj, Warning - the IDE drops it on save) or only in the .dpr (only-in-dpr, Hint - the IDE adds it) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA217 | **CreateFormMismatch** | `Application.CreateForm` in the .dpr for a frame (frame) or for a class whose unit has no designer comment (no-designer-entry) | Warning | Bug | ✅ | `uProjectDesignerRefs` |
 
 ## ⚙️ Configuration — SCA001 OwnershipSinks (memory-leak whitelist)
 

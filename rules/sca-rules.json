@@ -5054,6 +5054,156 @@
       "impacts": [
         { "softwareQuality": "MAINTAINABILITY", "severity": "LOW" }
       ]
+    },
+    {
+      "id": "SCA213",
+      "kind": "DfmResourceMissing",
+      "name": "Form unit without {$R *.dfm}",
+      "shortDescription": "A unit declares the root class of its .dfm/.fmx but does not link the form file with {$R *.dfm} / {$R *.fmx} - creating the form raises EResNotFound",
+      "fullDescription": "Runs in every scan, not only in project scans. A unit that declares the root class of the form file next to it (same file name, .dfm or .fmx; first line 'object Form5: TForm5', inherited or inline) links the form into the program only through the compiler directive {$R *.dfm} (FireMonkey: {$R *.fmx}). Without it the program compiles, the IDE designer still opens the form, but creating it raises EResNotFound ('Resource TForm5 not found') at run time. The directive typically gets lost when a unit is copied, merged or rewritten by a tool. Text and binary form files are read. Not reported when the unit carries any form resource directive ({$R *.dfm}, {$R Unit5.dfm}, *.DFM, *.fmx, also inside an {$IFDEF}) or an {$I} include, which may carry it. A directive in a comment does not count. Reported at the 'implementation' line. Fix: add {$R *.dfm} directly below 'implementation'.",
+      "defaultSeverity": "Warning",
+      "type": "Bug",
+      "tags": ["dfm", "resource", "runtime-error", "designer"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "type\n  TForm5 = class(TForm)\n  end;\n\nimplementation\n\nend.  // Unit5.dfm belongs to TForm5 - EResNotFound when the form is created",
+        "good": "type\n  TForm5 = class(TForm)\n  end;\n\nimplementation\n\n{$R *.dfm}\n\nend."
+      },
+      "exceptions": [
+        {
+          "case": "Units with an {$I} include",
+          "why": "The included file can carry the directive; the rule does not follow includes and stays silent.",
+          "example": "implementation\n{$I FormResources.inc}  // not reported"
+        },
+        {
+          "case": "Form file whose root class the unit does not declare",
+          "why": "A .dfm of the same name with another root class does not belong to this unit (for example a leftover file); nothing is reported.",
+          "example": "// Unit5.dfm: object Form9: TForm9 - Unit5 declares no TForm9, not reported"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "RELIABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA214",
+      "kind": "FrameUnitNotInProject",
+      "name": "Embedded frame without project entry",
+      "shortDescription": "A form embeds a frame (inline in the .dfm) whose unit is not in the project or has no {Name: TFrame} entry in the .dpr - the IDE cannot open the form",
+      "fullDescription": "Runs only in project and project-group scans. A form that uses a frame stores it in its .dfm as 'inline Frame21: TFrame2'. To open the form, the IDE designer must know TFrame2 as a frame of the project: its unit must be in the uses clause of the .dpr with the comment {Frame2: TFrame}. If the unit is not in the project at all (variant unit-missing - it still compiles through the search path) or lacks the frame comment (variant no-frame-entry), opening the form fails with 'Class TFrame2 not found', and the IDE offers to remove the frame - which deletes it from the form. The program itself compiles and runs. The frame unit is looked up through the uses clause of the embedding unit in the folders of the project. Frames from packages or outside the project folders are not reported. Reported at the .dpr entry of the frame unit, or at the entry of the embedding unit when the frame unit is missing. Fix: add the entry the message shows.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "dfm", "frame", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "// Unit1.dfm: inline Frame21: TFrame2\nuses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1};  // Unit2 (TFrame2) is not in the project",
+        "good": "uses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1},\n  Unit2 in 'Unit2.pas' {Frame2: TFrame};"
+      },
+      "exceptions": [
+        {
+          "case": "Frames from packages",
+          "why": "A frame whose unit is not found in the project folders (installed component, library path) is known to the IDE through its package; nothing is reported.",
+          "example": "// inline Toolbar1: TLibToolbarFrame - unit from a package, not reported"
+        },
+        {
+          "case": "Missing designer comment of the frame itself",
+          "why": "When the frame unit is in the .dpr without comment, SCA209 reports the same line as well; both point at the same fix.",
+          "example": "Unit2 in 'Unit2.pas',  // SCA209 and SCA214"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA215",
+      "kind": "FormAncestorNotInProject",
+      "name": "Inherited form whose ancestor is not in the project",
+      "shortDescription": "A form inherits from a form or frame (inherited in the .dfm) whose unit is not in the project or has no designer comment in the .dpr - the IDE cannot open the form",
+      "fullDescription": "Runs only in project and project-group scans. Visual form inheritance stores 'inherited Form6: TForm6' in the .dfm. To open TForm6, the IDE designer needs the ancestor TForm5 as a designer unit of the project: its unit in the .dpr with {Form5}. If the ancestor unit is not in the project (variant unit-missing) or has no designer comment (variant no-designer-entry), opening the descendant fails with 'Ancestor for TForm6 not found'. The program compiles and runs. Only ancestors whose unit is found in the project folders count; ancestors from packages (TcxForm, a library base form) are not reported. Reported at the .dpr entry of the ancestor unit, or at the entry of the inheriting unit when the ancestor unit is missing. Fix: add the entry the message shows.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "dfm", "inheritance", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "// Unit6.dfm: inherited Form6: TForm6   (TForm6 = class(TForm5))\nuses\n  Vcl.Forms,\n  Unit6 in 'Unit6.pas' {Form6};  // Unit5 (TForm5) is not in the project",
+        "good": "uses\n  Vcl.Forms,\n  Unit5 in 'Unit5.pas' {Form5},\n  Unit6 in 'Unit6.pas' {Form6};"
+      },
+      "exceptions": [
+        {
+          "case": "Ancestors from packages",
+          "why": "An ancestor whose unit is not found in the project folders is known to the IDE through its package; nothing is reported.",
+          "example": "// inherited Form7: TForm7   (TForm7 = class(TcxForm)) - not reported"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA216",
+      "kind": "DprDprojUnitListMismatch",
+      "name": "Unit listed in only one of .dpr and .dproj",
+      "shortDescription": "A unit is in the .dproj but not in the uses clause of the .dpr (the IDE drops it on save), or in the .dpr but not in the .dproj",
+      "fullDescription": "Runs only in project and project-group scans. The project source (.dpr/.dpk) and the .dproj list the units of the project twice. When they disagree, the .dpr wins. A unit only in the .dproj (variant only-in-dproj, Warning) is removed from the project by the IDE on the next save - it still compiles through the search path if another unit uses it, but drops out of the project manager and of project-wide search. A unit only in the .dpr (variant only-in-dpr, Hint) is added to the .dproj by the IDE on the next save; until then tools that read only the .dproj miss it. The lists usually drift through merges or hand edits. Only .pas references count; .dproj entries with MSBuild variables ($(...)) are skipped, both branches of an {$IFDEF} in the .dpr count. Reported at the .dproj line or at the .dpr entry. Fix: add the missing line the message shows, or remove the unit from the other list.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "dproj"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "<!-- Project1.dproj -->\n<DCCReference Include=\"Unit4.pas\"/>\n// Project1.dpr: uses Vcl.Forms, Unit1 in 'Unit1.pas' {Form1};  - Unit4 missing",
+        "good": "// Project1.dpr\nuses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1},\n  Unit4 in 'Unit4.pas';"
+      },
+      "exceptions": [
+        {
+          "case": "Entries with MSBuild variables",
+          "why": "A <DCCReference> such as $(BDS)\\source\\Foo.pas depends on the build environment; it is not compared.",
+          "example": "<DCCReference Include=\"$(SharedDir)\\Common.pas\"/>  <!-- not compared -->"
+        },
+        {
+          "case": "Units without 'in' path in the .dpr",
+          "why": "An entry without 'in' path (a unit found through the search path) is not a project unit for the IDE; it is not compared.",
+          "example": "uses Vcl.Forms, SharedUnit;  // no 'in' - not compared"
+        }
+      ],
+      "cleanCodeAttribute": "LOGICAL",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA217",
+      "kind": "CreateFormMismatch",
+      "name": "Application.CreateForm for a frame or a class without designer entry",
+      "shortDescription": "Application.CreateForm in the .dpr creates a frame, or a form or data module whose unit has no designer comment in the uses clause",
+      "fullDescription": "Runs only in project and project-group scans. The Application.CreateForm calls in the project source are the auto-create list that the IDE manages under Project > Options > Forms. Two mismatches are reported. CreateForm for a frame (variant frame): the IDE never auto-creates frames, and a frame created by Application without a parent stays invisible and lives until the program ends. CreateForm for a form or data module whose unit has no designer comment in the uses clause (variant no-designer-entry): the IDE does not show the form in the auto-create list and can drop or duplicate the line when the list is edited. Only classes declared in units of the project count. Reported at the CreateForm call. Fix: for a frame, remove the line and place the frame on a form or create it with TFrame2.Create(Owner); otherwise add the designer comment the message shows.",
+      "defaultSeverity": "Warning",
+      "type": "Bug",
+      "tags": ["project", "dpr", "frame", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "Application.Initialize;\nApplication.CreateForm(TForm1, Form1);\nApplication.CreateForm(TFrame2, Frame2);  // TFrame2 is a frame\nApplication.Run;",
+        "good": "Application.Initialize;\nApplication.CreateForm(TForm1, Form1);\nApplication.Run;\n// the frame sits on Form1 or is created with TFrame2.Create(Form1)"
+      },
+      "exceptions": [
+        {
+          "case": "Classes outside the project",
+          "why": "CreateForm for a class whose unit is not in the project (a form from a package) is not checked; its kind is not provable.",
+          "example": "Application.CreateForm(TLibAboutBox, LibAboutBox);  // not reported"
+        },
+        {
+          "case": "CreateForm outside the project source",
+          "why": "Only the calls in the .dpr count; Application.CreateForm in a unit is ordinary code.",
+          "example": "procedure TForm1.Button1Click(Sender: TObject);\nbegin\n  Application.CreateForm(TForm2, Form2);  // not reported\nend;"
+        }
+      ],
+      "cleanCodeAttribute": "LOGICAL",
+      "impacts": [
+        { "softwareQuality": "RELIABILITY", "severity": "MEDIUM" }
+      ]
     }
   ]
 }

@@ -30,6 +30,17 @@ type
     [Test] procedure Groupproj_EachMemberAnalysed;
     [Test] procedure NonDelphiProject_NoFindings;
     [Test] procedure IgnoredUnit_NoFindings;
+    // --- Stufe 2: SCA213-217 ---
+    [Test] procedure KindOfRule_Stage2Rules_Mapped;
+    [Test] procedure C2_214_FrameUnitNotInProject;
+    [Test] procedure C3_215_FormAncestorNotInProject;
+    [Test] procedure C4DprojOnly_216_IsWarning;
+    [Test] procedure C4DprOnly_216_IsHint;
+    [Test] procedure C6_217_CreateFormForFrame;
+    [Test] procedure ProjectPath_DoesNotReport213;
+    [Test] procedure Detector213_C1Res_ReportsAtImplementation;
+    [Test] procedure Detector213_Base_Silent;
+    [Test] procedure Detector213_BinaryDfm_Reported;
   end;
 
 implementation
@@ -289,6 +300,185 @@ begin
   finally
     Ign.Free;
     System.SysUtils.DeleteFile(Cfg);
+  end;
+end;
+
+// --- Stufe 2: SCA213-217 ----------------------------------------------------
+
+procedure TTestProjectDesignerRefs.KindOfRule_Stage2Rules_Mapped;
+var
+  K : TFindingKind;
+begin
+  Assert.IsTrue(TProjectDesignerRefsDetector.KindOfRule(prResourceMissing, K));
+  Assert.IsTrue(K = fkDfmResourceMissing, '213');
+  Assert.IsTrue(TProjectDesignerRefsDetector.KindOfRule(prFrameUnit, K));
+  Assert.IsTrue(K = fkFrameUnitNotInProject, '214');
+  Assert.IsTrue(TProjectDesignerRefsDetector.KindOfRule(prAncestorUnit, K));
+  Assert.IsTrue(K = fkFormAncestorNotInProject, '215');
+  Assert.IsTrue(TProjectDesignerRefsDetector.KindOfRule(prUnitListMismatch, K));
+  Assert.IsTrue(K = fkDprDprojUnitListMismatch, '216');
+  Assert.IsTrue(TProjectDesignerRefsDetector.KindOfRule(prCreateForm, K));
+  Assert.IsTrue(K = fkCreateFormMismatch, '217');
+  Assert.AreEqual<Integer>(216, Ord(fkCreateFormMismatch), 'SCA217 = Ord 216');
+end;
+
+procedure TTestProjectDesignerRefs.C2_214_FrameUnitNotInProject;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  L := Run('C2_frame_out');
+  try
+    CheckFinding(OneOf(L, fkFrameUnitNotInProject), 'Project1.dpr', 5, lsWarning,
+      'unit-missing');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.C3_215_FormAncestorNotInProject;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  L := Run('C3_ancestor_out');
+  try
+    CheckFinding(OneOf(L, fkFormAncestorNotInProject), 'Project1.dpr', 9, lsWarning,
+      'unit-missing');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.C4DprojOnly_216_IsWarning;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  L := Run('C4_dproj_only');
+  try
+    CheckFinding(OneOf(L, fkDprDprojUnitListMismatch), 'Project1.dproj', 31, lsWarning,
+      'only-in-dproj');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.C4DprOnly_216_IsHint;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  L := Run('C4_dpr_only');
+  try
+    CheckFinding(OneOf(L, fkDprDprojUnitListMismatch), 'Project1.dpr', 8, lsHint,
+      'only-in-dpr');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.C6_217_CreateFormForFrame;
+var
+  L : TObjectList<TLeakFinding>;
+  F : TLeakFinding;
+begin
+  L := Run('C6_frame_create');
+  try
+    F := OneOf(L, fkCreateFormMismatch);
+    CheckFinding(F, 'Project1.dpr', 21, lsWarning, 'frame');
+    Assert.IsTrue(KIND_META[F.Kind].FindingType = ftBug, 'Typ Bug');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.ProjectPath_DoesNotReport213;
+var
+  L : TObjectList<TLeakFinding>;
+begin
+  // SCA213 kommt aus dem Datei-Detektor (jeder Scan); der Projektpfad darf
+  // ihn nicht ein zweites Mal melden.
+  L := Run('C1_res');
+  try
+    Assert.AreEqual<Integer>(0, CountKind(L, fkDfmResourceMissing));
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.Detector213_C1Res_ReportsAtImplementation;
+var
+  L : TObjectList<TLeakFinding>;
+  F : TLeakFinding;
+begin
+  L := TObjectList<TLeakFinding>.Create(True);
+  try
+    TDfmResourceMissingDetector.AnalyzeUnit(nil,
+      ExtractFilePath(CaseProject('C1_res')) + 'Unit5.pas', L);
+    F := OneOf(L, fkDfmResourceMissing);
+    CheckFinding(F, 'Unit5.pas', 20, lsWarning, '');
+    Assert.IsTrue(Pos('{$R *.dfm}', F.Message) > 0, F.Message);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.Detector213_Base_Silent;
+var
+  L : TObjectList<TLeakFinding>;
+  U : string;
+begin
+  L := TObjectList<TLeakFinding>.Create(True);
+  try
+    for U in TArray<string>.Create('Unit1.pas', 'Unit2.pas', 'Unit3.pas', 'Unit4.pas',
+      'Unit5.pas', 'Unit6.pas') do
+      TDfmResourceMissingDetector.AnalyzeUnit(nil,
+        ExtractFilePath(CaseProject('base')) + U, L);
+    Assert.AreEqual<Integer>(0, L.Count, 'alle Units binden ihre Formdatei ein');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.Detector213_BinaryDfm_Reported;
+// Binaere DFM entsteht zur Laufzeit: .gitattributes normalisiert *.dfm auf
+// CRLF und wuerde eine eingecheckte Binaerdatei zerstoeren.
+const
+  PAS_HEAD = 'unit UnitBin;'#13#10'interface'#13#10'uses Vcl.Forms;'#13#10 +
+             'type'#13#10'  TFormBin = class(TForm)'#13#10'  end;'#13#10 +
+             'implementation'#13#10;
+var
+  Dir, PasPath : string;
+  Txt, Bin     : TMemoryStream;
+  S            : TBytes;
+  L            : TObjectList<TLeakFinding>;
+begin
+  Dir := TPath.Combine(TPath.GetTempPath, 'sca_projrefs_bin_' + IntToStr(Random(MaxInt)));
+  TDirectory.CreateDirectory(Dir);
+  Txt := TMemoryStream.Create;
+  Bin := TMemoryStream.Create;
+  L := TObjectList<TLeakFinding>.Create(True);
+  try
+    S := TEncoding.ASCII.GetBytes('object FormBin: TFormBin'#13#10 +
+      '  Left = 0'#13#10'  Top = 0'#13#10'end'#13#10);
+    Txt.WriteBuffer(S[0], Length(S));
+    Txt.Position := 0;
+    ObjectTextToBinary(Txt, Bin);
+    Bin.SaveToFile(TPath.Combine(Dir, 'UnitBin.dfm'));
+    PasPath := TPath.Combine(Dir, 'UnitBin.pas');
+    TFile.WriteAllText(PasPath, PAS_HEAD + 'end.'#13#10);
+    TDfmResourceMissingDetector.AnalyzeUnit(nil, PasPath, L);
+    Assert.AreEqual<Integer>(1, CountKind(L, fkDfmResourceMissing), 'binaere DFM gelesen');
+    L.Clear;
+    // Zweites Paar unter eigenem Namen: der prozessweite Textcache soll
+    // keine alte Fassung liefern koennen.
+    Bin.SaveToFile(TPath.Combine(Dir, 'UnitBin2.dfm'));
+    PasPath := TPath.Combine(Dir, 'UnitBin2.pas');
+    TFile.WriteAllText(PasPath, PAS_HEAD + '{$R *.dfm}'#13#10'end.'#13#10);
+    TDfmResourceMissingDetector.AnalyzeUnit(nil, PasPath, L);
+    Assert.AreEqual<Integer>(0, CountKind(L, fkDfmResourceMissing), 'mit {$R *.dfm} still');
+  finally
+    L.Free;
+    Bin.Free;
+    Txt.Free;
+    TDirectory.Delete(Dir, True);
   end;
 end;
 

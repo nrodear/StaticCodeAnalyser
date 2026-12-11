@@ -13,7 +13,7 @@
 const
   // Index == Ord(TFindingKind) - die JSON ist positionsgleich zum Enum
   // (Test RuleIDMatchesOrdinal sichert das ab).
-  RULE_CATALOG_DATA : array[0..211] of TRuleFallbackData = (
+  RULE_CATALOG_DATA : array[0..216] of TRuleFallbackData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -2935,6 +2935,80 @@ const
       BadEx    : '<DCCReference Include="Unit4.pas">' + #13#10 +
         '    <Form>Form4</Form>  <!-- there is no Unit4.dfm -->' + #13#10 + '</DCCReference>';
       GoodEx   : '<DCCReference Include="Unit4.pas"/>';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA213
+    (
+      RuleID   : 'SCA213';
+      Name     : 'Form unit without {$R *.dfm}';
+      ShortDesc: 'A unit declares the root class of its .dfm/.fmx but does not link the form file with {$R *.dfm} / {$R *.fmx} - creating the form raises EResNotFound';
+      BadEx    : 'type' + #13#10 + '  TForm5 = class(TForm)' + #13#10 + '  end;' + #13#10 + #13#10 +
+        'implementation' + #13#10 + #13#10 +
+        'end.  // Unit5.dfm belongs to TForm5 - EResNotFound when the form is created';
+      GoodEx   : 'type' + #13#10 + '  TForm5 = class(TForm)' + #13#10 + '  end;' + #13#10 + #13#10 +
+        'implementation' + #13#10 + #13#10 + '{$R *.dfm}' + #13#10 + #13#10 + 'end.';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA214
+    (
+      RuleID   : 'SCA214';
+      Name     : 'Embedded frame without project entry';
+      ShortDesc: 'A form embeds a frame (inline in the .dfm) whose unit is not in the project or has no {Name: TFrame} entry in the .dpr - the IDE cannot open the form';
+      BadEx    : '// Unit1.dfm: inline Frame21: TFrame2' + #13#10 + 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit1 in ''Unit1.pas'' {Form1};  // Unit2 (TFrame2) is not in the project';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 +
+        '  Unit2 in ''Unit2.pas'' {Frame2: TFrame};';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA215
+    (
+      RuleID   : 'SCA215';
+      Name     : 'Inherited form whose ancestor is not in the project';
+      ShortDesc: 'A form inherits from a form or frame (inherited in the .dfm) whose unit is not in the project or has no designer comment in the .dpr - the IDE cannot open the form';
+      BadEx    : '// Unit6.dfm: inherited Form6: TForm6   (TForm6 = class(TForm5))' + #13#10 + 'uses' +
+        #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit6 in ''Unit6.pas'' {Form6};  // Unit5 (TForm5) is not in the project';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit5 in ''Unit5.pas'' {Form5},' + #13#10 +
+        '  Unit6 in ''Unit6.pas'' {Form6};';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA216
+    (
+      RuleID   : 'SCA216';
+      Name     : 'Unit listed in only one of .dpr and .dproj';
+      ShortDesc: 'A unit is in the .dproj but not in the uses clause of the .dpr (the IDE drops it on save), or in the .dpr but not in the .dproj';
+      BadEx    : '<!-- Project1.dproj -->' + #13#10 + '<DCCReference Include="Unit4.pas"/>' + #13#10 +
+        '// Project1.dpr: uses Vcl.Forms, Unit1 in ''Unit1.pas'' {Form1};  - Unit4 missing';
+      GoodEx   : '// Project1.dpr' + #13#10 + 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 + '  Unit4 in ''Unit4.pas'';';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA217
+    (
+      RuleID   : 'SCA217';
+      Name     : 'Application.CreateForm for a frame or a class without designer entry';
+      ShortDesc: 'Application.CreateForm in the .dpr creates a frame, or a form or data module whose unit has no designer comment in the uses clause';
+      BadEx    : 'Application.Initialize;' + #13#10 + 'Application.CreateForm(TForm1, Form1);' + #13#10 +
+        'Application.CreateForm(TFrame2, Frame2);  // TFrame2 is a frame' + #13#10 +
+        'Application.Run;';
+      GoodEx   : 'Application.Initialize;' + #13#10 + 'Application.CreateForm(TForm1, Form1);' + #13#10 +
+        'Application.Run;' + #13#10 +
+        '// the frame sits on Form1 or is created with TFrame2.Create(Form1)';
       Anchor   : '';
       FixMode  : '';
       EditorHelp: False;

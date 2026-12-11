@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 212 detector rules. Click an ID for full details.
+All 217 detector rules. Click an ID for full details.
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -216,6 +216,11 @@ All 212 detector rules. Click an ID for full details.
 | [SCA210](SCA210.md) | Superfluous designer comment in the .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA211](SCA211.md) | Designer entry in the .dproj missing or contradicting | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA212](SCA212.md) | Superfluous designer entry in the .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA213](SCA213.md) | Form unit without {$R *.dfm} | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA214](SCA214.md) | Embedded frame without project entry | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA215](SCA215.md) | Inherited form whose ancestor is not in the project | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA216](SCA216.md) | Unit listed in only one of .dpr and .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA217](SCA217.md) | Application.CreateForm for a frame or a class without designer entry | Warning | Bug | `uProjectDesignerRefs.pas` |
 
 ---
 

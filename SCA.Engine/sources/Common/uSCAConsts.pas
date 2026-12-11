@@ -819,12 +819,24 @@ type
     fkDprojDesignInfoMissing,    // SCA211 - .dproj-<Form>/<DesignClass> fehlt (Hint,
                                  //          die IDE heilt beim Speichern) oder
                                  //          widerspricht (Warning, die .dproj gewinnt).
-    fkDprojDesignInfoSuperfluous // SCA212 - .dproj-<Form>/<DesignClass> an einer Unit
+    fkDprojDesignInfoSuperfluous,// SCA212 - .dproj-<Form>/<DesignClass> an einer Unit
                                  //          ohne Formdatei.
+    fkDfmResourceMissing,        // SCA213 - Formular-Unit ohne Ressourcen-Direktive R *.dfm/*.fmx
+                                 //          (EResNotFound zur Laufzeit); jeder Scan.
+    fkFrameUnitNotInProject,     // SCA214 - eingebetteter Frame (inline) ohne Unit
+                                 //          bzw. ohne Frame-Eintrag im Projekt.
+    fkFormAncestorNotInProject,  // SCA215 - Vorfahr eines geerbten Formulars
+                                 //          (inherited) nicht im Projekt.
+    fkDprDprojUnitListMismatch,  // SCA216 - Unit nur in .dproj (Warning) bzw.
+                                 //          nur in .dpr (Hint).
+    // SCA217 - Application.CreateForm fuer einen Frame oder eine Klasse ohne
+    // Designer-Eintrag. Letzter Wert ohne Zeilenkommentar dahinter: das
+    // Gate compile_sanity liest Enum-Werte nur vor ',' bzw. ')'.
+    fkCreateFormMismatch
   );
 
   // Set-Typ fuer Detector-Filter (Profile/EnabledKinds). Delphi-Sets
-  // tragen hoechstens 256 Elemente - aktuell sind 212 belegt (SCA212),
+  // tragen hoechstens 256 Elemente - aktuell sind 217 belegt (SCA217),
   // die Reserve ist also endlich: die Encoding-Familie allein brachte
   // 9 Kinds, die Attribut-Familie 5. Wer sich der Grenze naehert, muss
   // TFindingKinds, PFindingKinds und die Ord(K)+1-basierte SCA-ID-
@@ -1119,7 +1131,12 @@ const
     (Name: 'DprFormRefMissing';          FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprFormRefMissing
     (Name: 'DprFormRefSuperfluous';      FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprFormRefSuperfluous
     (Name: 'DprojDesignInfoMissing';     FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprojDesignInfoMissing
-    (Name: 'DprojDesignInfoSuperfluous'; FindingType: ftCodeSmell;    DefaultSeverity: lsHint)     // fkDprojDesignInfoSuperfluous
+    (Name: 'DprojDesignInfoSuperfluous'; FindingType: ftCodeSmell;    DefaultSeverity: lsHint),    // fkDprojDesignInfoSuperfluous
+    (Name: 'DfmResourceMissing';         FindingType: ftBug;          DefaultSeverity: lsWarning), // fkDfmResourceMissing
+    (Name: 'FrameUnitNotInProject';      FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFrameUnitNotInProject
+    (Name: 'FormAncestorNotInProject';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFormAncestorNotInProject
+    (Name: 'DprDprojUnitListMismatch';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprDprojUnitListMismatch
+    (Name: 'CreateFormMismatch';         FindingType: ftBug;          DefaultSeverity: lsWarning)  // fkCreateFormMismatch
   );
 
 // Convenience-Wrapper - delegieren auf KIND_META.

@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 212 detector rules. Single source of truth: [`rules/sca-rules.json`](../rules/sca-rules.json).
+All 217 detector rules. Single source of truth: [`rules/sca-rules.json`](../rules/sca-rules.json).
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -216,6 +216,11 @@ All 212 detector rules. Single source of truth: [`rules/sca-rules.json`](../rule
 | [SCA210](#sca210) | Superfluous designer comment in the .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA211](#sca211) | Designer entry in the .dproj missing or contradicting | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA212](#sca212) | Superfluous designer entry in the .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA213](#sca213) | Form unit without {$R *.dfm} | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA214](#sca214) | Embedded frame without project entry | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA215](#sca215) | Inherited form whose ancestor is not in the project | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA216](#sca216) | Unit listed in only one of .dpr and .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA217](#sca217) | Application.CreateForm for a frame or a class without designer entry | Warning | Bug | `uProjectDesignerRefs.pas` |
 
 ---
 
@@ -5956,6 +5961,205 @@ What the messages look like:
 <DCCReference Include="Unit4.pas"> carries <Form>Form4</Form>, <FormType>dfm</FormType> although Unit4.pas has no form file (.dfm/.fmx) - remove the superfluous lines
 ```
 
+## SCA213
+**Form unit without {$R *.dfm}**
+
+> A unit declares the root class of its .dfm/.fmx but does not link the form file with {$R *.dfm} / {$R *.fmx} - creating the form raises EResNotFound
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Bug |
+| Tags | `dfm`, `resource`, `runtime-error`, `designer` |
+| Detector | `uProjectDesignerRefs.pas` |
+
+Runs in every scan, not only in project scans. A unit that declares the root class of the form file next to it (same file name, .dfm or .fmx; first line 'object Form5: TForm5', inherited or inline) links the form into the program only through the compiler directive {$R *.dfm} (FireMonkey: {$R *.fmx}). Without it the program compiles, the IDE designer still opens the form, but creating it raises EResNotFound ('Resource TForm5 not found') at run time. The directive typically gets lost when a unit is copied, merged or rewritten by a tool. Text and binary form files are read. Not reported when the unit carries any form resource directive ({$R *.dfm}, {$R Unit5.dfm}, *.DFM, *.fmx, also inside an {$IFDEF}) or an {$I} include, which may carry it. A directive in a comment does not count. Reported at the 'implementation' line. Fix: add {$R *.dfm} directly below 'implementation'.
+
+```pascal
+// BAD
+type
+  TForm5 = class(TForm)
+  end;
+
+implementation
+
+end.  // Unit5.dfm belongs to TForm5 - EResNotFound when the form is created
+
+// GOOD
+type
+  TForm5 = class(TForm)
+  end;
+
+implementation
+
+{$R *.dfm}
+
+end.
+```
+
+**Not reported:** units with any form resource directive (`{$R *.dfm}`, `{$R Unit5.dfm}`, `*.DFM`, `*.fmx`, also in an `{$IFDEF}`); units with an `{$I}` include; form files whose root class the unit does not declare. `{$R *.res}` and `{$I+}` (I/O checking) count as neither.
+
+What the messages look like:
+
+```
+Unit5.dfm belongs to TForm5, but the unit has no {$R *.dfm} - creating Form5 raises EResNotFound at runtime; add {$R *.dfm} below "implementation"
+```
+
+## SCA214
+**Embedded frame without project entry**
+
+> A form embeds a frame (inline in the .dfm) whose unit is not in the project or has no {Name: TFrame} entry in the .dpr - the IDE cannot open the form
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Code Smell |
+| Tags | `project`, `dpr`, `dfm`, `frame`, `designer`, `ide` |
+| Detector | `uProjectDesignerRefs.pas` |
+| Scope | only `.dproj`/`.groupproj` scans (CLI `--project`/`--project-group`, IDE `...` dialog) |
+
+Runs only in project and project-group scans. A form that uses a frame stores it in its .dfm as 'inline Frame21: TFrame2'. To open the form, the IDE designer must know TFrame2 as a frame of the project: its unit must be in the uses clause of the .dpr with the comment {Frame2: TFrame}. If the unit is not in the project at all (variant unit-missing - it still compiles through the search path) or lacks the frame comment (variant no-frame-entry), opening the form fails with 'Class TFrame2 not found', and the IDE offers to remove the frame - which deletes it from the form. The program itself compiles and runs. The frame unit is looked up through the uses clause of the embedding unit in the folders of the project. Frames from packages or outside the project folders are not reported. Reported at the .dpr entry of the frame unit, or at the entry of the embedding unit when the frame unit is missing. Fix: add the entry the message shows.
+
+```pascal
+// BAD
+// Unit1.dfm: inline Frame21: TFrame2
+uses
+  Vcl.Forms,
+  Unit1 in 'Unit1.pas' {Form1};  // Unit2 (TFrame2) is not in the project
+
+// GOOD
+uses
+  Vcl.Forms,
+  Unit1 in 'Unit1.pas' {Form1},
+  Unit2 in 'Unit2.pas' {Frame2: TFrame};
+```
+
+**Not reported:** frames whose unit is not found in the project folders (packages, library path); directory and single-file scans.
+
+What the messages look like:
+
+```
+Unit1.dfm embeds frame Frame21: TFrame2 from Unit2.pas, which is not part of the project - the IDE cannot open Form1 ("class TFrame2 not found"); add "Unit2 in 'Unit2.pas' {Frame2: TFrame}" to Project1.dpr
+Unit1.dfm embeds frame Frame21: TFrame2, but Unit2 has no frame entry in Project1.dpr - the IDE cannot open Form1 ("class TFrame2 not found"); expected "Unit2 in 'Unit2.pas' {Frame2: TFrame}"
+```
+
+Variants: `unit-missing` (at the entry of the embedding unit) and `no-frame-entry` (at the entry of the frame unit).
+
+## SCA215
+**Inherited form whose ancestor is not in the project**
+
+> A form inherits from a form or frame (inherited in the .dfm) whose unit is not in the project or has no designer comment in the .dpr - the IDE cannot open the form
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Code Smell |
+| Tags | `project`, `dpr`, `dfm`, `inheritance`, `designer`, `ide` |
+| Detector | `uProjectDesignerRefs.pas` |
+| Scope | only `.dproj`/`.groupproj` scans (CLI `--project`/`--project-group`, IDE `...` dialog) |
+
+Runs only in project and project-group scans. Visual form inheritance stores 'inherited Form6: TForm6' in the .dfm. To open TForm6, the IDE designer needs the ancestor TForm5 as a designer unit of the project: its unit in the .dpr with {Form5}. If the ancestor unit is not in the project (variant unit-missing) or has no designer comment (variant no-designer-entry), opening the descendant fails with 'Ancestor for TForm6 not found'. The program compiles and runs. Only ancestors whose unit is found in the project folders count; ancestors from packages (TcxForm, a library base form) are not reported. Reported at the .dpr entry of the ancestor unit, or at the entry of the inheriting unit when the ancestor unit is missing. Fix: add the entry the message shows.
+
+```pascal
+// BAD
+// Unit6.dfm: inherited Form6: TForm6   (TForm6 = class(TForm5))
+uses
+  Vcl.Forms,
+  Unit6 in 'Unit6.pas' {Form6};  // Unit5 (TForm5) is not in the project
+
+// GOOD
+uses
+  Vcl.Forms,
+  Unit5 in 'Unit5.pas' {Form5},
+  Unit6 in 'Unit6.pas' {Form6};
+```
+
+**Not reported:** ancestors whose unit is not found in the project folders (packages, library path); directory and single-file scans.
+
+What the messages look like:
+
+```
+Unit6.dfm inherits from TForm5 (Unit5.pas), which is not part of the project - the IDE cannot open Form6 ("ancestor for TForm6 not found"); add "Unit5 in 'Unit5.pas' {Form5}" to Project1.dpr
+Unit6.dfm inherits from TForm5, but Unit5 has no designer comment in Project1.dpr - the IDE cannot open Form6 ("ancestor for TForm6 not found"); expected "Unit5 in 'Unit5.pas' {Form5}"
+```
+
+Variants: `unit-missing` (at the entry of the inheriting unit) and `no-designer-entry` (at the entry of the ancestor unit).
+
+## SCA216
+**Unit listed in only one of .dpr and .dproj**
+
+> A unit is in the .dproj but not in the uses clause of the .dpr (the IDE drops it on save), or in the .dpr but not in the .dproj
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Code Smell |
+| Tags | `project`, `dpr`, `dproj` |
+| Detector | `uProjectDesignerRefs.pas` |
+| Scope | only `.dproj`/`.groupproj` scans (CLI `--project`/`--project-group`, IDE `...` dialog) |
+
+Runs only in project and project-group scans. The project source (.dpr/.dpk) and the .dproj list the units of the project twice. When they disagree, the .dpr wins. A unit only in the .dproj (variant only-in-dproj, Warning) is removed from the project by the IDE on the next save - it still compiles through the search path if another unit uses it, but drops out of the project manager and of project-wide search. A unit only in the .dpr (variant only-in-dpr, Hint) is added to the .dproj by the IDE on the next save; until then tools that read only the .dproj miss it. The lists usually drift through merges or hand edits. Only .pas references count; .dproj entries with MSBuild variables ($(...)) are skipped, both branches of an {$IFDEF} in the .dpr count. Reported at the .dproj line or at the .dpr entry. Fix: add the missing line the message shows, or remove the unit from the other list.
+
+```pascal
+// BAD
+<!-- Project1.dproj -->
+<DCCReference Include="Unit4.pas"/>
+// Project1.dpr: uses Vcl.Forms, Unit1 in 'Unit1.pas' {Form1};  - Unit4 missing
+
+// GOOD
+// Project1.dpr
+uses
+  Vcl.Forms,
+  Unit1 in 'Unit1.pas' {Form1},
+  Unit4 in 'Unit4.pas';
+```
+
+**Not reported:** `.dproj` entries with MSBuild variables (`$(...)`); `.dpr` entries without `in` path; non-.pas references; directory and single-file scans.
+
+What the messages look like:
+
+```
+Unit4.pas is listed in Project1.dproj but not in the uses clause of Project1.dpr - the IDE drops it from the project on the next save; add "Unit4 in 'Unit4.pas'" to Project1.dpr
+Unit4 is in the uses clause of Project1.dpr but has no <DCCReference Include="Unit4.pas"/> in Project1.dproj - the IDE adds it on the next save
+```
+
+The first is the variant `only-in-dproj` (Warning, at the .dproj line), the second `only-in-dpr` (Hint, at the .dpr entry).
+
+## SCA217
+**Application.CreateForm for a frame or a class without designer entry**
+
+> Application.CreateForm in the .dpr creates a frame, or a form or data module whose unit has no designer comment in the uses clause
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Bug |
+| Tags | `project`, `dpr`, `frame`, `designer`, `ide` |
+| Detector | `uProjectDesignerRefs.pas` |
+| Scope | only `.dproj`/`.groupproj` scans (CLI `--project`/`--project-group`, IDE `...` dialog) |
+
+Runs only in project and project-group scans. The Application.CreateForm calls in the project source are the auto-create list that the IDE manages under Project > Options > Forms. Two mismatches are reported. CreateForm for a frame (variant frame): the IDE never auto-creates frames, and a frame created by Application without a parent stays invisible and lives until the program ends. CreateForm for a form or data module whose unit has no designer comment in the uses clause (variant no-designer-entry): the IDE does not show the form in the auto-create list and can drop or duplicate the line when the list is edited. Only classes declared in units of the project count. Reported at the CreateForm call. Fix: for a frame, remove the line and place the frame on a form or create it with TFrame2.Create(Owner); otherwise add the designer comment the message shows.
+
+```pascal
+// BAD
+Application.Initialize;
+Application.CreateForm(TForm1, Form1);
+Application.CreateForm(TFrame2, Frame2);  // TFrame2 is a frame
+Application.Run;
+
+// GOOD
+Application.Initialize;
+Application.CreateForm(TForm1, Form1);
+Application.Run;
+// the frame sits on Form1 or is created with TFrame2.Create(Form1)
+```
+
+**Not reported:** classes whose unit is not in the project; `Application.CreateForm` outside the project source; directory and single-file scans.
+
+What the messages look like:
+
+```
+Application.CreateForm(TFrame2, Frame2) creates a frame - the IDE never auto-creates frames; a frame is placed on a form or created with TFrame2.Create(Owner)
+Application.CreateForm(TDataModule3, DataModule3): Unit3 has no designer comment in the uses clause - the IDE does not list DataModule3 under "Auto-create forms"; expected "Unit3 in 'Unit3.pas' {DataModule3: TDataModule}"
+```
+
+Variants: `frame` and `no-designer-entry`, both at the CreateForm call.
+
 ---
 
-_For richer per-rule pages with badges and full examples, install Python and run `python tools/gen-rules-docs.py`. Generated files land in `docs/rules/SCA001.md`...`SCA212.md`._
+_For richer per-rule pages with badges and full examples, install Python and run `python tools/gen-rules-docs.py`. Generated files land in `docs/rules/SCA001.md`...`SCA217.md`._

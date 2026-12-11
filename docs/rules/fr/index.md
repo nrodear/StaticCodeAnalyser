@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Catalogue de règles
 
-Les 212 règles de détection. Cliquez sur un identifiant pour le détail complet.
+Les 217 règles de détection. Cliquez sur un identifiant pour le détail complet.
 
 | ID | Nom | Sévérité | Type | Détecteur |
 |---|---|---|---|---|
@@ -216,6 +216,11 @@ Les 212 règles de détection. Cliquez sur un identifiant pour le détail comple
 | [SCA210](SCA210.md) | Commentaire de concepteur superflu dans le .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA211](SCA211.md) | Entrée de concepteur absente ou contradictoire dans le .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA212](SCA212.md) | Entrée de concepteur superflue dans le .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA213](SCA213.md) | Unité de fiche sans {$R *.dfm} | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA214](SCA214.md) | Cadre incorporé sans entrée de projet | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA215](SCA215.md) | Fiche héritée dont l'ancêtre n'est pas dans le projet | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA216](SCA216.md) | Unité listée dans un seul des fichiers .dpr et .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA217](SCA217.md) | Application.CreateForm pour un cadre ou une classe sans entrée de concepteur | Warning | Bug | `uProjectDesignerRefs.pas` |
 
 ---
 
