@@ -13,7 +13,7 @@
 const
   // Index == Ord(TFindingKind) - die JSON ist positionsgleich zum Enum
   // (Test RuleIDMatchesOrdinal sichert das ab).
-  RULE_CATALOG_DATA : array[0..206] of TRuleFallbackData = (
+  RULE_CATALOG_DATA : array[0..217] of TRuleFallbackData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -2869,6 +2869,165 @@ const
       FixMode  : '';
       EditorHelp: False;
       EditorHelps: ''
+    ),
+    // SCA208
+    (
+      RuleID   : 'SCA208';
+      Name     : 'Interface uses entry needed only by the implementation (reserved)';
+      ShortDesc: 'Reserved rule number: a unit in the interface uses clause that only the implementation needs - not reported yet';
+      BadEx    : 'unit A;' + #13#10 + 'interface' + #13#10 +
+        'uses B;  // B is used only in the implementation' + #13#10 + '...';
+      GoodEx   : 'unit A;' + #13#10 + 'interface' + #13#10 + '...' + #13#10 + 'implementation' + #13#10 +
+        'uses B;';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA209
+    (
+      RuleID   : 'SCA209';
+      Name     : 'Designer comment in the .dpr missing or wrong';
+      ShortDesc: 'A form, frame or data module unit in the project .dpr/.dpk lacks its designer comment ({Form2}, {Frame2: TFrame}, {DataModule1: TDataModule}) or names the wrong root or kind';
+      BadEx    : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 +
+        '  Unit2 in ''Unit2.pas'';  // Unit2.dfm holds the frame Frame2 - comment missing';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 +
+        '  Unit2 in ''Unit2.pas'' {Frame2: TFrame};';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA210
+    (
+      RuleID   : 'SCA210';
+      Name     : 'Superfluous designer comment in the .dpr';
+      ShortDesc: 'A unit in the project .dpr/.dpk carries a designer comment although it has no form file (.dfm/.fmx)';
+      BadEx    : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit4 in ''Unit4.pas'' {Form4};  // there is no Unit4.dfm';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit4 in ''Unit4.pas'';';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA211
+    (
+      RuleID   : 'SCA211';
+      Name     : 'Designer entry in the .dproj missing or contradicting';
+      ShortDesc: 'A <DCCReference> of a form, frame or data module in the .dproj lacks <Form>/<DesignClass>, names another root or form type, or its <DesignClass> contradicts the unit';
+      BadEx    : '<DCCReference Include="Unit2.pas">' + #13#10 + '    <Form>Frame2</Form>' + #13#10 +
+        '    <DesignClass>TDataModule</DesignClass>  <!-- Unit2 is a frame -->' + #13#10 +
+        '</DCCReference>';
+      GoodEx   : '<DCCReference Include="Unit2.pas">' + #13#10 + '    <Form>Frame2</Form>' + #13#10 +
+        '    <FormType>dfm</FormType>' + #13#10 + '    <DesignClass>TFrame</DesignClass>' + #13#10 +
+        '</DCCReference>';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA212
+    (
+      RuleID   : 'SCA212';
+      Name     : 'Superfluous designer entry in the .dproj';
+      ShortDesc: 'A <DCCReference> in the .dproj carries <Form>, <FormType> or <DesignClass> although the unit has no form file (.dfm/.fmx)';
+      BadEx    : '<DCCReference Include="Unit4.pas">' + #13#10 +
+        '    <Form>Form4</Form>  <!-- there is no Unit4.dfm -->' + #13#10 + '</DCCReference>';
+      GoodEx   : '<DCCReference Include="Unit4.pas"/>';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA213
+    (
+      RuleID   : 'SCA213';
+      Name     : 'Form unit without {$R *.dfm}';
+      ShortDesc: 'A unit declares the root class of its .dfm/.fmx but does not link the form file with {$R *.dfm} / {$R *.fmx} - creating the form raises EResNotFound';
+      BadEx    : 'type' + #13#10 + '  TForm5 = class(TForm)' + #13#10 + '  end;' + #13#10 + #13#10 +
+        'implementation' + #13#10 + #13#10 +
+        'end.  // Unit5.dfm belongs to TForm5 - EResNotFound when the form is created';
+      GoodEx   : 'type' + #13#10 + '  TForm5 = class(TForm)' + #13#10 + '  end;' + #13#10 + #13#10 +
+        'implementation' + #13#10 + #13#10 + '{$R *.dfm}' + #13#10 + #13#10 + 'end.';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA214
+    (
+      RuleID   : 'SCA214';
+      Name     : 'Embedded frame without project entry';
+      ShortDesc: 'A form embeds a frame (inline in the .dfm) whose unit is not in the project or has no {Name: TFrame} entry in the .dpr - the IDE cannot open the form';
+      BadEx    : '// Unit1.dfm: inline Frame21: TFrame2' + #13#10 + 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit1 in ''Unit1.pas'' {Form1};  // Unit2 (TFrame2) is not in the project';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 +
+        '  Unit2 in ''Unit2.pas'' {Frame2: TFrame};';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA215
+    (
+      RuleID   : 'SCA215';
+      Name     : 'Inherited form whose ancestor is not in the project';
+      ShortDesc: 'A form inherits from a form or frame (inherited in the .dfm) whose unit is not in the project or has no designer comment in the .dpr - the IDE cannot open the form';
+      BadEx    : '// Unit6.dfm: inherited Form6: TForm6   (TForm6 = class(TForm5))' + #13#10 + 'uses' +
+        #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit6 in ''Unit6.pas'' {Form6};  // Unit5 (TForm5) is not in the project';
+      GoodEx   : 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 + '  Unit5 in ''Unit5.pas'' {Form5},' + #13#10 +
+        '  Unit6 in ''Unit6.pas'' {Form6};';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA216
+    (
+      RuleID   : 'SCA216';
+      Name     : 'Unit listed in only one of .dpr and .dproj';
+      ShortDesc: 'A unit is in the .dproj but not in the uses clause of the .dpr (the IDE drops it on save), or in the .dpr but not in the .dproj';
+      BadEx    : '<!-- Project1.dproj -->' + #13#10 + '<DCCReference Include="Unit4.pas"/>' + #13#10 +
+        '// Project1.dpr: uses Vcl.Forms, Unit1 in ''Unit1.pas'' {Form1};  - Unit4 missing';
+      GoodEx   : '// Project1.dpr' + #13#10 + 'uses' + #13#10 + '  Vcl.Forms,' + #13#10 +
+        '  Unit1 in ''Unit1.pas'' {Form1},' + #13#10 + '  Unit4 in ''Unit4.pas'';';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA217
+    (
+      RuleID   : 'SCA217';
+      Name     : 'Application.CreateForm for a frame or a class without designer entry';
+      ShortDesc: 'Application.CreateForm in the .dpr creates a frame, or a form or data module whose unit has no designer comment in the uses clause';
+      BadEx    : 'Application.Initialize;' + #13#10 + 'Application.CreateForm(TForm1, Form1);' + #13#10 +
+        'Application.CreateForm(TFrame2, Frame2);  // TFrame2 is a frame' + #13#10 +
+        'Application.Run;';
+      GoodEx   : 'Application.Initialize;' + #13#10 + 'Application.CreateForm(TForm1, Form1);' + #13#10 +
+        'Application.Run;' + #13#10 +
+        '// the frame sits on Form1 or is created with TFrame2.Create(Form1)';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA218
+    (
+      RuleID   : 'SCA218';
+      Name     : 'Dataset filter built from unescaped input';
+      ShortDesc: 'TDataSet.Filter is built by concatenation or Format with an operand that is not escaped (filter expression injection)';
+      BadEx    : 'FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';' + #13#10 +
+        'FDQuery1.Filtered := True;';
+      GoodEx   : 'FDQuery1.Filter := ''Name = '' + QuotedStr(Edit1.Text);' + #13#10 +
+        'FDQuery1.Filtered := True;';
+      Anchor   : 'assign';
+      FixMode  : 'assisted';
+      EditorHelp: True;
+      EditorHelps: 'SCA218:changes:mask-with-quotedstr,SCA218.2:changes:force-number-inttostr-strtoint,SCA218.3:template:copy-onfilterrecord-template-to-clipboard,SCA218.4:template:copy-sql-condition-with-parameter-to-clipboard,SCA218.5:template:copy-locate-call-to-clip' +
+        'board'
     )
   );
 

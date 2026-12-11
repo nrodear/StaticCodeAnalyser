@@ -122,7 +122,11 @@
         <DCCReference Include="SCA.Engine.dcp"/>
         <DCCReference Include="SCA.SharedUI.dcp"/>
         <DCCReference Include="uIDEExpert.pas"/>
-        <DCCReference Include="uIDEAnalyserForm.pas"/>
+        <DCCReference Include="uIDEAnalyserForm.pas">
+            <Form>AnalyserFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="uIDEFindingActionMenu.pas"/>
         <DCCReference Include="uIDEFindingBulb.pas"/>
         <DCCReference Include="uIDEFindingsPropertiesForm.pas"/>

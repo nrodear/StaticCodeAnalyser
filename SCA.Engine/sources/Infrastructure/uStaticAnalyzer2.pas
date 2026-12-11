@@ -179,6 +179,8 @@ uses
   uLoopPastHighBound,    // SCA203 - for-Schleife einen Index zu weit
   uFunctionNameResult,   // SCA204/SCA205 - Funktionsname statt Result
   uFormatterMarker,      // SCA206 - Formatter-Marker {(*} / {*)} kaputt oder ohne Partner
+  uProjectDesignerRefs,  // SCA213 - Formular-Unit ohne {$R *.dfm} (SCA209-217 sonst ueber uEngineApi)
+  uDataSetFilterInjection, // SCA218 - TDataSet.Filter aus unmaskierter Eingabe
   uTodoComment, uEmptyMethod, uFieldLeak, uDuplicateBlock,
   uCyclomaticComplexity, uCustomRuleDetector,
   uDfmAnalysisRunner, uDfmRepoIndex, uSymbolReferenceIndex, uTypeIndex, uAstFileCache,
@@ -780,6 +782,15 @@ begin
   // '{(* }' durch den Vorfilter (Entscheid E4).
   AddD('FormatterMarker', fkFormatterMarker,
        TFormatterMarkerDetector.AnalyzeUnit, ['(*', '*)']);
+  // SCA213 (2026-12-11): eine Formular-Unit deklariert ihre Wurzelklasse -
+  // 'class' ist NOTWENDIG. Die Formdatei prueft der Detektor selbst (zwei
+  // FileExists vor dem Lesen des Textes).
+  AddD('DfmResourceMissing', fkDfmResourceMissing,
+       TDfmResourceMissingDetector.AnalyzeUnit, ['class']);
+  // SCA218 (2026-12-11): die Senke ist eine Zuweisung an '<X>.Filter' -
+  // 'filter' ist NOTWENDIG.
+  AddD3('DataSetFilterInjection', fkDataSetFilterInjection,
+        TDataSetFilterInjectionDetector.AnalyzeUnit, ['filter']);
   // Seit 2026-09-05 context-faehig (Scanwurzel fuers Geltungsbereich-
   // Gate) -> volle 4-Parameter-Registrierung statt AddD3-Adapter.
   AddD('DebugOutput',      fkDebugOutput,     TDebugOutputDetector.AnalyzeUnit);

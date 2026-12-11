@@ -35,13 +35,13 @@ msgstr ""
 msgid "   ... %d more matches - refine the search"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2817
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:816
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2833
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:848
 msgid " - no changed .pas files"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4666
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5381
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4700
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5415
 msgid " · "
 msgstr ""
 
@@ -100,8 +100,8 @@ msgstr ""
 msgid "\"%s\" between Create(True) and Resume - Resume could run more than once or for another thread"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2411
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2457
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2413
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2459
 msgid "\"%s\" comes from the project file %s and is read-only."
 msgstr ""
 
@@ -149,11 +149,11 @@ msgstr ""
 msgid "\"%s\" is \"%s\" - a linker, a library or C code binds the routine by its exact name"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2402
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2404
 msgid "\"%s\" is a built-in profile and cannot be changed."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2451
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2453
 msgid "\"%s\" is a built-in profile."
 msgstr ""
 
@@ -309,13 +309,13 @@ msgstr ""
 msgid "\"raise Exception\" without a constructor call (Create, CreateFmt ...) - there is no object whose class could change"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1651
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2153
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2158
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2164
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2183
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2088
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2766
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1652
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2154
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2159
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2165
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2184
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2089
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2767
 msgid "%d / %d findings"
 msgstr ""
 
@@ -349,8 +349,8 @@ msgstr ""
 msgid "%d classes named %s in this file"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2066
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2079
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2067
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2080
 msgid "%d context hashes"
 msgstr ""
 
@@ -371,7 +371,7 @@ msgstr ""
 msgid "%d declarations of %s in the class - overload?"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:820
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:852
 msgid "%d file(s) - running..."
 msgstr ""
 
@@ -392,8 +392,8 @@ msgstr ""
 msgid "%d headers of a free routine \"%s\" - overload or conditional twin?"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2056
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2069
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2057
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2070
 msgid "%d hidden by baseline"
 msgstr ""
 
@@ -558,7 +558,7 @@ msgstr ""
 msgid "%s carries %d arguments here, the RTL form without TFormatSettings has %d"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2118
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2120
 msgid "%s contains \"%s\" in several spellings - the alphabetically last one wins."
 msgstr ""
 
@@ -669,8 +669,17 @@ msgstr ""
 msgid "%s is a member of %s - the method can implement it"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1148
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1154
+msgid "%s is a number already"
+msgstr ""
+
 #: reDelphix/source/uRdxHomoglyphFix.pas:601
 msgid "%s is a reserved word"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1102
+msgid "%s is a table component - this needs a query component"
 msgstr ""
 
 #: reDelphix/source/uRdxFixRunner.pas:1008
@@ -800,7 +809,7 @@ msgstr ""
 msgid "%s is not a pointer type of the RTL with one target type"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1919
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1921
 msgid "%s is not a valid JSON object."
 msgstr ""
 
@@ -916,6 +925,12 @@ msgstr ""
 msgid "%s on the reported line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:836
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1172
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1177
+msgid "%s stands at a field name position, not at a value"
+msgstr ""
+
 #: reDelphix/source/uRdxCharEscapeFix.pas:466
 msgid "%s stands in a compiler directive - deleting it would change the directive; %s"
 msgstr ""
@@ -936,12 +951,22 @@ msgstr ""
 msgid "%s stands in code, not in a string or comment - %s"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1160
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1167
+msgid "%s stands in quotes - masking with QuotedStr fits"
+msgstr ""
+
 #: reDelphix/source/uRdxPlacesRunner.pas:1608
 msgid "%s stands in uses only under a compiler condition (line %d), not in every branch around this place; %s"
 msgstr ""
 
 #: reDelphix/source/uRdxFormatSettingsFix.pas:577
 msgid "%s stands without an argument list - no call"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:841
+#: reDelphix/source/uRdxFilterQuoteFix.pas:982
+msgid "%s stands without quotes in the filter - for a number use the second entry"
 msgstr ""
 
 #: reDelphix/source/uRdxInheritedFixes.pas:237
@@ -1012,7 +1037,7 @@ msgstr ""
 msgid "%s.Resume is the body of a loop or with statement (\"%s\" before it)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:881
+#: reDelphix/source/uRdxActionCore.pas:954
 msgid "%s: no fixMode in the rule catalog"
 msgstr ""
 
@@ -1028,7 +1053,7 @@ msgstr ""
 msgid "%s; line %d calls %s of the same family without TFormatSettings.Invariant - change it along with this one, otherwise values written there and read or compared here (or the other way round) no longer match"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3546
+#: reDelphix/source/uRdxFixTable.pas:3638
 msgid "(changes behavior)"
 msgstr ""
 
@@ -1100,7 +1125,7 @@ msgstr ""
 msgid "@%s in line %d - the pointer can change"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2393
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2395
 #: SCA.SharedUI/sources/uProfileViewer.pas:707
 msgid "A profile without rules would find nothing."
 msgstr ""
@@ -1109,9 +1134,9 @@ msgstr ""
 msgid "A single method handles too many component events - split it up"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2603
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3512
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3336
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2619
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3528
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3337
 msgid "AI prompt copied to clipboard: %s, line %s (%s)"
 msgstr ""
 
@@ -1119,11 +1144,11 @@ msgstr ""
 msgid "ANSI source (no BOM, not UTF-8) - code-page-dependent, non-portable"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1294
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1295
 msgid "Actions menu: Branch-Changes, Cancel, Export, Settings, Ignore"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:699
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:700
 msgid "Actions menu: Cancel, Export, Settings, Ignore"
 msgstr ""
 
@@ -1131,31 +1156,31 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add \"%s;\" to the declaration"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add \"raise;\" to the empty exception handler"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add a category name to the attribute"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add a reason to [Ignore]"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Add an else branch that raises an exception"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add an empty else branch"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add raise; to the empty except block"
 msgstr ""
 
@@ -1186,10 +1211,10 @@ msgstr ""
 msgid "After:"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:556
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:595
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1526
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1569
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:557
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:596
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1527
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1570
 msgid "All"
 msgstr ""
 
@@ -1198,11 +1223,11 @@ msgstr ""
 msgid "All files"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3850
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3858
 msgid "All findings reset."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3773
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3781
 msgid "All markers cleared."
 msgstr ""
 
@@ -1214,7 +1239,7 @@ msgstr ""
 msgid "AllocMem without assignment - the buffer cannot be tracked"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2388
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2390
 msgid "Allowed characters: letters, digits, hyphen, underscore and dot."
 msgstr ""
 
@@ -1222,37 +1247,37 @@ msgstr ""
 msgid "Also at line(s): %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:555
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:801
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:575
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:833
 msgid "An analysis is already running."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4074
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4082
 msgid "Analyse Branch-Changes"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6166
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6200
 msgid "Analyse current file (silent)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1357
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1358
 msgid "Analyse directory"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1355
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1356
 msgid "Analyse group"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1354
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1355
 msgid "Analyse project"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2821
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2837
 msgid "Analysing %d changed file(s). %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1515
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:787
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1516
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:819
 msgid "Analysing: "
 msgstr ""
 
@@ -1260,24 +1285,24 @@ msgstr ""
 msgid "Analysing: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:692
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:718
 msgid "Analysis cancelled - no new findings loaded"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1457
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1458
 msgid "Analysis cancelled."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:734
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:765
 msgid "Analysis error - see the status bar."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1475
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1557
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2860
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:660
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:686
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:761
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1476
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1558
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2876
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:681
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:712
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:792
 msgid "Analysis error: "
 msgstr ""
 
@@ -1289,8 +1314,12 @@ msgstr ""
 msgid "Anti-pattern"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2973
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2989
 msgid "Appearance"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1100
+msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:573
@@ -1338,11 +1367,11 @@ msgstr ""
 msgid "Assert(..) does not close on its line"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Assign a free TabOrder value"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Assign the condition to %s directly"
 msgstr ""
 
@@ -1382,12 +1411,12 @@ msgstr ""
 msgid "Baseline (show only new findings)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4422
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4430
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:657
 msgid "Baseline JSON"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3308
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3324
 msgid "Baseline JSON (*.json)|*.json"
 msgstr ""
 
@@ -1395,15 +1424,15 @@ msgstr ""
 msgid "Baseline file:"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3216
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4304
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3232
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4312
 msgid "Baseline is enabled but no baseline file was found."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3241
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3331
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4329
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4449
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3257
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3347
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4337
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4457
 msgid "Baseline written: %s (%d findings)"
 msgstr ""
 
@@ -1444,11 +1473,11 @@ msgstr ""
 msgid "Branch body without begin..end - add explicit block"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3727
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3735
 msgid "Branch changes: please provide a valid project path (for repo detection)."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:517
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:518
 msgid "Branch-Changes"
 msgstr ""
 
@@ -1456,22 +1485,22 @@ msgstr ""
 msgid "Break the concatenations of the formatter-off region after each \"+\""
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:525
+#: SCA.Engine/sources/Common/uMethodd12.pas:538
 #: SCA.SharedUI/sources/uRuleListBox.pas:140
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:596
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1570
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:597
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1571
 msgid "Bug"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:462
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3578
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1853
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3594
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1854
 msgid "Bugs"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:507
-#: reDelphix/source/uRdxActionCore.pas:524
-#: reDelphix/source/uRdxFixTable.pas:3561
+#: reDelphix/source/uRdxActionCore.pas:520
+#: reDelphix/source/uRdxActionCore.pas:537
+#: reDelphix/source/uRdxFixTable.pas:3653
 msgid "Build Format() from concatenation"
 msgstr ""
 
@@ -1499,29 +1528,29 @@ msgstr ""
 msgid "CSV saved: %s (%d entries)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Call %s first in the constructor"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Call Randomize in the initialization section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Call inherited last in the destructor"
 msgstr ""
 
 #: SCA.SharedUI/sources/uProfileViewer.pas:245
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:670
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:671
 msgid "Cancel"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2951
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4084
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2967
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4092
 msgid "Cancel Analysis"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3755
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3763
 msgid "Cancelling analysis..."
 msgstr ""
 
@@ -1535,7 +1564,7 @@ msgstr ""
 msgid "Cannot open or find the file in the editor"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1911
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1913
 msgid "Cannot read %s: %s"
 msgstr ""
 
@@ -1543,7 +1572,7 @@ msgstr ""
 msgid "Cardinal/Integer subtraction on pointers truncates upper 32 bits on Win64"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Cast %s to Int64 before multiplying"
 msgstr ""
 
@@ -1551,7 +1580,7 @@ msgstr ""
 msgid "Cause"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1395
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1396
 msgid "Checking all classes..."
 msgstr ""
 
@@ -1580,57 +1609,57 @@ msgid "Clean - minor smells only"
 msgstr ""
 
 #: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:616
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1264
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1265
 msgid "Clear all editor markers in all files (grids stay)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4090
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4098
 msgid "Clear all markers"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3581
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1856
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3597
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1857
 msgid "Click: filter grid to Bug type"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3574
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1848
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3590
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1849
 msgid "Click: filter grid to Cyclomatic"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3589
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1866
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3605
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1867
 msgid "Click: filter grid to Duplicate type"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3554
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1820
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3570
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1821
 msgid "Click: filter grid to Errors"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3562
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1830
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3578
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1831
 msgid "Click: filter grid to Hints"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3585
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1861
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3601
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1862
 msgid "Click: filter grid to Vulnerability type"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3558
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1825
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3574
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1826
 msgid "Click: filter grid to Warnings"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3569
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1840
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3585
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1841
 msgid "Click: filter grid to read errors"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:514
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3598
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1874
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3614
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1875
 msgid "Click: reset filters (show everything)"
 msgstr ""
 
@@ -1638,8 +1667,8 @@ msgstr ""
 msgid "Clipboard copy failed: "
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3508
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3535
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3524
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3551
 msgid "Clipboard is locked by another program."
 msgstr ""
 
@@ -1655,10 +1684,10 @@ msgstr ""
 msgid "Code (>>> marks the line that triggered the rule)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:529
+#: SCA.Engine/sources/Common/uMethodd12.pas:542
 #: SCA.SharedUI/sources/uRuleListBox.pas:144
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:600
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1574
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:601
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1575
 msgid "Code Duplication"
 msgstr ""
 
@@ -1666,14 +1695,14 @@ msgstr ""
 msgid "Code Quality"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:526
+#: SCA.Engine/sources/Common/uMethodd12.pas:539
 #: SCA.SharedUI/sources/uRuleListBox.pas:141
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:597
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1571
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:598
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1572
 msgid "Code Smell"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6251
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6285
 msgid "Code actions"
 msgstr ""
 
@@ -1689,8 +1718,8 @@ msgstr ""
 msgid "Code review request - Delphi static analysis finding"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3561
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1829
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3577
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1830
 msgid "Code smells / style. Refactoring candidates."
 msgstr ""
 
@@ -1714,11 +1743,12 @@ msgstr ""
 msgid "Component uses the IDE default name - rename for clarity"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3753
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3769
 msgid "Configure external editor..."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2253
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2254
+#: StaticCodeAnalyserIDE/uIDEEditorIntegration.pas:1392
 msgid "Configured editor cannot be started: %s"
 msgstr ""
 
@@ -1742,24 +1772,38 @@ msgstr ""
 msgid "Constructor invoked on instance - no allocation, fields re-initialised over live data"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3588
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1865
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3604
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1866
 msgid "Copied code (strings, blocks). Extract Method/Constant candidates."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3383
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1767
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3399
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1768
 msgid "Copy AI prompt"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3388
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1771
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3404
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1772
 msgid "Copy Jira issue"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:536
-#: reDelphix/source/uRdxActionCore.pas:542
-#: reDelphix/source/uRdxActionCore.pas:548
+#: reDelphix/source/uRdxActionCore.pas:802
+msgid "Copy Locate call to clipboard"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:790
+#: reDelphix/source/uRdxActionCore.pas:792
+msgid "Copy OnFilterRecord template to clipboard"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:797
+#: reDelphix/source/uRdxActionCore.pas:799
+msgid "Copy SQL condition with parameter to clipboard"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:553
+#: reDelphix/source/uRdxActionCore.pas:559
+#: reDelphix/source/uRdxActionCore.pas:565
 msgid "Copy parameterized template to clipboard"
 msgstr ""
 
@@ -1773,25 +1817,25 @@ msgstr ""
 msgid "Copy..."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2348
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2358
 msgid "Could not open %s: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4047
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4130
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3902
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3929
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4063
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4146
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3910
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3937
 msgid "Could not open editor. File: "
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3844
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3860
 msgid "Could not save the choice - analyser.ini is not writable: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3249
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3339
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4337
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4453
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3265
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3355
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4345
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4461
 msgid "Could not write baseline: %s"
 msgstr ""
 
@@ -1808,12 +1852,12 @@ msgstr ""
 msgid "CreateGUID returned no GUID"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3580
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1855
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3596
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1856
 msgid "Crosses severities - Bugs can be Errors OR Warnings."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3700
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3708
 msgid "Current file is not a Pascal file."
 msgstr ""
 
@@ -1825,8 +1869,8 @@ msgstr ""
 msgid "Cyclomatic"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3571
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1845
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3587
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1846
 msgid "Cyclomatic Complexity"
 msgstr ""
 
@@ -1842,11 +1886,11 @@ msgstr ""
 msgid "DDL/DCL (%s ...): %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uDfmTextViewer.pas:43
+#: StaticCodeAnalyserForm/sources/UI/uDfmTextViewer.pas:130
 msgid "DFM Viewer"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:575
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:579
 msgid "DFM as text: %s  Line: %d"
 msgstr ""
 
@@ -1854,22 +1898,22 @@ msgstr ""
 msgid "DFM declares a component but the form class has no published field for it"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3046
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3739
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3062
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3755
 msgid "DFM findings: Delphi IDE"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3046
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3739
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3062
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3755
 msgid "DFM findings: built-in viewer"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2355
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2371
 msgid "DFM viewer: %s  Line: %d"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3046
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3739
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3062
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3755
 msgid "Dark"
 msgstr ""
 
@@ -1889,7 +1933,7 @@ msgstr ""
 msgid "Debug output left in production code"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Declare parameter %s as const"
 msgstr ""
 
@@ -1901,7 +1945,7 @@ msgstr ""
 msgid "Default() exists only from Delphi 2009 or FPC 3.0 on - the file shows traces of older compilers (%s, line %d); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete commented-out code"
 msgstr ""
 
@@ -1913,27 +1957,27 @@ msgstr ""
 msgid "Delete profile \"%s\"?"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete the dead event binding"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Delete the debug output"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete the unreachable code: %s line(s)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete the unused component"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete unused private method %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete unused routine %s"
 msgstr ""
 
@@ -1959,12 +2003,12 @@ msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:339
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2903
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2919
 msgid "Detail"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:568
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1534
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:569
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1535
 msgid "Detector Review (1 per detector, random)"
 msgstr ""
 
@@ -1988,15 +2032,15 @@ msgstr ""
 msgid "Detectors (analyser.ini [Detectors])"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3467
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3483
 msgid "Dialect set to %s - applies to the next analysis run."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3419
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3435
 msgid "Dialect: Delphi (default)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3429
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3445
 msgid "Dialect: FPC/Lazarus"
 msgstr ""
 
@@ -2008,7 +2052,7 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2803
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2804
 msgid "Display reset after an error: %s"
 msgstr ""
 
@@ -2016,7 +2060,7 @@ msgstr ""
 msgid "Division by zero: EDivByZero possible"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2159
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2160
 msgid "Done. No findings."
 msgstr ""
 
@@ -2029,8 +2073,8 @@ msgid "Doubled parentheses around a simple expression"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:464
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3587
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1864
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3603
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1865
 msgid "Duplicates"
 msgstr ""
 
@@ -2093,7 +2137,7 @@ msgstr ""
 msgid "Enable silent analysis (editor right-click menu)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:503
+#: SCA.Engine/sources/Common/uMethodd12.pas:516
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:355
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:411
 #: SCA.SharedUI/sources/uRuleListBox.pas:129
@@ -2103,13 +2147,13 @@ msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:383
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:458
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3552
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1818
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3568
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1819
 msgid "Errors"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:575
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1536
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:576
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1537
 msgid "Errors (all)"
 msgstr ""
 
@@ -2129,8 +2173,12 @@ msgstr ""
 msgid "Errors: %d, Warnings: %d, Hints: %d"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Evaluate the condition outside Assert"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:924
+msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:1146
@@ -2161,13 +2209,13 @@ msgstr ""
 msgid "Exit/Continue directly before end - redundant"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:651
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2956
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4109
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:652
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2972
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4117
 msgid "Export"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:652
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:653
 msgid "Export findings: HTML / JSON / CSV / Jira / Clipboard / Sonar"
 msgstr ""
 
@@ -2191,24 +2239,28 @@ msgstr ""
 msgid "FieldByName in loop - cache the TField reference outside"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:921
+msgid "Fields in the class:"
+msgstr ""
+
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:332
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:270
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:532
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2900
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:536
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2916
 msgid "File"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:904
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:905
 msgid "File %d"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:901
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:640
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:902
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:661
 msgid "File %d / %d (%d%%)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3568
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1839
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3584
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1840
 msgid "File could not be read / parsed. Check path/encoding."
 msgstr ""
 
@@ -2216,25 +2268,25 @@ msgstr ""
 msgid "File could not be read or parsed"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uDfmTextViewer.pas:42
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1500
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2442
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3706
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4584
+#: StaticCodeAnalyserForm/sources/UI/uDfmTextViewer.pas:53
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1501
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2458
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3714
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4592
 msgid "File not found: "
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1894
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1896
 msgid "File not found: %s"
 msgstr ""
 
 #: SCA.SharedUI/sources/uFindingsPropertiesFrame.pas:644
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2897
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1329
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2913
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1330
 msgid "Filter file / method / finding..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2090
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2091
 msgid "Filter: %s%s"
 msgstr ""
 
@@ -2242,14 +2294,14 @@ msgstr ""
 msgid "Finding"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3272
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6286
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3273
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6320
 #: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1261
 msgid "Finding action failed: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3238
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3394
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3239
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3395
 msgid "Finding actions: provider failed - %s"
 msgstr ""
 
@@ -2257,8 +2309,8 @@ msgstr ""
 msgid "Findings in detail"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3579
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1854
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3595
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1855
 msgid "Findings of type Bug (wrong behaviour, crash, wrong result)."
 msgstr ""
 
@@ -2279,6 +2331,10 @@ msgstr ""
 msgid "Float format spec without TFormatSettings - locale-dependent decimal separator"
 msgstr ""
 
+#: reDelphix/source/uRdxFixTable.pas:3630
+msgid "Force a number: IntToStr(StrToInt(%s))"
+msgstr ""
+
 #: SCA.Engine/sources/Output/uFixHint.pas:552
 msgid "Format() placeholder count does not match argument count"
 msgstr ""
@@ -2295,7 +2351,7 @@ msgstr ""
 msgid "Formatter marker {*)} has no opening {(*} - it closes nothing, the code above it is formatted"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Free %s in a try/finally block"
 msgstr ""
 
@@ -2304,11 +2360,11 @@ msgid "Free is outside the protecting finally block"
 msgstr ""
 
 #: reDelphix/source/uRdxContextRunner.pas:290
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "Free now also runs on an exception and on Exit - the lines in between move into the try part"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Free the buffer %s in a try/finally block"
 msgstr ""
 
@@ -2321,7 +2377,7 @@ msgstr ""
 msgid "FreeAndNil sets %s to nil before the destructor runs"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "FreeMem now also runs on an exception and on Exit - the lines in between move into the try part"
 msgstr ""
 
@@ -2337,7 +2393,7 @@ msgstr ""
 msgid "Function return value is not freed by the caller"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Generate a new GUID"
 msgstr ""
 
@@ -2365,7 +2421,7 @@ msgstr ""
 msgid "Gray (neutral)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Group the digits with \"_\""
 msgstr ""
 
@@ -2395,8 +2451,8 @@ msgstr ""
 msgid "HTML report saved: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3573
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1847
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3589
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1848
 msgid "Hard to test - refactor into smaller methods."
 msgstr ""
 
@@ -2404,7 +2460,7 @@ msgstr ""
 msgid "Hardcoded path - load it from configuration instead"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:505
+#: SCA.Engine/sources/Common/uMethodd12.pas:518
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:363
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:413
 #: SCA.SharedUI/sources/uRuleListBox.pas:131
@@ -2418,13 +2474,13 @@ msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:386
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:460
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3560
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1828
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3576
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1829
 msgid "Hints"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:577
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1538
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:578
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1539
 msgid "Hints (all)"
 msgstr ""
 
@@ -2436,7 +2492,7 @@ msgstr ""
 msgid "IDE Profile:"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3696
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3704
 msgid "IDE editor service not available."
 msgstr ""
 
@@ -2482,16 +2538,16 @@ msgstr ""
 msgid "IfThen(..) is not the whole right-hand side of the assignment"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4134
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4150
 msgid "Ignore list opened: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3910
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3918
 msgid "Ignore list reloaded (%d patterns). Path: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2967
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4136
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2983
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4144
 msgid "Ignore list..."
 msgstr ""
 
@@ -2519,11 +2575,11 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Initialize Result first: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Initialize Result with %s"
 msgstr ""
 
@@ -2531,20 +2587,24 @@ msgstr ""
 msgid "Input control sits directly on the form - wrap it in a panel"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Insert a documentation skeleton"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Insert a header comment placeholder"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Insert a new GUID"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3399
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3415
 msgid "Insert suppression marker"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:934
+msgid "Instead of the Filter line:"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:3716
@@ -2559,7 +2619,7 @@ msgstr ""
 msgid "Interface type without \"I\" prefix"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Introduce local constant for %s"
 msgstr ""
 
@@ -2607,9 +2667,9 @@ msgstr ""
 msgid "Jira markup -> Clipboard"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2599
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3539
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3312
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2615
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3555
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3313
 msgid "Jira mini issue copied to clipboard: %s, line %s (%s)"
 msgstr ""
 
@@ -2625,7 +2685,7 @@ msgstr ""
 msgid "L. "
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2979
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2995
 msgid "Language"
 msgstr ""
 
@@ -2685,34 +2745,34 @@ msgstr ""
 msgid "Length(...) >= 0 is always True (Length is never negative)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Let the loop run %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3046
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3739
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3062
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3755
 msgid "Light"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3046
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3739
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3062
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3755
 msgid "Like Windows"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3557
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1824
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3573
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1825
 msgid "Likely bugs / risky patterns. Review before merge."
 msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:333
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:424
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:534
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2902
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:538
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2918
 msgid "Line"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:488
+#: reDelphix/source/uRdxActionCore.pas:501
 msgid "Line %d:%d to %d:%d"
 msgstr ""
 
@@ -2760,8 +2820,8 @@ msgstr ""
 msgid "Long string concatenation - prefer Format() for readability"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3217
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4305
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3233
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4313
 msgid "Looked for:"
 msgstr ""
 
@@ -2769,7 +2829,7 @@ msgstr ""
 msgid "Magic number - replace literal with a named constant"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Make %s a static class method"
 msgstr ""
 
@@ -2777,8 +2837,12 @@ msgstr ""
 msgid "Many DB components on one form - extract into a TDataModule"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Mark the empty body as intentional"
+msgstr ""
+
+#: reDelphix/source/uRdxFixTable.pas:3632
+msgid "Mask %s with QuotedStr"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:1547
@@ -2793,7 +2857,7 @@ msgstr ""
 msgid "Merge with the inner if (and)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Merge with the previous %s section"
 msgstr ""
 
@@ -2804,8 +2868,8 @@ msgstr ""
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:335
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:273
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:533
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2901
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:537
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2917
 msgid "Method"
 msgstr ""
 
@@ -2837,8 +2901,8 @@ msgstr ""
 msgid "Method too long - splitting it improves readability and testability"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3572
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1846
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3588
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1847
 msgid "Methods with McCabe complexity > threshold (default 10)."
 msgstr ""
 
@@ -2846,23 +2910,23 @@ msgstr ""
 msgid "Min-Severity:"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2888
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2904
 msgid "Min:"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2735
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2751
 msgid "MinSeverity \"%s\" - active on next analysis run"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:690
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:716
 msgid "More than %d files found - scan cancelled."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:875
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:876
 msgid "More than %d files found - scan stopped. Choose a subfolder, or exclude folders via the ignore list (hamburger menu)."
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move %s before the loop"
 msgstr ""
 
@@ -2870,19 +2934,19 @@ msgstr ""
 msgid "Move / FillChar uses SizeOf(pointer-type) - copies only 4/8 bytes, not the target buffer"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move declaration to a `private` section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move declaration to a `protected` section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move declaration to a `strict private` section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move the keyword to column 1"
 msgstr ""
 
@@ -2938,11 +3002,11 @@ msgstr ""
 msgid "No actions for this line"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2044
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2045
 msgid "No entries for this filter."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3698
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3706
 msgid "No file opened."
 msgstr ""
 
@@ -2950,15 +3014,15 @@ msgstr ""
 msgid "No findings - clean baseline"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3224
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3302
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4311
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4412
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3240
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3318
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4319
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4420
 msgid "No findings to write. Run an analysis first."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1649
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2157
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1650
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2158
 msgid "No findings."
 msgstr ""
 
@@ -2966,7 +3030,7 @@ msgstr ""
 msgid "No fix hint available."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2163
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2164
 msgid "No matches."
 msgstr ""
 
@@ -2978,8 +3042,8 @@ msgstr ""
 msgid "No rule catalogue found - profiles unavailable."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3231
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4319
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3247
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4327
 msgid "No scan target selected - pick a path or project first."
 msgstr ""
 
@@ -2987,26 +3051,26 @@ msgstr ""
 msgid "Non-ASCII character in identifier - homoglyph / confusable risk"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1673
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:732
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1674
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:763
 msgid "Not enough memory - see the status bar."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1681
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:747
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1682
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:778
 msgid "Not enough memory: the scan of %d files was aborted and its partial results discarded. Narrow the folder or use the 64-bit command line (StaticCodeAnalyser.d12.exe --path ...)."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1689
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:755
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1690
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:786
 msgid "Not enough memory: the scan was aborted and its partial results discarded. Narrow the folder or use the 64-bit command line (StaticCodeAnalyser.d12.exe --path ...)."
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:586
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:591
 msgid "Not opened: %s"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:582
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:587
 msgid "Not opened: %s  Line: %d"
 msgstr ""
 
@@ -3027,15 +3091,23 @@ msgstr ""
 msgid "Object created but never freed (memory leak)"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:920
+msgid "OnFilterRecord works only locally - %s fetches all rows first"
+msgstr ""
+
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:430
 msgid "One line below (default)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3377
+#: reDelphix/source/uRdxFilterTemplate.pas:1126
+msgid "One record instead of a filtered set - only if that is what the code needs:"
+msgstr ""
+
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3393
 msgid "Open finding"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2976
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2992
 msgid "Open findings with"
 msgstr ""
 
@@ -3043,15 +3115,19 @@ msgstr ""
 msgid "Open marker (TODO / FIXME / HACK / XXX) - resolve before release"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2340
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2350
 msgid "Opened in Delphi IDE: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2322
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2332
 msgid "Opened in external editor: %s  Line: %d"
 msgstr ""
 
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:574
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:580
+msgid "Opened in text editor: %s  Line: %d"
+msgstr ""
+
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:578
 msgid "Opened: %s  Line: %d"
 msgstr ""
 
@@ -3075,7 +3151,7 @@ msgstr ""
 msgid "Parameter never read in method body"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1228
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1229
 msgid "Pascal file (*.pas)|*.pas|All files|*.*"
 msgstr ""
 
@@ -3083,11 +3159,11 @@ msgstr ""
 msgid "Pascal keyword not in lowercase"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Pass FormatSettings explicitly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Pass TFormatSettings.Invariant"
 msgstr ""
 
@@ -3095,8 +3171,8 @@ msgstr ""
 msgid "Password / token literal in source code"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2895
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1174
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2911
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1175
 msgid "Path:"
 msgstr ""
 
@@ -3108,8 +3184,8 @@ msgstr ""
 msgid "Plaintext HTTP URL - prefer https:// for remote endpoints"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1203
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3633
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1204
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3634
 msgid "Please provide a valid project path."
 msgstr ""
 
@@ -3117,7 +3193,7 @@ msgstr ""
 msgid "Please respond with three sections"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6770
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6804
 #: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1086
 msgid "Plugin Open Error"
 msgstr ""
@@ -3134,7 +3210,7 @@ msgstr ""
 msgid "Prefer Assigned() over \"= nil\" / \"<> nil\""
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Prefix parameter %s with \"_\" (intentionally unused)"
 msgstr ""
 
@@ -3142,8 +3218,8 @@ msgstr ""
 msgid "Private method has no caller in the unit - dead code"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2712
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1994
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2728
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1995
 msgid "Profile \"%s\" - active on next analysis run"
 msgstr ""
 
@@ -3171,34 +3247,38 @@ msgstr ""
 msgid "Profile files (*.json)|*.json|All files (*.*)|*.*"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2889
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1273
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2905
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1274
 msgid "Profile:"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2795
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2811
 msgid "Project path is empty."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2693
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1990
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2709
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1991
 msgid "Project profile \"%s\" - active on next analysis run, not saved (it belongs to this project)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2128
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2130
 msgid "Project profile \"%s\" from %s replaces your own profile of the same name for this project."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2112
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2114
 msgid "Project profile \"%s\" in %s is ignored: the name belongs to a built-in profile."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2137
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2139
 msgid "Project profile \"%s\" in %s names no rule this version knows - it runs all rules."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2184
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2186
 msgid "Project profiles not loaded, the scan runs without them: %s"
+msgstr ""
+
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:723
+msgid "Project unsaved - project file checks skipped"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:2658
@@ -3229,30 +3309,30 @@ msgstr ""
 msgid "Published method looks like an event handler but no component binds it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Put the branch in begin..end"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Put the debug output in {$IFDEF DEBUG}"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:474
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3595
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1871
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3611
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1872
 msgid "Quality"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3438
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3439
 msgid "Quick-Fix applied: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3439
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3449
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3440
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3450
 msgid "Quick-Fix not available: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3437
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3438
 msgid "Quick-Fix: the reDelphix package is not loaded"
 msgstr ""
 
@@ -3260,15 +3340,15 @@ msgstr ""
 msgid "READ ERROR"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Raise EArgumentException instead (wrong argument)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Raise EInvalidOpException instead (invalid state)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Raise ENotImplemented in the empty body"
 msgstr ""
 
@@ -3280,7 +3360,7 @@ msgstr ""
 msgid "Raise inside destructor without try/except - cleanup is aborted"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Raise the exception"
 msgstr ""
 
@@ -3304,24 +3384,24 @@ msgstr ""
 msgid "Re-run analysis for current file"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:500
-#: SCA.Engine/sources/Common/uMethodd12.pas:530
+#: SCA.Engine/sources/Common/uMethodd12.pas:513
+#: SCA.Engine/sources/Common/uMethodd12.pas:543
 #: SCA.SharedUI/sources/uRuleListBox.pas:145
 msgid "Read Error"
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:461
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3567
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1838
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3583
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1839
 msgid "Read errors"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1133
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1134
 msgid "Ready."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3553
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1819
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3569
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1820
 msgid "Real bugs / security holes (severity Error). Fix immediately."
 msgstr ""
 
@@ -3341,7 +3421,7 @@ msgstr ""
 msgid "Reference pattern (generic example for this rule, NOT the user's code)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Release the lock %s in a try/finally block"
 msgstr ""
 
@@ -3349,20 +3429,20 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove (TObject) from the class declaration"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove bidi control characters (as #$ code in strings)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:777
-#: reDelphix/source/uRdxActionCore.pas:780
+#: reDelphix/source/uRdxActionCore.pas:850
+#: reDelphix/source/uRdxActionCore.pas:853
 msgid "Remove ineffective suppression marker"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove invisible characters (as #$ code in strings)"
 msgstr ""
 
@@ -3372,131 +3452,131 @@ msgstr ""
 msgid "Remove rules"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the always-true condition"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the blank line after the attribute"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the cast to %s before Free"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the duplicate attribute"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty override %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty parentheses"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty try/finally"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty visibility section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the extra semicolon"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Remove the first duplicate inherited call"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant comparison with True/False"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant comparison with nil"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant inner parentheses"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the second duplicate inherited call"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the self-assignment of %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the trailing comma"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the trailing whitespace"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove unit %s from uses"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove unused variable %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Rename the constant to %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Rename the exception class to %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace \"goto\" with Exit"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace \"out\" with \"var\" for %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace \"to\" with \"downto\""
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace IfThen with if..then..else"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace NOSONAR with a \"noinspection All\" marker"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Replace all tabs in this file"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace begin with initialization"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace the 32-bit casts with NativeInt/NativeUInt"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace the empty \"with ... do begin end\" by the call"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace the tabs in this line with spaces"
 msgstr ""
 
@@ -3512,7 +3592,7 @@ msgstr ""
 msgid "Required field is bound only to invisible controls"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4099
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4107
 msgid "Reset all findings (clear panels + markers)"
 msgstr ""
 
@@ -3528,11 +3608,11 @@ msgstr ""
 msgid "Result := Result may silence a compiler message (Delphi W1035, FPC \"Function result does not seem to be set\") - removed, it would come back; decide by hand or suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1544
+#: reDelphix/source/uRdxFixTable.pas:1545
 msgid "Result now starts empty instead of with the old content of the caller's target variable"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "Result now starts with the named value instead of a random one - later assignments still apply"
 msgstr ""
 
@@ -3551,7 +3631,7 @@ msgstr ""
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:338
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:267
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:536
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:540
 #: SCA.SharedUI/sources/uRuleListBox.pas:215
 msgid "Rule"
 msgstr ""
@@ -3564,7 +3644,7 @@ msgstr ""
 msgid "Rule-Set (analyser.ini [Rules])"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1275
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1276
 msgid "Rule-set profile (ide-fast / default / strict). Takes effect at the next analysis run."
 msgstr ""
 
@@ -3576,12 +3656,12 @@ msgstr ""
 msgid "Rule-set profiles"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2968
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4144
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2984
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4152
 msgid "Rule-set profiles..."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1294
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1295
 msgid "Rule-set: Profile=%s, MinSeverity=%s"
 msgstr ""
 
@@ -3641,9 +3721,9 @@ msgstr ""
 msgid "Saved, queueing analysis: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1645
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2151
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2040
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1646
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2152
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2041
 msgid "Scan aborted"
 msgstr ""
 
@@ -3651,12 +3731,12 @@ msgstr ""
 msgid "Scan this folder"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:885
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:628
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:886
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:649
 msgid "Scanning... %d found"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:557
+#: reDelphix/source/uRdxActionCore.pas:574
 msgid "Scope table not loaded (unitscopes.txt)"
 msgstr ""
 
@@ -3664,7 +3744,7 @@ msgstr ""
 msgid "Search ID, kind, rule text, severity or type..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2092
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2093
 msgid "Search: "
 msgstr ""
 
@@ -3673,24 +3753,24 @@ msgid "Second {(*} inside an open formatter-off region - the markers do not nest
 msgstr ""
 
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:463
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3583
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1859
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3599
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1860
 msgid "Security"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:528
+#: SCA.Engine/sources/Common/uMethodd12.pas:541
 #: SCA.SharedUI/sources/uRuleListBox.pas:143
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:599
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1573
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:600
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1574
 msgid "Security Hotspot"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3584
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1860
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3600
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1861
 msgid "Security holes (SQL injection, hardcoded secrets ...)."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1227
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1228
 msgid "Select Pascal file to analyse"
 msgstr ""
 
@@ -3719,37 +3799,37 @@ msgstr ""
 msgid "SetLength growing by 1 inside a loop - O(n^2) reallocation; grow once before the loop"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4394
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4402
 msgid "Settings could not be reloaded - baseline filter unchanged."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2701
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2726
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3266
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3957
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2717
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2742
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3282
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3973
 msgid "Settings could not be reloaded - nothing was saved."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2966
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4131
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2982
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4139
 msgid "Settings..."
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4050
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3933
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4066
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3941
 msgid "Settings: %s - changes take effect on the next analysis run."
 msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:336
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:343
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:537
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:541
 #: SCA.SharedUI/sources/uRuleListBox.pas:216
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2904
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2920
 msgid "Severity"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2886
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1213
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2902
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1214
 msgid "Severity:"
 msgstr ""
 
@@ -3761,8 +3841,8 @@ msgstr ""
 msgid "Show annotation overlay on hover (otherwise click marked line)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:479
-#: reDelphix/source/uRdxActionCore.pas:488
+#: reDelphix/source/uRdxActionCore.pas:492
+#: reDelphix/source/uRdxActionCore.pas:501
 msgid "Show location"
 msgstr ""
 
@@ -3770,13 +3850,13 @@ msgstr ""
 msgid "Show only findings new since the baseline (hide the legacy backlog)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2958
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4121
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2974
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4129
 msgid "Show only new findings (baseline)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2179
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2084
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2180
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2085
 msgid "Showing first %d of %d findings - refine the filter to see more"
 msgstr ""
 
@@ -3842,7 +3922,7 @@ msgstr ""
 msgid "Source line exceeds 120 characters - wrap or extract"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Split the grouped declaration"
 msgstr ""
 
@@ -3854,12 +3934,12 @@ msgstr ""
 msgid "Static Code Analyser: actions for this line"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6167
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6201
 msgid "Static Code Analyser: analyse this file, no dock opens"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5175
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6635
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5209
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6669
 msgid "Static Code Analysis"
 msgstr ""
 
@@ -3869,8 +3949,12 @@ msgstr ""
 msgid "Static Code Analysis - File"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2885
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2901
 msgid "Static Code Analysis Tool for Delphi"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1183
+msgid "StrToInt raises EConvertError for an input that is not a number"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:4267
@@ -3897,44 +3981,44 @@ msgstr ""
 msgid "Suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:748
+#: reDelphix/source/uRdxActionCore.pas:821
 msgid "Suppress here"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:753
+#: reDelphix/source/uRdxActionCore.pas:826
 msgid "Suppress in this file"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2518
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3533
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2534
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3534
 msgid "Suppress inserted in %s: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2515
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3483
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3530
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2531
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3484
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3531
 msgid "Suppress inserted: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3484
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3485
 msgid "Suppress not available: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2498
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3495
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2514
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3496
 msgid "Suppress: cannot locate source line"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2504
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3518
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2520
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3519
 msgid "Suppress: cannot place the marker: %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2523
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2539
 msgid "Suppress: could not write file: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3538
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3539
 msgid "Suppress: editor write failed (file not in IDE?)"
 msgstr ""
 
@@ -3942,7 +4026,7 @@ msgstr ""
 msgid "Suppression marker has no matching finding - probably stale after fix"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Swap the loop bounds"
 msgstr ""
 
@@ -3970,15 +4054,15 @@ msgstr ""
 msgid "TMonitor.Enter with a timeout or TMonitor.TryEnter is a condition, not a lock - only the result tells whether it holds; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "TObject is the ancestor anyway - same meaning"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1495
+#: reDelphix/source/uRdxFixTable.pas:1496
 msgid "TObject.Create is empty - same meaning; the constructor then follows the convention"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1513
+#: reDelphix/source/uRdxFixTable.pas:1514
 msgid "TObject.Destroy is empty - same meaning; the destructor then follows the convention"
 msgstr ""
 
@@ -3998,15 +4082,23 @@ msgstr ""
 msgid "Text (one-line hint, no window)"
 msgstr ""
 
+#: StaticCodeAnalyserForm/sources/UI/uDfmTextViewer.pas:135
+msgid "Text viewer"
+msgstr ""
+
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2367
+msgid "Text viewer: %s  Line: %d"
+msgstr ""
+
 #: SCA.Engine/sources/Output/uFixHint.pas:4686
 msgid "The function name on the right side is a recursive call, not the current result"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2379
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2381
 msgid "The profile name must not be empty."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2463
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2465
 msgid "There is no profile \"%s\"."
 msgstr ""
 
@@ -4026,7 +4118,7 @@ msgstr ""
 msgid "Trailing comma in argument list"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Turn the last if into a guard clause with Exit"
 msgstr ""
 
@@ -4043,7 +4135,7 @@ msgid "Two visibility sections with the same keyword - merge them"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:337
-#: SCA.SharedUI/sources/uFindingGridRenderer.pas:535
+#: SCA.SharedUI/sources/uFindingGridRenderer.pas:539
 #: SCA.SharedUI/sources/uRuleListBox.pas:217
 msgid "Type"
 msgstr ""
@@ -4052,8 +4144,8 @@ msgstr ""
 msgid "Type-cast before Free / Destroy has no effect (Destroy is virtual)"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2887
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1230
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2903
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1231
 msgid "Type:"
 msgstr ""
 
@@ -4065,7 +4157,7 @@ msgstr ""
 msgid "UI language:"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3972
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3988
 msgid "UI language: %s - remaining captions (tiles, filter lists, help panel) switch after a restart."
 msgstr ""
 
@@ -4105,43 +4197,43 @@ msgstr ""
 msgid "Unit-level keyword not at column 1"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use %s instead of the exact comparison"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use %s.Start instead of Resume"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use Assigned() instead of comparing with nil"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use FreeAndNil(%s)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use SizeOf(%s) instead of the pointer size"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use TObjectList<%s> so the list frees its items"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use https:// instead of http://"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use parameter name \"%s\" from the SQL"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use raise; to keep the original stack trace"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use the condition as the Assert message"
 msgstr ""
 
@@ -4181,10 +4273,10 @@ msgstr ""
 msgid "Vulnerabilities: %d, Hotspots: %d, File errors: %d"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:527
+#: SCA.Engine/sources/Common/uMethodd12.pas:540
 #: SCA.SharedUI/sources/uRuleListBox.pas:142
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:598
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1572
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:599
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1573
 msgid "Vulnerability"
 msgstr ""
 
@@ -4193,7 +4285,7 @@ msgstr ""
 msgid "WARNING"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uMethodd12.pas:504
+#: SCA.Engine/sources/Common/uMethodd12.pas:517
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:359
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:412
 #: SCA.SharedUI/sources/uRuleListBox.pas:130
@@ -4203,13 +4295,13 @@ msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:384
 #: SCA.SharedUI/sources/uIDEStatsTiles.pas:459
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3556
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1823
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3572
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1824
 msgid "Warnings"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:576
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1537
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:577
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1538
 msgid "Warnings (all)"
 msgstr ""
 
@@ -4225,8 +4317,8 @@ msgstr ""
 msgid "Weak/deprecated crypto algorithm in use"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3596
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1872
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3612
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1873
 msgid "Weighted quality score (lower = better)."
 msgstr ""
 
@@ -4234,8 +4326,8 @@ msgstr ""
 msgid "Weights: Vuln 10, Error 7, Hotspot 5, Warning 3, Hint 1, FileErr 2"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3597
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1873
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3613
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1874
 msgid "Weights: Vulnerability 10, Error 7, Hotspot 5, Warning 3, Hint 1, FileErr 2."
 msgstr ""
 
@@ -4251,42 +4343,42 @@ msgstr ""
 msgid "Will be overwritten: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "Win64: the difference is now the full address difference; under range checking (R+) the assignment to an Integer target can raise ERangeError"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write %s in lowercase"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write Result instead of %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3218
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4306
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3234
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4314
 msgid "Write a new baseline with the current findings now?"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3220
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3307
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3236
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3323
 msgid "Write baseline"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2957
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4115
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2973
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:4123
 msgid "Write baseline from current scan..."
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write the formatter marker exactly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write the method name as %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write the name in ASCII letters: %s"
 msgstr ""
 
@@ -4322,11 +4414,11 @@ msgstr ""
 msgid "[TestFixture] class has no [Test] method (zombie fixture). TestInsight sees the class but executes nothing."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2428
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2429
 msgid "[watch] %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2519
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:2520
 msgid "[watch] updated %s (%d findings)"
 msgstr ""
 
@@ -4376,6 +4468,10 @@ msgstr ""
 
 #: reDelphix/source/uRdxFuncNameFix.pas:271
 msgid "a comment or directive stands between \"%s\" and \":=\""
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:352
+msgid "a comment or directive stands inside the filter expression"
 msgstr ""
 
 #: reDelphix/source/uRdxDeclFixes.pas:532
@@ -4447,11 +4543,11 @@ msgstr ""
 msgid "a directive names %s (line %d)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "a fresh, unique GUID - nothing else changes"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "a leaf component with no reference anywhere - deleting it removes nothing else"
 msgstr ""
 
@@ -4479,7 +4575,7 @@ msgstr ""
 msgid "a multi-line string in the statement"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "a new GUID - only for your own interfaces, never for COM imports"
 msgstr ""
 
@@ -4493,6 +4589,11 @@ msgstr ""
 
 #: reDelphix/source/uRdxSqlTemplate.pas:1440
 msgid "a placeholder"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:853
+#: reDelphix/source/uRdxFilterQuoteFix.pas:879
+msgid "a quote stands next to %s inside the quotes"
 msgstr ""
 
 #: reDelphix/source/uRdxUnusedParameterFix.pas:639
@@ -4521,6 +4622,18 @@ msgstr ""
 msgid "a string literal names %s (line %d) - a lookup by name (RTTI, scripts) could change"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:946
+msgid "a template in the clipboard - OnFilterRecord works only locally, all rows are fetched"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:948
+msgid "a template in the clipboard - nothing is written"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:661
+msgid "a wildcard stands inside the LIKE pattern"
+msgstr ""
+
 #: reDelphix/source/uRdxFormatSettingsFix.pas:2448
 msgid "a with statement stands before the call in its routine (line %d) - the names could bind to a member"
 msgstr ""
@@ -4541,7 +4654,7 @@ msgstr ""
 msgid "after the try..except, %s (line %d) undoes %s from before the try - \"raise;\" would skip it (no finally)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "all other values: do nothing (as before)"
 msgstr ""
 
@@ -4565,11 +4678,11 @@ msgstr ""
 msgid "an SQL string"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "an empty comment line - any content satisfies the detector"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "an exception swallowed so far now propagates outward - the caller must handle it; if the swallowing was intended, this is an intervention"
 msgstr ""
 
@@ -4595,11 +4708,11 @@ msgstr ""
 msgid "an operand is a number or no plain identifier (Cast(5))"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:518
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:519
 msgid "analyse only files changed in current branch"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3470
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3486
 msgid "analyser.ini is not writable - dialect unchanged."
 msgstr ""
 
@@ -4626,6 +4739,10 @@ msgstr ""
 
 #: reDelphix/source/uRdxSimpleFixes.pas:1380
 msgid "another declaration stands between 'public' and this member - move this one by hand"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1134
+msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
 msgstr ""
 
 #: reDelphix/source/uRdxMoveSizeFix.pas:412
@@ -4712,7 +4829,7 @@ msgstr ""
 msgid "attribute with a target (assembly:, Result:) - it is attached to no element"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "blank lines only - the attribute belongs to the next element anyway"
 msgstr ""
 
@@ -5027,6 +5144,10 @@ msgstr ""
 msgid "comment, string or directive on the line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:931
+msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
+msgstr ""
+
 #: reDelphix/source/uRdxFloatEqualityFix.pas:1107
 #: reDelphix/source/uRdxFloatEqualityFix.pas:1139
 msgid "comparison \"%s\" not on the reported line"
@@ -5222,9 +5343,9 @@ msgstr ""
 msgid "declaration: neither \";\" nor \":\" follows ()"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4069
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4079
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1600
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4085
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:4095
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1601
 msgid "default"
 msgstr ""
 
@@ -5369,7 +5490,7 @@ msgstr ""
 msgid "file not found: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:816
+#: reDelphix/source/uRdxActionCore.pas:889
 #: reDelphix/source/uRdxProvider.pas:494
 msgid "file not readable"
 msgstr ""
@@ -5378,7 +5499,7 @@ msgstr ""
 msgid "file uses VCL and FMX: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:562
+#: reDelphix/source/uRdxActionCore.pas:579
 msgid "file with an FPC switch or FPC mode - FPC 3.2 knows no unit scopes"
 msgstr ""
 
@@ -5390,11 +5511,11 @@ msgstr ""
 msgid "finally and end are not alone on their lines (code or comment beside them)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:891
+#: reDelphix/source/uRdxActionCore.pas:964
 msgid "finding without file name"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:893
+#: reDelphix/source/uRdxActionCore.pas:966
 msgid "finding without line"
 msgstr ""
 
@@ -5414,8 +5535,8 @@ msgstr ""
 msgid "for-loop range is reversed - the loop body never runs"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1359
-#: reDelphix/source/uRdxFixTable.pas:1361
+#: reDelphix/source/uRdxFixTable.pas:1360
+#: reDelphix/source/uRdxFixTable.pas:1362
 msgid "form file %s not readable (%s) - an event binding cannot be ruled out"
 msgstr ""
 
@@ -5517,11 +5638,11 @@ msgstr ""
 msgid "indentation of the body is inconsistent - line %d"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1877
+#: reDelphix/source/uRdxFixTable.pas:1878
 msgid "independent of the system: period as decimal separator, comma as thousands separator - for files, SQL and logs, not for display"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1851
+#: reDelphix/source/uRdxFixTable.pas:1852
 msgid "independent of the system: period as decimal separator, date MM/dd/yyyy, English month and day names - for files, SQL and logs, not for display"
 msgstr ""
 
@@ -5627,7 +5748,7 @@ msgstr ""
 msgid "line %d carries %s, the finding names %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1033
+#: reDelphix/source/uRdxFixTable.pas:1034
 msgid "line %d carries %s.Free, the finding names %s"
 msgstr ""
 
@@ -5788,6 +5909,10 @@ msgstr ""
 msgid "more code follows the attribute on the line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:322
+msgid "more than one assignment \".Filter :=\" on the reported line"
+msgstr ""
+
 #: reDelphix/source/uRdxSimpleFixes.pas:1683
 msgid "more than whitespace between the name and ()"
 msgstr ""
@@ -5830,15 +5955,15 @@ msgstr ""
 msgid "nested type in the class declaration"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:571
+#: reDelphix/source/uRdxFixTable.pas:572
 msgid "network path %s - the quick fix reads no form files there (the menu is built in the main thread); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:571
+#: reDelphix/source/uRdxFixTable.pas:572
 msgid "network path %s - the quick fix reads no include files there (the menu is built in the main thread); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:571
+#: reDelphix/source/uRdxFixTable.pas:572
 #: reDelphix/source/uRdxMagicFixes.pas:2112
 #: reDelphix/source/uRdxMagicFixes.pas:2237
 msgid "network path %s - the quick fix reads no project or include files there (the menu is built in the main thread); %s"
@@ -6011,6 +6136,11 @@ msgstr ""
 
 #: reDelphix/source/uRdxFuncNameFix.pas:316
 msgid "no assignment \"%s :=\" at the start of a statement on the reported line"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:288
+#: reDelphix/source/uRdxFilterQuoteFix.pas:320
+msgid "no assignment \".Filter :=\" on the reported line"
 msgstr ""
 
 #: reDelphix/source/uRdxPlacesRunner.pas:652
@@ -6202,7 +6332,7 @@ msgstr ""
 msgid "no finally"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3495
+#: reDelphix/source/uRdxFixTable.pas:3587
 msgid "no finding"
 msgstr ""
 
@@ -6363,7 +6493,7 @@ msgstr ""
 msgid "no quick fix at this place"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1445
+#: reDelphix/source/uRdxFixTable.pas:1446
 msgid "no quick fix for the variant %s - only for %s (Free present, but beside the finally)"
 msgstr ""
 
@@ -6428,7 +6558,7 @@ msgstr ""
 msgid "no simple body for the routine header (nested routine, asm, external or type before the begin) - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3501
+#: reDelphix/source/uRdxFixTable.pas:3593
 msgid "no simple quick fix for this rule"
 msgstr ""
 
@@ -6470,7 +6600,7 @@ msgstr ""
 msgid "no tab at the reported place"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1717
+#: reDelphix/source/uRdxFixTable.pas:1718
 msgid "no tab in the file can be replaced (all are inside a string or a compiler directive, or their tab width is ambiguous)"
 msgstr ""
 
@@ -6604,16 +6734,16 @@ msgstr ""
 msgid "nothing precedes the range, and it reaches the end of the file - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:884
-#: reDelphix/source/uRdxActionCore.pas:895
+#: reDelphix/source/uRdxActionCore.pas:957
+#: reDelphix/source/uRdxActionCore.pas:968
 msgid "nothing to offer"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2029
+#: reDelphix/source/uRdxFixTable.pas:2030
 msgid "now compares with a tolerance (default epsilon of System.Math) instead of exactly - an intentionally exact comparison (flag or sentinel value) changes its meaning"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "now copies or fills exactly one element (SizeOf of the target type) instead of 4/8 bytes - if a whole buffer was meant, set the length by hand"
 msgstr ""
 
@@ -6683,7 +6813,7 @@ msgstr ""
 msgid "on an exception, finally would free it while the holder still refers to it; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "one pair of parentheses remains - meaning and precedence unchanged"
 msgstr ""
 
@@ -6708,7 +6838,7 @@ msgstr ""
 msgid "only for ParamByName with a name the SQL does not have - a placeholder that is never set needs a value"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3351
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3352
 msgid "only from the menu or the light bulb"
 msgstr ""
 
@@ -6724,27 +6854,27 @@ msgstr ""
 msgid "only statement of a case branch or after a label"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "only the applicable branch runs now - side effects, costs and exceptions of the other go away; the condition still runs exactly once"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2310
+#: reDelphix/source/uRdxFixTable.pas:2311
 msgid "only the class name - on handlers for EArgumentException now catch the exception, E.ClassName in the log changes; on E: Exception still catches it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2326
+#: reDelphix/source/uRdxFixTable.pas:2327
 msgid "only the class name - on handlers for EInvalidOpException now catch the exception, E.ClassName in the log changes; on E: Exception still catches it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "only the scheme; the server must support https on the default port (port 443, valid certificate)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "only the tab/focus order changes, not the component"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1277
+#: reDelphix/source/uRdxFixTable.pas:1278
 msgid "only the warning W1010 goes away - the method still hides the inherited ones"
 msgstr ""
 
@@ -6849,6 +6979,14 @@ msgstr ""
 msgid "operator - its signature is fixed"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:1105
+msgid "or Refresh, if it is open already"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1129
+msgid "or with an index and a range:"
+msgstr ""
+
 #: reDelphix/source/uRdxScopeTable.pas:417
 msgid "order System/Vcl depends on the project (DCC_Namespace): %s"
 msgstr ""
@@ -6877,7 +7015,7 @@ msgstr ""
 msgid "out parameter - prefer Result or var"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2293
+#: reDelphix/source/uRdxFixTable.pas:2294
 msgid "out released the caller's value on the call (managed or unknown type) - with var it is kept; if the routine reads the parameter before setting it, it now sees the old value"
 msgstr ""
 
@@ -6889,7 +7027,7 @@ msgstr ""
 msgid "own constructor %s.Create - not provable that True still means CreateSuspended"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:581
+#: reDelphix/source/uRdxActionCore.pas:598
 msgid "own unit %s in the project"
 msgstr ""
 
@@ -7056,7 +7194,7 @@ msgstr ""
 msgid "record before the else - the end count is uncertain"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "replace the placeholder \"reason\" with the real reason (ticket, dependency, known limitation)"
 msgstr ""
 
@@ -7096,75 +7234,75 @@ msgstr ""
 msgid "routine in line %d: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Delphi calls the routine without parentheses too"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Delphi does not distinguish upper and lower case"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Delphi does not distinguish upper and lower case; only declaration and implementation are adjusted, calls keep their spelling (RTTI and MethodName then give the new name)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Format without a third argument reads the same global FormatSettings; the call now says so explicitly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - a letter only looked Latin; all occurrences in the code of the unit are renamed, comments stay"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - a parameter name is not part of the call; declaration, implementation and <param name> of the documentation are then called \"_Name\", the detector skips such names"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - an empty finally does nothing, exceptions keep propagating outward"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - declaration and implementation go, the name appears nowhere else in the code of the file"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - deleted in comments, as #$ code in strings (same value); the line now shows what the compiler reads"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - deleted in comments, as #$ code in strings (same value, also in emoji sequences)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - each name keeps its type; with \"var\" each new line carries the \"var\" again"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - every reference in the routine is renamed too (also in local routines after it), comments keep the old name"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2295
+#: reDelphix/source/uRdxFixTable.pas:2296
 msgid "same meaning - for this simple type Delphi treats out like var; declaration and implementation together"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - nothing outside this scope uses it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - on the left of \":=\" Result and the function name are the same variable; the name in an expression stays (a recursive call, SCA205)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - one assignment instead of two branches"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - one keyword declares both sections"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - only a comment is removed; version control still knows it"
 msgstr ""
 
@@ -7172,23 +7310,23 @@ msgstr ""
 msgid "same meaning - only line breaks and indentation between the operands change, string contents stay; statements: %d, skipped: %d"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - only the form; a further statement then visibly belongs to the branch"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the body does not write the parameter, nobody uses the routine as a value; declaration and implementation get the const. Exception: if the routine itself changes the variable the caller passes (field, global variable), the const parameter then hangs on freed text"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the call stays as a statement and runs exactly once as before; the with header and the empty block go away"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the class is in the implementation part and only visible in this file; every reference in the code is renamed too, comments keep the old name"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the code never ran; parked code then only lives in version control"
 msgstr ""
 
@@ -7196,12 +7334,12 @@ msgstr ""
 msgid "same meaning - the comparison is mirrored; neither side calls a routine"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the compiler does not read \"_\" in numbers; digit separators exist only from Delphi 11 on, FPC does not know them"
 msgstr ""
 
 #: reDelphix/source/uRdxContextRunner.pas:575
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the condition is evaluated once as before; if it is false, the routine ends as before; the body moves out one level"
 msgstr ""
 
@@ -7209,28 +7347,28 @@ msgstr ""
 msgid "same meaning - the condition is negated once, then and else swap places"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the condition was always true (Length is never negative): the then branch runs as before, an else branch never ran and goes away; if another comparison was meant (e.g. > 0), it is still missing"
 msgstr ""
 
 #: reDelphix/source/uRdxContextRunner.pas:264
-#: reDelphix/source/uRdxFixTable.pas:1561
+#: reDelphix/source/uRdxFixTable.pas:1562
 msgid "same meaning - the constant %s holds the literal; rename it by hand or with Refactor > Rename (Ctrl+Shift+E)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the control flow leaves the block anyway"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the label is at the end of the routine; it stays and, once no goto jumps to it any more, is reported as an unused label (hint/warning)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the method needs no object (no Self); calls Obj.M(..) stay valid, a use as method pointer (of object) in another unit then no longer compiles"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the name appears nowhere else in the code of the file; documentation and a comment above it that names the routine go with it"
 msgstr ""
 
@@ -7238,31 +7376,31 @@ msgstr ""
 msgid "same meaning - the same terms in the same order, each negated; the evaluation stops at the same term"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the section can then get a finalization"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the thread was created suspended in this routine (Create(True)) and never started; Start then works like Resume"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the variable appears nowhere else"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - without the argument the RTL reads the same global FormatSettings; the call now says so explicitly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - without the override, virtual dispatch calls the method of the ancestor directly; declaration and implementation go together"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning for COM - the empty last argument of the late-bound call (an omitted optional parameter) is now not passed at all; only a server that counts its arguments sees one fewer"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning for the compiler - only a comment changes; GExperts, CnWizards and JCF now recognise the marker"
 msgstr ""
 
@@ -7337,6 +7475,10 @@ msgstr ""
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:943
+msgid "switching it on again evaluates the filter"
+msgstr ""
+
 #: reDelphix/source/uRdxSqlTemplate.pas:1364
 #: reDelphix/source/uRdxSqlTemplate.pas:1459
 #: reDelphix/source/uRdxSqlTemplate.pas:1464
@@ -7364,7 +7506,7 @@ msgstr ""
 msgid "tabs become spaces - the same result for every tab width in question; tabs in strings stay"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1715
+#: reDelphix/source/uRdxFixTable.pas:1716
 msgid "tabs become spaces in %d of %d line(s) with a tab; tabs in strings and directives stay, as does a line whose tab width is ambiguous"
 msgstr ""
 
@@ -7446,6 +7588,20 @@ msgstr ""
 msgid "the Format call on the line has another format string than the finding"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:958
+#: reDelphix/source/uRdxFilterQuoteFix.pas:972
+#: reDelphix/source/uRdxFilterQuoteFix.pas:984
+#: reDelphix/source/uRdxFilterQuoteFix.pas:992
+msgid "the Format pattern does not hold exactly one plain string placeholder between quotes"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:282
+#: reDelphix/source/uRdxFilterTemplate.pas:293
+#: reDelphix/source/uRdxFilterTemplate.pas:1013
+#: reDelphix/source/uRdxFilterTemplate.pas:1025
+msgid "the Format pattern holds a placeholder the template does not read"
+msgstr ""
+
 #: reDelphix/source/uRdxDeclFixes.pas:779
 msgid "the GUID literal spans more than one line"
 msgstr ""
@@ -7525,7 +7681,7 @@ msgstr ""
 msgid "the assignment goes to an expression, not to a variable"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the assignment has no effect - if another value was meant (typo), it is still missing"
 msgstr ""
 
@@ -7547,7 +7703,7 @@ msgstr ""
 msgid "the attribute stands behind another attribute on its line"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the attribute was there twice - it applies only once anyway"
 msgstr ""
 
@@ -7662,7 +7818,7 @@ msgstr ""
 msgid "the call is the only statement after \"%s\" without begin - without it the next statement would belong to the branch"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the call now sets the placeholder from the SQL instead of aborting at run time with \"parameter not found\" - check that the value belongs to this placeholder"
 msgstr ""
 
@@ -7762,8 +7918,8 @@ msgstr ""
 msgid "the class name \"%s\" contains characters outside A-Z, a-z, 0-9 and \"_\" - the help cannot find every spelling of it"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:584
-#: reDelphix/source/uRdxActionCore.pas:655
+#: reDelphix/source/uRdxActionCore.pas:601
+#: reDelphix/source/uRdxActionCore.pas:672
 msgid "the clause would no longer be sorted (new SCA142)"
 msgstr ""
 
@@ -7796,7 +7952,7 @@ msgstr ""
 msgid "the comparison with True/False is no longer at the reported place"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the condition as text - so the message names what failed"
 msgstr ""
 
@@ -7822,7 +7978,7 @@ msgstr ""
 msgid "the condition is not readable (multi-line string or comment)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the condition now also runs without assertions (release, $C-) - there only the check goes away; without a message the condition becomes the message text"
 msgstr ""
 
@@ -7964,15 +8120,21 @@ msgstr ""
 msgid "the end of the block does not stand first on its own line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:416
+#: reDelphix/source/uRdxFilterQuoteFix.pas:430
+#: reDelphix/source/uRdxFilterQuoteFix.pas:591
+msgid "the end of the filter statement is not safe to read"
+msgstr ""
+
 #: reDelphix/source/uRdxLineFixes.pas:224
 msgid "the end of this begin is not before the dot - not a unit body"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the exception is no longer swallowed but passed on to the caller - check program flow and outer handlers"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the exception is now raised - the code after it no longer runs in the error case"
 msgstr ""
 
@@ -7992,7 +8154,7 @@ msgstr ""
 msgid "the expression continues after %s - the comparison binds differently there"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2448
+#: reDelphix/source/uRdxFixTable.pas:2449
 msgid "the field reference %s is fetched once before the loop - if the field is missing, the exception now comes even without an iteration; if a call in the loop closes or opens the dataset indirectly, %s points to nothing"
 msgstr ""
 
@@ -8141,6 +8303,48 @@ msgstr ""
 msgid "the file supports compilers without TThread.Start (%s, line %d) - Start exists from Delphi 2010 and FPC 2.6"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:728
+#: reDelphix/source/uRdxFilterTemplate.pas:753
+msgid "the filter contains a function (%s) - compare it in the event by hand"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:731
+msgid "the filter contains an IN list"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:359
+msgid "the filter expression contains a multi-line string"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:850
+#: reDelphix/source/uRdxFilterTemplate.pas:861
+msgid "the filter holds no comparison with the value"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1064
+msgid "the filter text comes from the variable %s - mask the value where it is built"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:829
+#: reDelphix/source/uRdxFilterTemplate.pas:1065
+msgid "the filter text comes from the variable %s - the template needs the expression"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:359
+#: reDelphix/source/uRdxFilterTemplate.pas:366
+#: reDelphix/source/uRdxFilterTemplate.pas:381
+#: reDelphix/source/uRdxFilterTemplate.pas:467
+#: reDelphix/source/uRdxFilterTemplate.pas:492
+#: reDelphix/source/uRdxFilterTemplate.pas:613
+#: reDelphix/source/uRdxFilterTemplate.pas:708
+#: reDelphix/source/uRdxFilterTemplate.pas:724
+#: reDelphix/source/uRdxFilterTemplate.pas:738
+#: reDelphix/source/uRdxFilterTemplate.pas:746
+#: reDelphix/source/uRdxFilterTemplate.pas:754
+#: reDelphix/source/uRdxFilterTemplate.pas:856
+msgid "the filter text is not understood near \"%s\""
+msgstr ""
+
 #: reDelphix/source/uRdxEmptyFinallyFix.pas:174
 msgid "the finally block is not empty"
 msgstr ""
@@ -8165,7 +8369,7 @@ msgstr ""
 msgid "the first argument of GetMem is not a simple identifier"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1625
+#: reDelphix/source/uRdxFixTable.pas:1626
 msgid "the first call goes away - the parent method runs only once; check order and side effects"
 msgstr ""
 
@@ -8189,7 +8393,7 @@ msgstr ""
 msgid "the for header on the line has other bounds than the finding"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1364
+#: reDelphix/source/uRdxFixTable.pas:1365
 msgid "the form file %s names %s - bound to an event by name"
 msgstr ""
 
@@ -8215,7 +8419,7 @@ msgstr ""
 msgid "the handler is in %s - \"raise;\" would skip the rest of it (inherited, freeing) and let an exception leave the destructor"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the handler method does not exist in the form class - removing the reference breaks nothing that worked before"
 msgstr ""
 
@@ -8367,7 +8571,7 @@ msgstr ""
 msgid "the inner if has an else"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the intent is in the body - a reason after it helps the next reader"
 msgstr ""
 
@@ -8569,7 +8773,7 @@ msgstr ""
 msgid "the lines of the call carry other code"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the list now frees its items - on Free, Clear and Delete; checked: every item is created there, does not leave the list and is not freed by hand"
 msgstr ""
 
@@ -8597,7 +8801,7 @@ msgstr ""
 msgid "the lock is not a whole statement with \";\" (last of the list or part of an expression)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the lock is now also released on an exception - the lines in between move into the try part"
 msgstr ""
 
@@ -8617,11 +8821,11 @@ msgstr ""
 msgid "the loop in line %d is not safe to read"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the loop never ran so far and then counts down; if it was switched off on purpose, this is an intervention"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1657
+#: reDelphix/source/uRdxFixTable.pas:1658
 msgid "the loop never ran so far and then counts up; if it was switched off on purpose, this is an intervention"
 msgstr ""
 
@@ -8629,7 +8833,7 @@ msgstr ""
 msgid "the loop runs from 1 to Count - whether the index should be i - 1 or the bound Count - 1 is for you to decide"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the loop runs one pass less (a string loop starts at 1) - if the last pass was meant for a sentinel or a terminator, this is an intervention"
 msgstr ""
 
@@ -8667,7 +8871,7 @@ msgstr ""
 msgid "the marker names several kinds - perhaps ineffective only under the current scan profile, please check by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the marker now stands above the line and suppresses all rules of the line (so far NOSONAR suppressed nothing); critical kinds (HardcodedSecret, SQLInjection etc.) stay visible"
 msgstr ""
 
@@ -9004,15 +9208,15 @@ msgstr ""
 msgid "the outer parenthesis could belong to a constant (array, record) or to a comparison"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2102
+#: reDelphix/source/uRdxFixTable.pas:2103
 msgid "the output goes away in every build, also when debugging; its arguments are no longer evaluated"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the output only runs when DEBUG is defined (Delphi: configuration Debug); in the release build it goes away together with the evaluation of its arguments - FPC/Lazarus does not define DEBUG by itself"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1493
+#: reDelphix/source/uRdxFixTable.pas:1494
 msgid "the overridden parent constructor now runs first, with the same arguments"
 msgstr ""
 
@@ -9037,11 +9241,11 @@ msgstr ""
 msgid "the parameter lists of the declaration in line %d and of the implementation differ"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2434
+#: reDelphix/source/uRdxFixTable.pas:2435
 msgid "the parameter reference %s is fetched once before the loop - if the parameter is missing, the exception now comes even without an iteration; if a call in the loop resets SQL or Params indirectly, %s points to nothing"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1511
+#: reDelphix/source/uRdxFixTable.pas:1512
 msgid "the parent destructor now runs at the end and frees the inherited fields"
 msgstr ""
 
@@ -9062,7 +9266,7 @@ msgstr ""
 msgid "the place lies in a branch only old compilers translate (%s, line %d) - the help would not compile there, and current compilers never see the code"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the placeholder \"category\" still has to be replaced with the real category name"
 msgstr ""
 
@@ -9070,7 +9274,7 @@ msgstr ""
 msgid "the previous section is \"class %s\""
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the product is now computed in 64 bits - a result above MaxInt is kept instead of silently truncated; with overflow checking (Q+) the exception EIntOverflow goes away"
 msgstr ""
 
@@ -9078,7 +9282,18 @@ msgstr ""
 msgid "the program %s in the directory %s contains the unit and sets the global FormatSettings itself (%s, line %d) - TFormatSettings.Invariant would bypass these settings; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFilterQuoteFix.pas:829
+#: reDelphix/source/uRdxFilterQuoteFix.pas:952
+msgid "the quotes are written as #39 or Chr(39) - the rewrite only handles the '' spelling"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:859
+#: reDelphix/source/uRdxFilterQuoteFix.pas:874
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1007
+msgid "the quotes around %s are not balanced"
+msgstr ""
+
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the random sequence then differs on every run (seed from the clock) - a sequence that was repeatable so far, e.g. for tests, is lost; the call when the unit is loaded affects the whole program; Random stays unsuitable for passwords, tokens and keys"
 msgstr ""
 
@@ -9180,7 +9395,7 @@ msgstr ""
 msgid "the routine is passed as a callback (@%s) - raise would break its caller"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the same exception - the original stack trace is kept"
 msgstr ""
 
@@ -9188,11 +9403,11 @@ msgstr ""
 msgid "the search for the routine ends at \"%s\" (line %d) - perhaps the variant part of a local record whose case has no end of its own; what the declaration belongs to is unclear - no quick fix"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the second \";\" was an empty statement"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the second call goes away - the parent method runs only once; check order and side effects"
 msgstr ""
 
@@ -9200,11 +9415,11 @@ msgstr ""
 msgid "the section keyword in line %d is inside a conditional branch (line %d) - add the uses clause by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the section was empty - same meaning"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the skeleton is empty - fill in summary, param and returns"
 msgstr ""
 
@@ -9305,6 +9520,13 @@ msgstr ""
 msgid "the text after NOSONAR starts with \"noinspection\" - it would become a marker of its own"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:885
+#: reDelphix/source/uRdxFilterQuoteFix.pas:898
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1019
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1030
+msgid "the text literal next to %s has a form the rewrite does not handle"
+msgstr ""
+
 #: reDelphix/source/uRdxIntroEdits.pas:553
 msgid "the then/else above belongs to a conditional expression (Delphi 13: \"X := if C then A\" / \"else\" / ...) - a begin..end in the middle of the expression is not code"
 msgstr ""
@@ -9400,12 +9622,46 @@ msgstr ""
 msgid "the uses clause in line %d is not read here (it lies in a conditional branch) - add the unit by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1275
+#: reDelphix/source/uRdxFilterQuoteFix.pas:997
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1100
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1142
+msgid "the value %s is already masked"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1094
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1135
+msgid "the value %s is not a part of the filter expression"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:929
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1045
+msgid "the value goes into the filter as quoted text - a quote in the input no longer ends the string"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:927
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1043
+msgid "the value goes into the filter as quoted text; wildcards % and * in the input stay active"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1129
+msgid "the value is an argument of Format - write the number conversion there"
+msgstr ""
+
+#: reDelphix/source/uRdxFixTable.pas:1276
 msgid "the virtual call then ends up in this method"
 msgstr ""
 
 #: reDelphix/source/uRdxTrailingBlanksFix.pas:95
 msgid "the whitespace is inside a multi-line or unclosed string - it is content, the help does not delete it"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1069
+msgid "the whole filter comes from the input - there is no single value to mask"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:834
+#: reDelphix/source/uRdxFilterTemplate.pas:1070
+msgid "the whole filter comes from the input - there is nothing to compare"
 msgstr ""
 
 #: reDelphix/source/uRdxKeywordCaseFix.pas:218
@@ -9434,6 +9690,14 @@ msgstr ""
 
 #: reDelphix/source/uRdxEmptyFinallyFix.pas:255
 msgid "try is not alone on its line (code or comment beside it)"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:847
+#: reDelphix/source/uRdxFilterQuoteFix.pas:864
+#: reDelphix/source/uRdxFilterQuoteFix.pas:872
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1014
+#: reDelphix/source/uRdxFilterTemplate.pas:398
+msgid "two values stand between one pair of quotes"
 msgstr ""
 
 #: reDelphix/source/uRdxSimpleFixes.pas:2554
@@ -9519,7 +9783,7 @@ msgstr ""
 msgid "untyped \"out\" parameter - \"var\" would mean something else"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:559
+#: reDelphix/source/uRdxActionCore.pas:576
 #: reDelphix/source/uRdxPlacesRunner.pas:1042
 msgid "uses clause contains compiler directives (line %d)"
 msgstr ""
@@ -9533,16 +9797,16 @@ msgstr ""
 msgid "uses entry in line %d not readable"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:650
+#: reDelphix/source/uRdxActionCore.pas:667
 msgid "uses: qualify %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:654
-#: reDelphix/source/uRdxActionCore.pas:662
+#: reDelphix/source/uRdxActionCore.pas:671
+#: reDelphix/source/uRdxActionCore.pas:679
 msgid "uses: qualify all %d entries"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:635
+#: reDelphix/source/uRdxActionCore.pas:652
 msgid "uses: qualify entries"
 msgstr ""
 
@@ -9558,11 +9822,11 @@ msgstr ""
 msgid "what to test or check after the fix to confirm the issue is gone (and no regressions)."
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "whitespace at the end of the line only"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "whitespace only"
 msgstr ""
 
@@ -9663,12 +9927,12 @@ msgstr ""
 msgid "{$mode objfpc/fpc} in line %d, and from %s on the inherited method is not visible in this unit - if it is abstract, FPC does not compile the inherited; not provable, %s"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1350
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1251
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1351
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1252
 msgid "▶ Analyse"
 msgstr ""
 
-#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2896
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1255
+#: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2912
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:1256
 msgid "📄 File"
 msgstr ""

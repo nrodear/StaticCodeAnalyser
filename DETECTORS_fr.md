@@ -7,7 +7,7 @@ poignée de détecteurs bonus propres à cet outil.
 
 Légende des statuts : ✅ implémenté · 🟡 partiel · 🔲 ouvert
 
-**Résumé :** Les **207 kinds de règles** du roster canonique [`rules/sca-rules.json`](rules/sca-rules.json) sont tous implémentés et énumérés dans ce fichier (portés par **163 enregistrements de pipeline** ; plusieurs classes émettent plusieurs kinds — p. ex. `uVisibilityCheck` → 3 kinds de visibilité, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 et SCA207, `uDfmAnalysisRunner` → 23 kinds DFM ; **SCA194/SCA195 sont à portée projet, non basés sur l'AST** — émis par le dispatch du scan projet/groupe, pas par le registre de détecteurs par fichier ; **SCA201** provient de la passe de configuration sur les fichiers .ini). 45 / 50 slots de règles Sonar complets, #16 partiel ; les 4 slots ouverts (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) exigent de l'inférence de types / une résolution inter-unités et n'ont pas encore de SCA-ID.
+**Résumé :** Les **218 kinds de règles** du roster canonique [`rules/sca-rules.json`](rules/sca-rules.json) sont énumérés dans ce fichier - tous implémentés sauf le numéro réservé SCA208 (portés par **165 enregistrements de pipeline** ; plusieurs classes émettent plusieurs kinds — p. ex. `uVisibilityCheck` → 3 kinds de visibilité, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 et SCA207, `uDfmAnalysisRunner` → 23 kinds DFM ; **SCA194/SCA195, SCA209–SCA212 et SCA214–SCA217 sont à portée projet, non basés sur l'AST** — émis par le dispatch du scan projet/groupe, pas par le registre de détecteurs par fichier ; **SCA201** provient de la passe de configuration sur les fichiers .ini). 45 / 50 slots de règles Sonar complets, #16 partiel ; les 4 slots ouverts (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) exigent de l'inférence de types / une résolution inter-unités et n'ont pas encore de SCA-ID.
 
 Les 4 slots encore ouverts exigent tous inférence de types / analyse de flux / résolution de symboles inter-unités : #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** dispose d'un MVP conservateur (`SCA166`) — la sensibilité complète aux chemins reste ouverte pour la phase 3.
 
@@ -162,7 +162,7 @@ Catalogue Sonar-50
 🏛 Cluster mORMot :                  9 (SCA153-161, tous complets)
 🧩 Nommage/formatage SonarDelphi : 60 (SCA060-119, section ci-dessous)
 
-🎯 Total général : 207 kinds de détecteurs (191 unités de détecteur).
+🎯 Total général : 212 kinds de détecteurs (192 unités de détecteur).
 ```
 
 ---
@@ -475,6 +475,31 @@ Les types de retour managés (famille string, tableaux dynamiques, `Variant`, in
 | SCA205 | **FunctionNameRecursion** | nom de la fonction lu dans son propre corps (`Total := Total + X`) - en mode Delphi un appel récursif, pas le résultat courant ; seulement les fonctions qui affectent leur propre nom et sans paramètre obligatoire - Error sans paramètre et sans récursion voulue, sinon Warning | Error | Bug | ✅ | `uFunctionNameResult` |
 | SCA206 | **FormatterMarker** | marqueur de formateur `{(*}` / `{*)}` contenant des espaces ou des tabulations (`{ (*}`) ou sans partenaire : début jamais fermé, fin sans début, second début dans une zone ouverte - GExperts, CnWizards et JCF formatent alors quand même la zone ou plus du tout ; les marqueurs dans les chaînes et les commentaires ne sont pas signalés | Hint | Code Smell | ✅ | `uFormatterMarker` |
 | SCA207 | **FragileNonAsciiIdentifier** | identificateur avec des lettres non-ASCII (umlaut, accent, cyrillique, grec) que les outils cassent : dans un fichier UTF-8 sans BOM, l'IDE Delphi et le formateur lisent de l'ANSI et coupent le nom (Warning) ; avec `--dialect=fpc` dans tout encodage, car Free Pascal n'accepte que des identificateurs ASCII (Error, sans le nom dans un fichier ANSI) ; un résultat par nom distinct et par fichier ; commentaires et chaînes ne sont pas signalés | Warning | Bug | ✅ | `uSourceEncoding` |
+
+## 🗂️ Fichiers de projet et entrées de concepteur (10 règles, SCA208–SCA217)
+
+Vérifie que la source du projet (.dpr/.dpk), le .dproj et les fichiers de fiche s'accordent sur les unités qui ont un concepteur (fiche, cadre, module de données). Le .dpr fait foi : à l'enregistrement, l'IDE réécrit le .dproj à partir de lui. Sauf SCA213 (détecteur par fichier dans toute analyse : l'unité et son fichier de fiche suffisent), pas un détecteur AST/par fichier : comme SCA194/SCA195, il ne s'exécute que pour les analyses `.dproj`/`.groupproj`, depuis le traitement de l'analyse de projet/groupe ; les constats pointent sur la ligne de l'entrée dans le .dpr ou le .dproj et le message nomme la ligne absente ou superflue mot pour mot. Pas d'actions de code. SCA208 est un numéro réservé (aucun constat).
+
+| SCA | Règle | Description | Sévérité | Type | Statut | Unit |
+|-----|-------|-------------|----------|------|--------|------|
+| SCA208 | **UsesCanMoveToImpl** | numéro réservé pour la règle différée « entrée uses de l'interface utile seulement à l'implémentation » (exige un index de symboles entre fichiers) - jamais signalée | Hint | Code Smell | 🔲 | `(reserved)` |
+| SCA209 | **DprFormRefMissing** | commentaire de concepteur d'une unité de fiche/cadre/module de données absent de l'entrée uses du .dpr/.dpk (`{Form2}`, `{Frame2: TFrame}`, `{DataModule1: TDataModule}`), ou avec une mauvaise racine ou un mauvais genre (variantes missing, wrong-name, wrong-kind) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA210 | **DprFormRefSuperfluous** | commentaire de concepteur sur une entrée du .dpr dont l'unité n'a pas de .dfm/.fmx - l'IDE garde une fiche fantôme | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA211 | **DprojDesignInfoMissing** | `<DCCReference>` sans `<Form>`/`<DesignClass>` ou avec une autre racine/un autre type de fiche (heals-on-save, Hint), ou dont le `<DesignClass>` contredit l'unité (disagrees, Warning) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA212 | **DprojDesignInfoSuperfluous** | `<DCCReference>` porte `<Form>`/`<FormType>`/`<DesignClass>` bien que l'unité n'ait pas de .dfm/.fmx | Hint | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA213 | **DfmResourceMissing** | l'unité déclare la classe racine de son .dfm/.fmx mais n'a pas de `{$R *.dfm}`/`{$R *.fmx}` - EResNotFound à la création de la fiche ; s'exécute dans toute analyse (détecteur par fichier) | Warning | Bug | ✅ | `uProjectDesignerRefs` |
+| SCA214 | **FrameUnitNotInProject** | une fiche incorpore un cadre (`inline` dans le .dfm) dont l'unité n'est pas dans le projet (unit-missing) ou n'a pas d'entrée `{Name: TFrame}` (no-frame-entry) - l'IDE ne peut pas ouvrir la fiche | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA215 | **FormAncestorNotInProject** | fiche héritée (`inherited` dans le .dfm) dont l'unité de l'ancêtre n'est pas dans le projet (unit-missing) ou n'a pas de commentaire de concepteur (no-designer-entry) - l'IDE ne peut pas ouvrir la fiche | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA216 | **DprDprojUnitListMismatch** | unité seulement dans le .dproj (only-in-dproj, Warning - l'IDE la retire à l'enregistrement) ou seulement dans le .dpr (only-in-dpr, Hint - l'IDE l'ajoute) | Warning | Code Smell | ✅ | `uProjectDesignerRefs` |
+| SCA217 | **CreateFormMismatch** | `Application.CreateForm` dans le .dpr pour un cadre (frame) ou pour une classe dont l'unité n'a pas de commentaire de concepteur (no-designer-entry) | Warning | Bug | ✅ | `uProjectDesignerRefs` |
+
+## 🔐 Injection dans les filtres de jeux de données (1 règle, SCA218)
+
+Un `TDataSet.Filter` est une expression évaluée par le client (moteur d'expressions FireDAC, TExprParser de `Data.DBCommon`, moteur de curseur ADO) - pas une requête paramétrée. Construit par `+` ou `Format` à partir d'une valeur non échappée, une apostrophe le casse et `x' OR Name<>'` l'élargit (CWE-943). La règle exige la preuve que le destinataire est un jeu de données : déclaration dans l'unité (champ, variable locale, paramètre, descendant propre), `Filtered`/`FilterOptions`/`OnFilterRecord` sur le même destinataire, ou seulement une grammaire de filtre dans le littéral (confiance basse). Variante `server` : le filtre d'un `TFDTable` peut atteindre le WHERE SQL (Live Data Window). `FilterSQL` (Devart) et `ServerFilter` (FPC SQLDB) sont des cibles SQL de SCA003. Actions de code : échapper avec QuotedStr, forcer un nombre, modèles OnFilterRecord, paramètre SQL et Locate.
+
+| SCA | Règle | Description | Sévérité | Type | Statut | Unit |
+|-----|-------|-------------|----------|------|--------|------|
+| SCA218 | **DataSetFilterInjection** | `DS.Filter := 'Name = ''' + Edit1.Text + ''''` - expression de filtre construite à partir d'une valeur non échappée (QuotedStr, producteurs de nombres/dates, constantes et `Filter := Edit1.Text` en entier ne sont pas signalés côté client) | Warning | Vulnerability | ✅ | `uDataSetFilterInjection` |
 
 ## ⚙️ Configuration — SCA001 OwnershipSinks (liste blanche des fuites mémoire)
 

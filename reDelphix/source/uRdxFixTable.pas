@@ -223,7 +223,8 @@ uses
   uRdxLoopBoundFix,     // SCA203
   uRdxInheritedEmptyFix, // SCA125
   uRdxFuncNameFix,      // SCA204
-  uRdxFormatterMarkerFix; // SCA206
+  uRdxFormatterMarkerFix, // SCA206
+  uRdxFilterQuoteFix;   // SCA218
 
 type
   // Was die Hilfe auf einem Netzpfad nicht liest (NetworkPathReason): je
@@ -2500,6 +2501,82 @@ begin
     TRdxFormatterMarkerFix.ExactMarker);
 end;
 
+// SCA218 (Konzept_FilterInjection 5.1): der Wert zwischen Filter-Quotes
+// kommt in QuotedStr(..) (uRdxFilterQuoteFix.QuoteValue), System.SysUtils
+// kommt mit, wenn es fehlt (AppendUses wie SCA127). Name = der Wert wie
+// geschrieben (FA_EXPR, auch gesperrt) fuer den Menuetext; Hinweis setzt
+// der Planer (Wildcards bei LIKE, Entscheid E6), die Kennzeichnung die
+// Zeile (Changes: ein Apostroph in der Eingabe trifft jetzt, statt den
+// Filter zu brechen). Map direkt ueber Acquire - der Nil-Guard steht hier
+// (Lehre PlanTabsFile).
+function PlanFilterQuote(APlaces: TSourcePlaces; ALines: TStrings;
+  AFinding: TLeakFinding; const AUsesNames: TArray<string>): TRdxFixOutcome;
+var
+  Map : TRdxCodeMap;
+  P   : TRdxFilterQuotePlan;
+begin
+  Result := Default(TRdxFixOutcome);
+  Result.Name := AFinding.FixArgs.Get(FA_EXPR);
+  if not Assigned(ALines) then
+  begin
+    Result.Reason := MsgNoFileOpen;
+    Exit;
+  end;
+  Map := TRdxCodeMap.Acquire(ALines);
+  try
+    Result.Enabled := TRdxFilterQuoteFix.QuoteValue(Map, AFinding.LineInt,
+      FindingTextOf(AFinding), P, Result.Reason);
+  finally
+    TRdxCodeMap.Release(Map);
+  end;
+  if P.Name <> '' then
+    Result.Name := P.Name;
+  if not Result.Enabled then Exit;
+  Result.Edits := P.Edits;
+  Result.Hint := P.Hint;
+  Result.Enabled := AppendUses(APlaces, AUsesNames, 'SysUtils',
+    'System.SysUtils', Result);
+end;
+
+// SCA218, zweiter Eintrag (Rang 1b): ein nackter Wert ('ID = ' + X) wird
+// IntToStr(StrToInt(X)) - EConvertError bei einer Nicht-Zahl, darum
+// gekennzeichnet. Nur fuer die Form 'bare' (oder ohne Form): bei einem
+// Wert in Quotes, einer Variablen oder Format gibt es keinen zweiten
+// Eintrag (Variant 0) - er stuende sonst bei jedem Fund gesperrt im Menue.
+function PlanFilterNumber(APlaces: TSourcePlaces; ALines: TStrings;
+  AFinding: TLeakFinding; const AUsesNames: TArray<string>): TRdxFixOutcome;
+var
+  Map  : TRdxCodeMap;
+  P    : TRdxFilterQuotePlan;
+  Form : string;
+begin
+  Result := Default(TRdxFixOutcome);
+  Form := AFinding.FixArgs.Get(FA_FORM);
+  if (Form <> '') and (Form <> 'bare') then Exit;
+  Result.Variant := 1;
+  Result.ChangesBehavior := True;
+  Result.Name := AFinding.FixArgs.Get(FA_EXPR);
+  if not Assigned(ALines) then
+  begin
+    Result.Reason := MsgNoFileOpen;
+    Exit;
+  end;
+  Map := TRdxCodeMap.Acquire(ALines);
+  try
+    Result.Enabled := TRdxFilterQuoteFix.ForceNumber(Map, AFinding.LineInt,
+      FindingTextOf(AFinding), P, Result.Reason);
+  finally
+    TRdxCodeMap.Release(Map);
+  end;
+  if P.Name <> '' then
+    Result.Name := P.Name;
+  if not Result.Enabled then Exit;
+  Result.Edits := P.Edits;
+  Result.Hint := P.Hint;
+  Result.Enabled := AppendUses(APlaces, AUsesNames, 'SysUtils',
+    'System.SysUtils', Result);
+end;
+
 { ---- Die Tabelle ---- }
 
 type
@@ -2510,7 +2587,7 @@ type
   end;
 
 const
-  FIX_ROW_HIGH = 101;
+  FIX_ROW_HIGH = 102;
 
   // Je Art eine Zeile; die Reihenfolge ist die der Chargen (Stufe 2a,
   // Stufe 2 Rest, uQuickFix-Umzug/Stufe 3, Zeilen, Ausnahmen, Deklarationen
@@ -2800,7 +2877,14 @@ const
     // SCA028 (2026-11-12, Runde 2): tote Event-Bindung im DFM loeschen -
     // echt angehaengt wie SCA184, nicht gespleisst (Lehre Track A).
     (Kind: fkDfmDeadEvent; Plan: PlanDfmDeadEvent;
-     HintByPlanner: False; Changes: False; Alt: nil)
+     HintByPlanner: False; Changes: False; Alt: nil),
+    // SCA218 (2026-12-11, Konzept_FilterInjection 5.1): QuotedStr um den
+    // Wert zwischen Filter-Quotes, zweiter Eintrag IntToStr(StrToInt(..))
+    // fuer einen nackten Wert - beide aendern das Verhalten (ein Apostroph
+    // bzw. eine Nicht-Zahl in der Eingabe). Die Vorlagen (OnFilterRecord,
+    // SQL, Locate) sind ein Rezept des Anbieters (AddFilterTemplates).
+    (Kind: fkDataSetFilterInjection; Plan: PlanFilterQuote;
+     HintByPlanner: True; Changes: True; Alt: PlanFilterNumber)
   );
 
   // Die festen Hinweise (englische msgids) unter dem Index der Zeile, je
@@ -3156,7 +3240,10 @@ const
     // nicht (weder Signatur noch Implementation) - nichts kann durch das
     // Loeschen des Verweises brechen.
     'the handler method does not exist in the form class - removing the '
-      + 'reference breaks nothing that worked before'
+      + 'reference breaks nothing that worked before',
+    // DataSetFilterInjection (SCA218): Hinweis vom Planer (Wildcards bei
+    // LIKE, Entscheid E6).
+    ''
   );
 
   // Menuetexte (msgids) unter dem Index der Zeile; '%s' = Name der Hilfe
@@ -3276,7 +3363,8 @@ const
     'Write Result instead of %s',
     'Write the formatter marker exactly',
     'Delete the unused component',
-    'Delete the dead event binding'
+    'Delete the dead event binding',
+    'Mask %s with QuotedStr'
   );
 
   // Menuetexte des zweiten Eintrags (Alt), '' ohne.
@@ -3311,7 +3399,9 @@ const
     // fuehrt sie als letzte Zeile.
     '',
     // DfmDeadEvent (Runde 2, 2026-11-12): kein Alt, echt angehaengt.
-    ''
+    '',
+    // DataSetFilterInjection (SCA218, 2026-12-11): Rang 1b.
+    'Force a number: IntToStr(StrToInt(%s))'
   );
 
   // Die Namen der Planer (PlannerName, fuer uTestRdxFixTable): eine eigene
@@ -3320,7 +3410,7 @@ const
   // faellt dort auf (Wochen-Review 2026-10-21, Major P03/P29: welcher Planer
   // an welcher Art haengt, band bis dahin kein Test). Ein neuer Planer
   // braucht hier eine Zeile, sonst nennt PlannerName '?'.
-  PLANNER_NAMES: array[0..108] of TRdxPlannerName = (
+  PLANNER_NAMES: array[0..110] of TRdxPlannerName = (
     (Name: 'PlanExplicitTObject'; Plan: PlanExplicitTObject),
     (Name: 'PlanFreeAndNil'; Plan: PlanFreeAndNil),
     (Name: 'PlanNilComparison'; Plan: PlanNilComparison),
@@ -3429,7 +3519,9 @@ const
     (Name: 'PlanFuncNameResult'; Plan: PlanFuncNameResult),
     (Name: 'PlanFormatterMarker'; Plan: PlanFormatterMarker),
     (Name: 'PlanDfmComponentUnused'; Plan: PlanDfmComponentUnused),
-    (Name: 'PlanDfmDeadEvent'; Plan: PlanDfmDeadEvent)
+    (Name: 'PlanDfmDeadEvent'; Plan: PlanDfmDeadEvent),
+    (Name: 'PlanFilterQuote'; Plan: PlanFilterQuote),
+    (Name: 'PlanFilterNumber'; Plan: PlanFilterNumber)
   );
 
 var

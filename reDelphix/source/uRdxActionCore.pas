@@ -67,6 +67,7 @@ const
   RECIPE_SQL_TEMPLATE  = 'SqlTemplate';
   RECIPE_USES_ACTIONS  = 'UsesActions';
   RECIPE_SIMPLE_FIX    = 'SimpleFix';
+  RECIPE_FILTER_TEMPLATES = 'FilterTemplates';
   RECIPE_REMOVE_MARKER = 'RemoveMarker';
   RECIPE_SUPPRESS      = 'Suppress';
   // Keine Rezepte, aber Herkunft eines Eintrags: die Quelle liess sich
@@ -218,6 +219,11 @@ type
     // - eine weitere Regel braucht hier kein Rezept.
     procedure AddSimpleFix(var AList: TArray<TRdxActionEntry>;
       const ACtx: TRdxRecipeContext);
+    // SCA218 (Konzept_FilterInjection 5.2-5.4): die Vorlagen fuer die
+    // Zwischenablage hinter den schreibenden Hilfen der Tabelle -
+    // OnFilterRecord, Bedingung ins SQL, Locate (uRdxFilterTemplate).
+    procedure AddFilterTemplates(var AList: TArray<TRdxActionEntry>;
+      const ACtx: TRdxRecipeContext);
     // Text-Rezepte (Editorhilfen Stufe 1)
     procedure AddRemoveMarker(var AList: TArray<TRdxActionEntry>;
       const ACtx: TRdxRecipeContext);
@@ -297,6 +303,8 @@ uses
   uRdxFixTable,     // Tabelle der einfachen Hilfen: Planer und Menuetexte
   uRdxSuppress,
   uRdxRecipeRunner, // Describe, FormatRewrite, SqlTemplate, QualifyUses
+  uRdxCodeMap,      // TRdxCodeMap (AddFilterTemplates)
+  uRdxFilterTemplate, // Vorlagen SCA218 (AddFilterTemplates)
   uRdxLog;          // Protokoll: DebugView + %TEMP%\reDelphix.log
 
 const
@@ -308,6 +316,10 @@ const
   CAP_SHOW     = 'Show location';
   CAP_FORMAT   = 'Build Format() from concatenation';
   CAP_SQL      = 'Copy parameterized template to clipboard';
+  // SCA218 (AddFilterTemplates).
+  CAP_FILTER_RECORD = 'Copy OnFilterRecord template to clipboard';
+  CAP_FILTER_SQL    = 'Copy SQL condition with parameter to clipboard';
+  CAP_FILTER_LOCATE = 'Copy Locate call to clipboard';
   CAP_USES_ALL = 'uses: qualify all %d entries';
   CAP_USES     = 'uses: qualify entries';
   // fixMode einer Regel, ausdruecklich abgeschaltet (Minor 5).
@@ -381,14 +393,15 @@ begin
   FScopes  := AScopes;
   FLogging := True;
   // Reihenfolge = Reihenfolge im Menue.
-  SetLength(FTreeRecipes, 5);
+  SetLength(FTreeRecipes, 6);
   FTreeRecipes[0] := AddShowSpan;
   FTreeRecipes[1] := AddFormatCall;
   FTreeRecipes[2] := AddSqlTemplate;
   FTreeRecipes[3] := AddUsesActions;
   FTreeRecipes[4] := AddSimpleFix;
+  FTreeRecipes[5] := AddFilterTemplates;
   FTreeNames := [RECIPE_SHOW_SPAN, RECIPE_FORMAT_CALL, RECIPE_SQL_TEMPLATE,
-    RECIPE_USES_ACTIONS, RECIPE_SIMPLE_FIX];
+    RECIPE_USES_ACTIONS, RECIPE_SIMPLE_FIX, RECIPE_FILTER_TEMPLATES];
   SetLength(FTextRecipes, 1);
   FTextRecipes[0] := AddRemoveMarker;
   FTextNames := [RECIPE_REMOVE_MARKER];
@@ -531,6 +544,10 @@ var
   Act   : TRdxActionData;
 begin
   if ACtx.FixMode <> 'assisted' then Exit;
+  // SCA218 teilt fixMode 'assisted', liest aber keine SQL-Verkettung: seine
+  // Vorlagen baut AddFilterTemplates (tools/gen-quickfix-doc.py liest
+  // diese Ausnahme als exc_kinds).
+  if ACtx.Finding.Kind = fkDataSetFilterInjection then Exit;
   if ACtx.Info = nil then
   begin
     Add(AList, _(CAP_SQL), ACtx.Why, False, nil);
@@ -728,6 +745,62 @@ begin
     ACtx.Finding, FUsesNames);
   if Alt.Variant > 0 then
     AddOutcome(Alt);
+end;
+
+procedure TRdxActionCore.AddFilterTemplates(
+  var AList: TArray<TRdxActionEntry>; const ACtx: TRdxRecipeContext);
+var
+  Req    : TRdxFilterRequest;
+  Offers : TRdxFilterOffers;
+  O      : TRdxFilterOffer;
+  Act    : TRdxActionData;
+  Map    : TRdxCodeMap;
+begin
+  if ACtx.FixMode <> 'assisted' then Exit;
+  // Ein Rezept auf fixMode 'assisted' bindet fuer tools/gen-quickfix-doc.py
+  // jede Regel dieses Modus - SCA003 (fkSQLInjection) hat seine eigene
+  // Vorlage (AddSqlTemplate) und steht darum ausdruecklich aus.
+  if ACtx.Finding.Kind = fkSQLInjection then Exit;
+  if ACtx.Finding.Kind <> fkDataSetFilterInjection then Exit;
+  if ACtx.Lines = nil then Exit;
+  Req := Default(TRdxFilterRequest);
+  Req.Line := ACtx.Line;
+  Req.Args := ACtx.Finding.FixArgs;
+  Req.Variant := ACtx.Finding.LeakVariant;
+  Req.UsesNames := FUsesNames;
+  Req.InWith := Assigned(FSource.Places) and FSource.Places.IsOpen
+    and FSource.Places.InWithBlock(ACtx.Line);
+  Map := TRdxCodeMap.Acquire(ACtx.Lines);
+  try
+    Offers := TRdxFilterTemplate.Offers(Map, Req);
+  finally
+    TRdxCodeMap.Release(Map);
+  end;
+  // Die Reihenfolge der Eintraege bestimmt Offers (Server-Variante: SQL vor
+  // OnFilterRecord); je Art ein Menuetext - die Form Add(AList, _(CAP_..),
+  // ..) liest tools/gen-quickfix-doc.py.
+  for O in Offers do
+  begin
+    Act := Default(TRdxActionData);
+    Act.Kind     := akSqlTemplate;
+    Act.Template := O.Template;
+    if O.Kind = fokFilterRecord then
+    begin
+      if O.Ok then
+        Add(AList, _(CAP_FILTER_RECORD), O.Hint, True, @Act)
+      else
+        Add(AList, _(CAP_FILTER_RECORD), O.Reason, False, nil);
+    end
+    else if O.Kind = fokSql then
+    begin
+      if O.Ok then
+        Add(AList, _(CAP_FILTER_SQL), O.Hint, True, @Act)
+      else
+        Add(AList, _(CAP_FILTER_SQL), O.Reason, False, nil);
+    end
+    else if O.Ok then
+      Add(AList, _(CAP_FILTER_LOCATE), O.Hint, True, @Act);
+  end;
 end;
 
 procedure TRdxActionCore.AddSuppress(var AList: TArray<TRdxActionEntry>;

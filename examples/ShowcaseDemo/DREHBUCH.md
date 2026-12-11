@@ -5,7 +5,9 @@ Video-Skript für das Projekt `examples/ShowcaseDemo` (englischer Überblick:
 Datei für Datei die Funde und die Code-Aktionen von reDelphix. Alle 108
 Code-Aktionen zu einem Fund (die 94 Quick-Fixes der Tabelle, ihre 8 zweiten
 Einträge, 6 Aktionen des Anbieters) haben mindestens eine Stelle – Anhang A
-nennt sie –, dazu die 10 Code-Aktionen ohne Fund (Szene 8). Für jede Regel,
+nennt sie –, dazu die 10 Code-Aktionen ohne Fund (Szene 8). Die fünf
+Hilfen zu SCA218 (Dezember 2026, Szene 7 #1 und #2) kommen dazu, mit
+`RdxActionProbe.exe` geprobt (Anhang A Nr. 109–113). Für jede Regel,
 die sich mit Delphi-Code zeigen lässt, steht mindestens ein Fund im Projekt
 (Anhang B); es fehlt nur SCA175.
 
@@ -72,9 +74,10 @@ einfügt oder löscht – darum die Grundregel unten.
    ein. `MinConfidence=low` braucht es
    für die sechs Formatregeln SCA061, SCA063, SCA064, SCA069, SCA076,
    SCA079 – die Engine meldet sie mit niedriger Konfidenz. Erwartung:
-   **285 Funde**, davon 9 SCA007 (mit `MinConfidence=medium` 223; Profil
-   `default`: 255 bzw. 193, dort ohne SCA007 – mit `UsesCheck=1` 264 bzw.
-   202).
+   **289 Funde**, davon 9 SCA007 (mit `MinConfidence=medium` 227; Profil
+   `default`: 259 bzw. 197, dort ohne SCA007 – mit `UsesCheck=1` 268 bzw.
+   206; gemessen 2026-12-11). Darin stecken die beiden SCA218-Funde
+   (`uOrderForm.pas:215`, `:224`) und je ein SCA164 zu ihren Routinen.
 4. Zurücksetzen: `git checkout examples/ShowcaseDemo`, `__history`
    löschen.
 5. Probelauf: einmal bauen (Win32, Debug). Erwartet: übersetzt mit
@@ -96,8 +99,8 @@ einfügt oder löscht – darum die Grundregel unten.
 
 ## Szene 2: Scan und Überblick
 
-- Analyse für das Projekt starten. Dock-Fenster: **285 Funde** (ohne
-  `UsesCheck=1` aus Szene 0: 276, die SCA007-Funde fehlen).
+- Analyse für das Projekt starten. Dock-Fenster: **289 Funde** (ohne
+  `UsesCheck=1` aus Szene 0: 280, die SCA007-Funde fehlen).
 - Nach Schwere sortieren, die Error-Kacheln zeigen. Highlights **ohne**
   Code-Aktion (kurz anklicken, Fundtext vorlesen, von Hand erklären):
   - `uPriceCalculator.pas:231` **SCA202** `not AQuantity = 0` – bindet
@@ -287,11 +290,24 @@ eine Team-Konvention.
 
 | # | Zeile | Fund | Aktion | Erwartung danach |
 |---:|---:|---|---|---|
-| 1 | 183 | SCA044 | Format() aus Verkettung bilden | `Format('Orders: %d - total %s - average %s', [Count, CurrToStr(Total), ..])` |
-| 2 | 174 | SCA128 | FormatSettings ausdrücklich übergeben | `CurrToStr(.., FormatSettings)` |
-| 3 | 154 | SCA077 | Leeres "with ... do begin end" durch den Aufruf ersetzen | `lvOrders.Items.AddItem(nil);` (neu analysieren) |
-| 4 | 114 | SCA017 | Debug-Ausgabe löschen (zweiter Eintrag) – oder in {$IFDEF DEBUG} setzen | die ShowMessage-Zeile ist weg |
-| 5 | 81 | SCA003 | Parametrisierte Vorlage in die Zwischenablage | `WHERE customer = :Edit1Text` – die Hochkommas um den Wert fallen weg; SCA033 im DFM zeigt dieselbe Lücke aus Formularsicht |
+| 1 | 224 | SCA218 | Zahl erzwingen: IntToStr(StrToInt(Search.Text)) (zweiter Eintrag) | `Query.Filter := 'order_no = ' + IntToStr(StrToInt(Search.Text));` |
+| 2 | 215 | SCA218 | Search.Text mit QuotedStr maskieren | `Query.Filter := 'customer LIKE ' + QuotedStr('%' + Search.Text + '%');` |
+| 3 | 183 | SCA044 | Format() aus Verkettung bilden | `Format('Orders: %d - total %s - average %s', [Count, CurrToStr(Total), ..])` |
+| 4 | 174 | SCA128 | FormatSettings ausdrücklich übergeben | `CurrToStr(.., FormatSettings)` |
+| 5 | 154 | SCA077 | Leeres "with ... do begin end" durch den Aufruf ersetzen | `lvOrders.Items.AddItem(nil);` (neu analysieren) |
+| 6 | 114 | SCA017 | Debug-Ausgabe löschen (zweiter Eintrag) – oder in {$IFDEF DEBUG} setzen | die ShowMessage-Zeile ist weg |
+| 7 | 81 | SCA003 | Parametrisierte Vorlage in die Zwischenablage | `WHERE customer = :Edit1Text` – die Hochkommas um den Wert fallen weg; SCA033 im DFM zeigt dieselbe Lücke aus Formularsicht |
+
+Zu 1 und 2 (SCA218): vorher erklären, dass ein Dataset-Filter keine
+Parameter kennt – `O'Brien` im Suchfeld bricht den Filter, `x' OR
+customer <> '` zeigt alle Zeilen. Beide Einträge sind „(ändert
+Verhalten)“: nach #1 löst eine Eingabe, die keine Zahl ist,
+`EConvertError` aus; nach #2 bleiben `%` und `*` in der Eingabe
+Platzhalter (Suchsemantik, keine Injection). Im selben Menü stehen drei
+Vorlagen für die Zwischenablage, die nichts schreiben: OnFilterRecord-
+Ereignis, SQL-Bedingung mit Parameter, Locate-Aufruf. `FilterOrders`
+und `FilterOrderNo` ruft niemand auf, dazu meldet SCA164 je einen Fund –
+stehen lassen wie `OpenInExcel` in Szene 3.
 
 Die sechs SCA007-Funde in Zeile 8–14 (FireDAC- und VCL-Units) **nicht**
 anwenden, sondern erklären: der uses-Check ist heuristisch, darum
@@ -493,6 +509,16 @@ ohne neuen Fehler, außer Delphi-eigener Syntax (Inline-`var`/`const`,
 | 106 | Anbieter | - | Stelle zeigen | uOrderForm.pas:183 | ja | 5 / 0 |
 | 107 | Anbieter | - | Wirkungslosen Unterdrück-Marker entfernen | uOrderRepository.pas:253 | ja | 0 / 0 |
 | 108 | Anbieter | - | uses-Einträge qualifizieren (uses: X -> Scope.X / alle Einträge) | uLegacyImport.pas:8 | ja* | 5 / 1 |
+| 109 | SCA218 | 1 | Search.Text mit QuotedStr maskieren (ä. V.) | uOrderForm.pas:215 | ja | 0 / 1 |
+| 110 | SCA218 | 2 | Zahl erzwingen: IntToStr(StrToInt(Search.Text)) (ä. V.) | uOrderForm.pas:224 | ja | 0 / 0 |
+| 111 | Anbieter | - | OnFilterRecord-Vorlage in die Zwischenablage kopieren | uOrderForm.pas:215 | ja | 1 / 0 |
+| 112 | Anbieter | - | SQL-Bedingung mit Parameter in die Zwischenablage kopieren | uOrderForm.pas:215 | ja | 1 / 0 |
+| 113 | Anbieter | - | Locate-Aufruf in die Zwischenablage kopieren | uOrderForm.pas:224 | ja | 0 / 0 |
+
+Nr. 109–113 (SCA218) kamen nach der Probe dazu und sind 2026-12-11 mit
+`RdxActionProbe.exe` (Win64) geprobt. QuotedStr lehnt bei `:224` begründet
+ab (Wert ohne Apostrophe – dort gilt der zweite Eintrag); den
+Locate-Aufruf gibt es nur für `=`, darum `:224` und nicht `:215` (`LIKE`).
 
 ## Anhang B: Regeln, die nur mit ihrem Fund gezeigt werden
 

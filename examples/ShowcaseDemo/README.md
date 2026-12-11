@@ -41,8 +41,8 @@ database.
    rules SCA061/063/064/069/076/079, which the engine reports with low
    confidence. The unused-uses check SCA007 is opt-in: the IDE plugin
    reports it only with `UsesCheck=1`, in every profile including
-   `strict` (without it the IDE shows the 9 SCA007 findings less, 276
-   instead of 285, and the SCA007 code actions have nothing to offer).
+   `strict` (without it the IDE shows the 9 SCA007 findings less, 280
+   instead of 289, and the SCA007 code actions have nothing to offer).
    The CLI switches it on by itself with `--profile strict`.
 3. Scan the project or the folder. CLI equivalent (the CLI reads
    `MinConfidence` from the same ini):
@@ -56,9 +56,13 @@ IDE plugin shows the same with `UsesCheck=1`):
 
 | Profile / MinConfidence | medium | low |
 |---|---:|---:|
-| `default` | 193 | 255 |
-| `default` with `UsesCheck=1` | 202 | 264 |
-| `strict` (for the video) | 223 | 285 |
+| `default` | 197 | 259 |
+| `default` with `UsesCheck=1` | 206 | 268 |
+| `strict` (for the video) | 227 | 289 |
+
+Measured 2026-12-11; this includes the two SCA218 findings in
+`uOrderForm.pas` (lines 215 and 224) and one SCA164 for each of their
+routines, which nothing calls.
 
 ## Profile `showcase` - the rules a developer fixes
 

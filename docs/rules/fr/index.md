@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Catalogue de règles
 
-Les 207 règles de détection. Cliquez sur un identifiant pour le détail complet.
+Les 218 règles de détection. Cliquez sur un identifiant pour le détail complet.
 
 | ID | Nom | Sévérité | Type | Détecteur |
 |---|---|---|---|---|
@@ -211,6 +211,17 @@ Les 207 règles de détection. Cliquez sur un identifiant pour le détail comple
 | [SCA205](SCA205.md) | Le nom de la fonction lu dans son propre corps est un appel récursif | Error | Bug | `uFunctionNameResult.pas` |
 | [SCA206](SCA206.md) | Marqueur de désactivation du formateur mal écrit ou sans partenaire | Hint | Code Smell | `uFormatterMarker.pas` |
 | [SCA207](SCA207.md) | Identificateur non-ASCII que les outils cassent | Warning | Bug | `uSourceEncoding.pas` |
+| [SCA208](SCA208.md) | Entrée uses de l'interface utile seulement à l'implémentation (réservée) | Hint | Code Smell | `(reserved)` |
+| [SCA209](SCA209.md) | Commentaire de concepteur absent ou erroné dans le .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA210](SCA210.md) | Commentaire de concepteur superflu dans le .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA211](SCA211.md) | Entrée de concepteur absente ou contradictoire dans le .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA212](SCA212.md) | Entrée de concepteur superflue dans le .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA213](SCA213.md) | Unité de fiche sans {$R *.dfm} | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA214](SCA214.md) | Cadre incorporé sans entrée de projet | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA215](SCA215.md) | Fiche héritée dont l'ancêtre n'est pas dans le projet | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA216](SCA216.md) | Unité listée dans un seul des fichiers .dpr et .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA217](SCA217.md) | Application.CreateForm pour un cadre ou une classe sans entrée de concepteur | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA218](SCA218.md) | Filtre de jeu de données construit à partir d'une saisie non échappée | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
 
 ---
 

@@ -104,6 +104,15 @@ type
     [Test] procedure SkipConfig_RespectsPresetConfig;
     [Test] procedure IgnoreList_NilDefault_ScansAllProjectFiles;
     [Test] procedure IgnoreList_SkipsMatchingFile;
+    // Konzept_ProjektFormEintraege 4.5: das IDE-Plugin laesst die
+    // Projektdatei-Familie SCA209-212/214-217 bei ungespeichertem Projekt
+    // aus (TScanRequest.SkipProjectFileRules). Positivkontrolle und
+    // Schalter am selben Fixture (tests/fixtures/projectrefs/A1_frame).
+    [Test] procedure ProjectFileRules_RunByDefault;
+    [Test] procedure SkipProjectFileRules_SilencesTheFamily;
+    // Nico 2026-12-11: der Schalter gilt auch fuer SCA194/195 - eine neue,
+    // ungespeicherte Unit stuende sonst als 'nicht im Projekt' da.
+    [Test] procedure SkipProjectFileRules_AlsoSilencesSca194And195;
     // G2-5-Hook (2026-08-25): der Vertrag "ReleaseTransientCaches leert
     // den prozessweiten Text-Cache" - gemessen ueber TransientCacheCount.
     // Faellt der Hook einem Refactoring zum Opfer, waechst das
@@ -151,7 +160,8 @@ uses
   uAnalyzeContext, uAstFileCache, uFileTextCache, uSymbolReferenceIndex,
   uGateStats,   // Gate/GateHit/GateStatsReport
   uCrashDiag,   // IsFatalScanException, GScanFaultHook (E3-Tests)
-  uStaticAnalyzer2;   // gParallelDeclineReason - lief der Parallel-Pfad wirklich?
+  uStaticAnalyzer2,   // gParallelDeclineReason - lief der Parallel-Pfad wirklich?
+  uTestProjectDesignerFacts;   // ProjectRefsFixtureRoot - SkipProjectFileRules-Tests
 
 const
   // Garantiert MEHRERE Befunde, darunter einen, der auch unter der
@@ -410,6 +420,10 @@ begin
   Assert.AreEqual<Integer>(Ord(lsHint), Ord(R.MinSeverity));
   Assert.AreEqual<Integer>(Ord(fcMedium), Ord(R.MinConfidence));
   Assert.IsFalse(R.UsesCheck);
+  // Nur das IDE-Plugin setzt den Schalter (ungespeichertes Projekt) -
+  // EXE und CLI pruefen die Projektdateien immer.
+  Assert.IsFalse(R.SkipProjectFileRules,
+    'Projektdatei-Pruefungen laufen per Vorgabe');
   // Ein-Zweig-Default (05.09.2026): Init traegt die Windows-Compiler-
   // Sicht. Vor dem Entscheid war das Feld nil - dieser Assert ist ohne
   // den Engine-Commit ROT.
@@ -940,6 +954,109 @@ begin
     end;
   finally
     Ign.Free;
+  end;
+end;
+
+function ProjectFileFamilyCount(AFindings: TObjectList<TLeakFinding>): Integer;
+// Funde der Projektdatei-Familie, die SkipProjectFileRules abschaltet -
+// SCA213 (fkDfmResourceMissing) zaehlt bewusst NICHT mit: er ist ein
+// Datei-Detektor und laeuft in jedem Scan weiter.
+var
+  F : TLeakFinding;
+begin
+  Result := 0;
+  for F in AFindings do
+    if F.Kind in [fkDprFormRefMissing, fkDprFormRefSuperfluous,
+                  fkDprojDesignInfoMissing, fkDprojDesignInfoSuperfluous,
+                  fkFrameUnitNotInProject, fkFormAncestorNotInProject,
+                  fkDprDprojUnitListMismatch, fkCreateFormMismatch] then
+      Inc(Result);
+end;
+
+function RunProjectRefsCase(const ACase: string; ASkip: Boolean): TScanResult;
+// ssProject ueber ein Fixture-Projekt der Familie; ohne IgnoreList, damit
+// der eingebaute Test-Filter (tests\-Pfad) nicht mitspielt.
+var
+  Root : string;
+  Req  : TScanRequest;
+  Ses  : TAnalysisSession;
+begin
+  Root := ProjectRefsFixtureRoot;
+  Assert.IsTrue(Root <> '', 'tests/fixtures/projectrefs nicht gefunden');
+  Req := TScanRequest.Init;
+  Req.Scope := ssProject;
+  Req.Path  := Root + PathDelim + ACase + PathDelim + 'Project1.dproj';
+  Req.SkipProjectFileRules := ASkip;
+  Ses := TAnalysisSession.Create;
+  try
+    Result := Ses.Run(Req);
+  finally
+    Ses.Free;
+  end;
+end;
+
+procedure TTestEngineApi.ProjectFileRules_RunByDefault;
+// Positivkontrolle: ohne den Schalter meldet A1_frame seinen SCA214 (der
+// SCA209 derselben Zeile entfaellt, Nico 2026-12-11) - sonst bewiese der
+// Schalter-Test unten nichts.
+var
+  Res : TScanResult;
+  F   : TLeakFinding;
+  N   : Integer;
+begin
+  Res := RunProjectRefsCase('A1_frame', False);
+  try
+    N := 0;
+    for F in Res.Findings do
+      if F.Kind = fkFrameUnitNotInProject then Inc(N);
+    Assert.AreEqual<Integer>(1, N, 'SCA214 im A1_frame-Projekt');
+  finally
+    Res.Free;
+  end;
+end;
+
+procedure TTestEngineApi.SkipProjectFileRules_SilencesTheFamily;
+var
+  Res : TScanResult;
+begin
+  Res := RunProjectRefsCase('A1_frame', True);
+  try
+    Assert.AreEqual<Integer>(0, ProjectFileFamilyCount(Res.Findings),
+      'mit SkipProjectFileRules kein Fund der Familie SCA209-212/214-217');
+  finally
+    Res.Free;
+  end;
+end;
+
+procedure TTestEngineApi.SkipProjectFileRules_AlsoSilencesSca194And195;
+// C2_frame_out: Unit2 liegt im Projektordner, wird per uses gezogen, steht
+// aber nicht im Projekt -> SCA195. Erst die Positivkontrolle ohne Schalter,
+// dann derselbe Lauf mit Schalter.
+  function OrphanCount(AFindings: TObjectList<TLeakFinding>): Integer;
+  var
+    F : TLeakFinding;
+  begin
+    Result := 0;
+    for F in AFindings do
+      if F.Kind in [fkNotIncludedInProject, fkUsedButNotInProject] then
+        Inc(Result);
+  end;
+var
+  Res : TScanResult;
+begin
+  Res := RunProjectRefsCase('C2_frame_out', False);
+  try
+    Assert.IsTrue(OrphanCount(Res.Findings) > 0,
+      'Positivkontrolle: C2_frame_out meldet ohne Schalter SCA194/195');
+  finally
+    Res.Free;
+  end;
+  Res := RunProjectRefsCase('C2_frame_out', True);
+  try
+    Assert.AreEqual<Integer>(0, OrphanCount(Res.Findings),
+      'mit SkipProjectFileRules kein SCA194/195');
+  finally
+    Res.Free;
   end;
 end;
 

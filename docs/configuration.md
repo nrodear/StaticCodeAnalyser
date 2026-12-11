@@ -214,7 +214,13 @@ rate.
 ## `[Editor]` — how a finding opens (standalone EXE only)
 
 The IDE plugin jumps to the location through the ToolsAPI and ignores this
-section.
+section - with one exception: findings in `.dproj`/`.groupproj` files
+(rules SCA211/SCA212/SCA216). The IDE can only load those as a project, so
+the plugin opens them in `ExternalEditor` if it is set, otherwise in the
+program Windows uses for `.txt` files. The standalone EXE shows `.dpr`,
+`.dpk`, `.dproj` and `.groupproj` findings in its built-in text viewer
+unless an external editor is set; the Delphi IDE would load them as a
+project.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

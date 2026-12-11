@@ -201,6 +201,17 @@ type
                                         // '' -> Single-File ohne Cross-Unit-Index (1-arg-Ueberladung).
     IgnoreList     : TIgnoreList;       // nur ssRecursive: Ignore-/Test-Filter waehrend des rekursiven
                                         // Scans (IDE reicht ihre FIgnoreList durch). nil -> kein Filter.
+    // ssProject/ssProjectGroup: die Projektdatei-Familie SCA209-212 und
+    // SCA214-217 (uProjectDesignerRefs) sowie SCA194/195 fuer DIESEN Lauf
+    // auslassen. Sie liest
+    // .dpr/.dproj/.pas/.dfm von der Platte; das IDE-Plugin setzt den
+    // Schalter, wenn das Projekt in der IDE ungespeichert ist - dann
+    // widerspraeche die Platte dem, was der Nutzer sieht, und die Funde
+    // verschwaenden bzw. entstuenden erst beim Speichern
+    // (Konzept_ProjektFormEintraege 4.5). SCA213 bleibt: er ist ein
+    // gewoehnlicher Datei-Detektor jedes Scans. Init: False (EXE und CLI
+    // setzen ihn nie).
+    SkipProjectFileRules: Boolean;
     // Perf Stufe 2 (2026-07-25): Per-File-Parallelisierung des Scan-Main-
     // Loops (opt-in, Default False; CLI-Flag --parallel). Die Engine faellt
     // trotz True still auf seriell zurueck, wenn ein nicht parallel-sicherer
@@ -371,6 +382,7 @@ uses
   uProjectFiles,    // ssProject/ssProjectGroup (Konzept_ScanScope_2026-07-20)
   uStaticFiles,     // TStaticFiles.ScanDialect - Dialekt-View-State (Lazarus A2)
   uNotIncludedInProject,   // SCA194 - verwaiste .pas/.dfm im Projektordner
+  uProjectDesignerRefs,    // SCA209-217 - Designer-Eintraege in .dpr/.dproj
   uCrashDiag;              // IsFatalScanException (E3) - Baseline-Fangstellen
 
 // Der Engine-Lock (frueher die Variable GEngineLock hier) liegt seit
@@ -458,6 +470,7 @@ begin
   Result.IndexRoot := '';
   Result.SingleFileProjectRoot := '';
   Result.IgnoreList        := nil;
+  Result.SkipProjectFileRules := False;
   Result.Parallel          := False;   // Perf Stufe 2: opt-in, Default AUS
   Result.ParallelWorkers   := 0;       // 0 = auto (ProcessorCount)
   Result.Progress        := nil;
@@ -923,7 +936,10 @@ begin
             // ParseLeaks-Post-Filter nicht durchlaeuft; die PER-KIND-
             // Entscheidung faellt in Detect selbst - hier nur "mindestens
             // eines an". Walk-Root = Verzeichnis der Projekt-/Gruppendatei.
-            if (Files.Count > 0) and
+            // SkipProjectFileRules gilt auch hier (Nico 2026-12-11): eine
+            // neu angelegte, noch ungespeicherte Unit stuende sonst als
+            // 'nicht im Projekt' da, obwohl die IDE sie schon fuehrt.
+            if (Files.Count > 0) and not Req.SkipProjectFileRules and
                ((uSCAConsts.DetectorEnabledKinds = []) or
                 (fkNotIncludedInProject in uSCAConsts.DetectorEnabledKinds) or
                 (fkUsedButNotInProject in uSCAConsts.DetectorEnabledKinds)) and
@@ -943,6 +959,17 @@ begin
               TNotIncludedInProjectDetector.Detect(
                 Files, BaseDir, Findings, Req.IgnoreList, Req.Path,
                 MemberProjs);
+            // SCA209-212/214-217 Projektdatei-Familie: Designer-Eintraege
+            // der .dpr/.dpk gegen .dproj, .pas und .dfm (Konzept_Projekt-
+            // FormEintraege, E1 nur Projekt-Scans). Wie SCA194 am Post-
+            // Filter vorbei - Profil- und Schwellen-Gating je Fund in
+            // Detect. Files.Count>0: ohne aufgeloeste Projektliste ist die
+            // .dproj nicht lesbar gewesen, dann schweigt auch diese Familie.
+            // SkipProjectFileRules: das Plugin hat ein ungespeichertes
+            // Projekt erkannt - die Platte ist nicht der Stand der IDE.
+            if (Files.Count > 0) and not Req.SkipProjectFileRules then
+              TProjectDesignerRefsDetector.Detect(Req.Path, MemberProjs,
+                Findings, Req.IgnoreList);
           end;
           // Warnungen (fehlende Referenzen, Makro-Skips) nicht als Findings
           // (fkFileReadError wuerde Exit-Code 4 erzwingen). v1: NUR Debug-

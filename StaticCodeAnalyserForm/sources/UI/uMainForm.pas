@@ -421,6 +421,7 @@ uses
   // uFindingFilter ist bereits in interface uses (TFilterComboItem-Feld) -
   // hier nicht mehr listen, sonst E2004 Bezeichner redeklariert.
   uVcsChanges,                    // BranchClick
+  uProjectFileNav,                // IsProjectFileFinding - .dpr/.dproj-Funde in den Betrachter
   uFuzzyMatch,                    // FoldLowerStr - Suchanfrage wie Haupt-Grid falten (Umlaute)
   uIDEStatsTiles,                 // TStatsTilesBuilder.Build (Sonar-Style Tiles)
   uIDEToolbar,                    // TIDEToolbar.ApplySegoeUI - UI-Aligning mit IDE-Plugin
@@ -2293,7 +2294,14 @@ function TForm2.OpenFindingAt(const AAbsPath, ARelPath: string;
 //      ([Editor] ExternalEditor). Er gilt fuer ALLE Dateiarten - wer
 //      einen einrichtet, will ihn auch benutzen.
 //   2. Delphi-IDE ueber den Windows-Standardhandler.
-//   3. Nur fuer .dfm: der eingebaute Textbetrachter.
+//   3. Nur fuer .dfm und Projektdateien: der eingebaute Textbetrachter.
+//
+// Projektdateien (.dpr/.dpk/.dproj/.groupproj, Familie SCA209-217) gehen
+// NIE an Weg 2: deren Windows-Standardhandler ist die Delphi-IDE, und die
+// laedt sie als Projekt (bei einer .dpr samt Rueckfrage, das offene Projekt
+// zu schliessen), statt die Fundzeile zu zeigen. Ohne externen Editor zeigt
+// sie der Betrachter mit markierter Zeile (Konzept_ProjektFormEintraege
+// 4.6).
 //
 // Fuer .dfm entscheidet [Editor] DfmTarget zwischen 2 und 3, Vorgabe ist
 // die IDE. Ehrliche Einschraenkung: Weg 2 OEFFNET nur - die Delphi-IDE
@@ -2303,14 +2311,16 @@ function TForm2.OpenFindingAt(const AAbsPath, ARelPath: string;
 // der eingebaute .dfm-Betrachter; der faengt ausserdem den Fall ab,
 // dass gar kein Handler antwortet.
 var
-  spec  : TEditorSpec;
-  isDfm : Boolean;
-  err   : string;
+  spec          : TEditorSpec;
+  isDfm         : Boolean;
+  isProjectFile : Boolean;
+  err           : string;
 begin
   // .lfm (A6/C9): reine ANZEIGE-Weiche - ein .lfm-Fund aus einem
   // fpc-Lauf soll denselben Betrachter bekommen wie eine .dfm,
   // unabhaengig vom aktuellen View-State (der Lauf ist vorbei).
   isDfm := EndsText('.dfm', AAbsPath) or EndsText('.lfm', AAbsPath);
+  isProjectFile := IsProjectFileFinding(AAbsPath);
   // Einmal lesen, beide Entscheidungen daraus. Absichtlich bei JEDEM
   // Doppelklick neu: so wirkt eine Aenderung an der INI sofort, ohne dass
   // erst ein Analyselauf sie einliest.
@@ -2329,7 +2339,7 @@ begin
     Exit(err);
 
   // ---- 2. Delphi-IDE ----
-  if (not isDfm) or (spec.DfmTarget = dtIde) then
+  if (not isProjectFile) and ((not isDfm) or (spec.DfmTarget = dtIde)) then
   begin
     if OpenViaDelphiIde(AAbsPath, err) then
     begin
@@ -2350,7 +2360,13 @@ begin
     end;
   end;
 
-  // ---- 3. eingebauter Betrachter (nur .dfm) ----
+  // ---- 3. eingebauter Betrachter (.dfm und Projektdateien) ----
+  if isProjectFile then
+  begin
+    ShowFileAsText(AAbsPath, ALine);
+    Result := Format(_('Text viewer: %s  Line: %d'), [ARelPath, ALine]);
+    Exit;
+  end;
   ShowDfmAsText(AAbsPath, ALine);
   Result := Format(_('DFM viewer: %s  Line: %d'), [ARelPath, ALine]);
 end;

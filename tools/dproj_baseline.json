@@ -62,5 +62,97 @@
   "reDelphix/tools/probe/RdxCorpusProbe.dproj": {
     "platform": "Win32",
     "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A1_dm/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A1_form/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A1_frame/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A2_extra/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A3_kind/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A3_name/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/A3_wrongkind/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/B1_dm_dc/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/B1_frame_all/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/B1_frame_both/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/B1_frame_dc/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/B2_extra/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/B3_kind/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C1_res/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C1_res_comment/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C2_frame_out/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C3_ancestor_out/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C4_dpr_only/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C4_dproj_only/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/C6_frame_create/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/X_fmx_formtype/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/X_foreign_base/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
+  },
+  "tests/fixtures/projectrefs/base/Project1.dproj": {
+    "platform": "Win32",
+    "projectVersion": "20.3"
   }
 }

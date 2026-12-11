@@ -94,7 +94,7 @@ requires
 
 contains
   uIDEExpert in 'uIDEExpert.pas',
-  uIDEAnalyserForm in 'uIDEAnalyserForm.pas',
+  uIDEAnalyserForm in 'uIDEAnalyserForm.pas' {AnalyserFrame: TFrame},
   uIDEFindingActionMenu in 'uIDEFindingActionMenu.pas',
   uIDEFindingBulb in 'uIDEFindingBulb.pas',
   uIDEFindingsPropertiesForm in 'uIDEFindingsPropertiesForm.pas',

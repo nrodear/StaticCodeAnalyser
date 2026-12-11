@@ -120,7 +120,11 @@
         <DCCReference Include="sources\uFindingSourcePick.pas"/>
         <DCCReference Include="sources\uFindingFileIndex.pas"/>
         <DCCReference Include="sources\uFindingGridRenderer.pas"/>
-        <DCCReference Include="sources\uFindingsPropertiesFrame.pas"/>
+        <DCCReference Include="sources\uFindingsPropertiesFrame.pas">
+            <Form>FindingsPropertiesFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="sources\uFuzzyComboSearch.pas"/>
         <DCCReference Include="sources\uFuzzyMatch.pas"/>
         <DCCReference Include="sources\uHintTextLayout.pas"/>
@@ -131,6 +135,7 @@
         <DCCReference Include="sources\uIDEToolbar.pas"/>
         <DCCReference Include="sources\uPathNormalize.pas"/>
         <DCCReference Include="sources\uProfileViewer.pas"/>
+        <DCCReference Include="sources\uProjectFileNav.pas"/>
         <DCCReference Include="sources\uRecentPaths.pas"/>
         <DCCReference Include="sources\uRuleListBox.pas"/>
         <DCCReference Include="sources\uScanTargetDialog.pas"/>

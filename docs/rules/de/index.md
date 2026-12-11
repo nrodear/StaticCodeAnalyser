@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Regelkatalog
 
-Alle 207 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibung.
+Alle 218 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibung.
 
 | ID | Name | Schweregrad | Typ | Detektor |
 |---|---|---|---|---|
@@ -211,6 +211,17 @@ Alle 207 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibu
 | [SCA205](SCA205.md) | Funktionsname im eigenen Rumpf gelesen ist ein rekursiver Aufruf | Error | Bug | `uFunctionNameResult.pas` |
 | [SCA206](SCA206.md) | Formatter-Marker zum Aus- und Einschalten falsch geschrieben oder ohne Partner | Hint | Code Smell | `uFormatterMarker.pas` |
 | [SCA207](SCA207.md) | Nicht-ASCII-Bezeichner, den Werkzeuge zerlegen | Warning | Bug | `uSourceEncoding.pas` |
+| [SCA208](SCA208.md) | Interface-uses-Eintrag, den nur die Implementation braucht (reserviert) | Hint | Code Smell | `(reserved)` |
+| [SCA209](SCA209.md) | Designer-Kommentar in der .dpr fehlt oder ist falsch | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA210](SCA210.md) | Überflüssiger Designer-Kommentar in der .dpr | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA211](SCA211.md) | Designer-Angabe in der .dproj fehlt oder widerspricht | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA212](SCA212.md) | Überflüssige Designer-Angabe in der .dproj | Hint | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA213](SCA213.md) | Formular-Unit ohne {$R *.dfm} | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA214](SCA214.md) | Eingebetteter Frame ohne Projekteintrag | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA215](SCA215.md) | Geerbtes Formular, dessen Vorfahr nicht im Projekt ist | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA216](SCA216.md) | Unit nur in einer von .dpr und .dproj aufgeführt | Warning | Code Smell | `uProjectDesignerRefs.pas` |
+| [SCA217](SCA217.md) | Application.CreateForm für einen Frame oder eine Klasse ohne Designer-Eintrag | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA218](SCA218.md) | Datenmengen-Filter aus unmaskierter Eingabe gebaut | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
 
 ---
 

@@ -223,7 +223,13 @@ dort traegt der strukturelle Grund, nicht die Rate.
 ## `[Editor]` — womit ein Befund geoeffnet wird (nur EXE)
 
 Das IDE-Plugin springt ueber die ToolsAPI direkt an die Stelle und liest
-diesen Abschnitt nicht.
+diesen Abschnitt nicht - mit einer Ausnahme: Funde in `.dproj`/`.groupproj`
+(Regeln SCA211/SCA212/SCA216). Die IDE kann diese Dateien nur als Projekt
+laden, deshalb oeffnet das Plugin sie in `ExternalEditor`, falls gesetzt,
+sonst in dem Programm, mit dem Windows `.txt`-Dateien oeffnet. Die
+Standalone-EXE zeigt Funde in `.dpr`, `.dpk`, `.dproj` und `.groupproj` ohne
+externen Editor im eingebauten Textbetrachter; die Delphi-IDE luede sie als
+Projekt.
 
 | Schluessel | Typ | Standard | Bedeutung |
 |---|---|---|---|

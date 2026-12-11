@@ -1,0 +1,3 @@
+object Form8: TForm8
+  Caption = 'Form8'
+end

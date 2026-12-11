@@ -21,7 +21,8 @@
       "SQLInjection", "HardcodedSecret", "HardcodedPath",
       "InsecureCryptoAlgorithm", "CommandInjection",
       "DfmHardcodedDbCreds", "DfmSqlFromUserInput",
-      "HardcodedIpAddress", "HardcodedIpInConfig"
+      "HardcodedIpAddress", "HardcodedIpInConfig",
+      "DataSetFilterInjection"
     ],
     "bugs-only": [
       "MemoryLeak", "FormatMismatch", "NilDeref", "DivByZero",
@@ -4900,6 +4901,381 @@
       "cleanCodeAttribute": "TRUSTWORTHY",
       "impacts": [
         { "softwareQuality": "RELIABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA208",
+      "kind": "UsesCanMoveToImpl",
+      "name": "Interface uses entry needed only by the implementation (reserved)",
+      "shortDescription": "Reserved rule number: a unit in the interface uses clause that only the implementation needs - not reported yet",
+      "fullDescription": "Reserved for a planned rule: a unit listed in the interface uses clause whose identifiers are used only in the implementation section could move to the implementation uses clause, which shortens recompile chains and breaks unit cycles at interface level. Proving that the interface does not need the unit takes a cross-file symbol index (which identifiers each unit declares), which the analyser does not have yet. The rule number is kept so that SCA209 and later keep their numbers; this rule never reports a finding.",
+      "defaultSeverity": "Hint",
+      "type": "Code Smell",
+      "tags": ["uses", "reserved"],
+      "detectorUnit": "(reserved)",
+      "examples": {
+        "bad": "unit A;\ninterface\nuses B;  // B is used only in the implementation\n...",
+        "good": "unit A;\ninterface\n...\nimplementation\nuses B;"
+      },
+      "cleanCodeAttribute": "MODULAR",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "LOW" }
+      ]
+    },
+    {
+      "id": "SCA209",
+      "kind": "DprFormRefMissing",
+      "name": "Designer comment in the .dpr missing or wrong",
+      "shortDescription": "A form, frame or data module unit in the project .dpr/.dpk lacks its designer comment ({Form2}, {Frame2: TFrame}, {DataModule1: TDataModule}) or names the wrong root or kind",
+      "fullDescription": "Runs only in project and project-group scans. The Delphi IDE learns from the uses entry in the project source (.dpr, or the contains clause of a .dpk) which units have a designer: 'Unit2 in 'Unit2.pas' {Form2}' for a form, {Frame2: TFrame} for a frame, {DataModule1: TDataModule} for a data module. The .dpr leads - on save the IDE rewrites the .dproj from it. Without the comment the IDE treats the unit as plain code: the form is missing from the auto-create list in the project options, a frame is unknown to the forms that embed it (SCA214), an inherited form loses its ancestor (SCA215). A comment with the wrong root name or the wrong kind makes the IDE write wrong entries into the .dproj on save. A unit counts as a designer unit when a .dfm/.fmx with its file name exists, the form file starts with an object, inherited or inline root, and the unit declares the root class or carries a form resource directive. The kind follows the ancestor chain through the classes of the project; if it ends in a class from a package (TcxForm, a library base frame), the kind is unknown: a missing comment is still reported, the kind in an existing comment is not checked. Reported at the uses entry (missing) or at the comment (wrong); the message shows the expected entry literally. Variants (SARIF properties.variant): missing, wrong-name, wrong-kind. Fix: write the entry as the message shows it, or remove the unit from the project and add it again with Project > Add to Project.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "uses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1},\n  Unit2 in 'Unit2.pas';  // Unit2.dfm holds the frame Frame2 - comment missing",
+        "good": "uses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1},\n  Unit2 in 'Unit2.pas' {Frame2: TFrame};"
+      },
+      "exceptions": [
+        {
+          "case": "Units without a form file",
+          "why": "A unit without a .dfm/.fmx of the same name needs no comment. A comment on such a unit is SCA210.",
+          "example": "Unit4 in 'Unit4.pas',  // no Unit4.dfm - not reported"
+        },
+        {
+          "case": "Kind decided by a class from a package",
+          "why": "When the ancestor chain leaves the project (TcxForm, a base frame from a library), the kind is not provable: only a missing comment is reported, not a comment with another kind.",
+          "example": "Unit7 in 'Unit7.pas' {Form7: TFrame},  // TForm7 = class(TcxForm) - kind not checked"
+        },
+        {
+          "case": "Same line already reported by SCA214 or SCA215",
+          "why": "When a frame unit or the ancestor of an inherited form only lacks its comment, SCA214 or SCA215 reports the same .dpr line with the same fix and also names the consequence (the form does not open). SCA209 then stays silent - unless SCA214/SCA215 is switched off in the profile.",
+          "example": "Unit2 in 'Unit2.pas',  // Form1 embeds TFrame2 - reported as SCA214 only"
+        },
+        {
+          "case": "Directory and single-file scans",
+          "why": "Without a .dproj there is no project source to compare; the rule runs only in project and project-group scans.",
+          "example": "StaticCodeAnalyser.exe --dir C:\\src  // SCA209 does not run"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA210",
+      "kind": "DprFormRefSuperfluous",
+      "name": "Superfluous designer comment in the .dpr",
+      "shortDescription": "A unit in the project .dpr/.dpk carries a designer comment although it has no form file (.dfm/.fmx)",
+      "fullDescription": "Runs only in project and project-group scans. A designer comment on a uses entry of the project source tells the IDE that the unit has a form, frame or data module. If the unit has no .dfm/.fmx of the same name - the form file was deleted or renamed, or the comment came along when a line was copied - the IDE keeps a phantom form: it lists it among the forms of the project, writes <Form> into the .dproj on save (SCA212) and fails with 'file not found' when the form is opened. Reported at the comment; the message shows the entry without it. Fix: remove the comment, or restore the form file if it was lost.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "uses\n  Vcl.Forms,\n  Unit4 in 'Unit4.pas' {Form4};  // there is no Unit4.dfm",
+        "good": "uses\n  Vcl.Forms,\n  Unit4 in 'Unit4.pas';"
+      },
+      "exceptions": [
+        {
+          "case": "Units whose .pas file is missing",
+          "why": "A missing source file is a compile error, not a designer question; the entry is not checked.",
+          "example": "Old in 'Old.pas' {OldForm},  // Old.pas does not exist - not reported"
+        },
+        {
+          "case": "Comments that are no designer comment",
+          "why": "Only a { } comment between the 'in' path and the following comma or semicolon counts - that is where the IDE writes it. Comments after the comma and // comments are ignored.",
+          "example": "Unit4 in 'Unit4.pas',\n  // {Form4} was removed - not reported"
+        }
+      ],
+      "cleanCodeAttribute": "CLEAR",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA211",
+      "kind": "DprojDesignInfoMissing",
+      "name": "Designer entry in the .dproj missing or contradicting",
+      "shortDescription": "A <DCCReference> of a form, frame or data module in the .dproj lacks <Form>/<DesignClass>, names another root or form type, or its <DesignClass> contradicts the unit",
+      "fullDescription": "Runs only in project and project-group scans. The .dproj repeats the designer information of the .dpr for every unit: <Form>Form2</Form>, for frames and data modules also <DesignClass>TFrame</DesignClass> or <DesignClass>TDataModule</DesignClass>, for FireMonkey <FormType>fmx</FormType>. Two cases of different weight (SARIF properties.variant): heals-on-save (Hint) - the entry lacks <Form> or <DesignClass>, or names another root or form type, while the .dpr entry is correct; the IDE restores it from the .dpr on the next save, but until then tools that read only the .dproj (MSBuild, other IDE versions, the project manager after a merge) see a plain unit. disagrees (Warning) - <DesignClass> claims another kind than the unit is (TDataModule on a frame, TFrame on a form): here the .dproj wins, the IDE opens the unit with the wrong designer and does not repair it on save. When the .dpr comment is missing or wrong itself, only SCA209 is reported - the .dproj follows once the .dpr is fixed. Reported at the <DCCReference> line. Fix: correct the lines the message names, or remove the unit from the project and add it again.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dproj", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "<DCCReference Include=\"Unit2.pas\">\n    <Form>Frame2</Form>\n    <DesignClass>TDataModule</DesignClass>  <!-- Unit2 is a frame -->\n</DCCReference>",
+        "good": "<DCCReference Include=\"Unit2.pas\">\n    <Form>Frame2</Form>\n    <FormType>dfm</FormType>\n    <DesignClass>TFrame</DesignClass>\n</DCCReference>"
+      },
+      "exceptions": [
+        {
+          "case": "Wrong or missing .dpr entry",
+          "why": "The .dpr leads. While its designer comment is missing or wrong, SCA209 is the finding; a missing <Form> in the .dproj is not reported in addition.",
+          "example": "Unit2 in 'Unit2.pas',  // SCA209 - the .dproj entry is not checked for missing lines"
+        },
+        {
+          "case": "Kind unknown",
+          "why": "A contradiction is reported only when both kinds are known; a <DesignClass> naming a class from a package is not checked.",
+          "example": "<DesignClass>TcxFrame</DesignClass>  <!-- not reported -->"
+        },
+        {
+          "case": "<FormType> missing",
+          "why": "The IDE writes <FormType> only for some project versions; a missing <FormType> is not reported, only one naming the other form type.",
+          "example": "<DCCReference Include=\"Unit1.pas\"><Form>Form1</Form></DCCReference>  <!-- not reported -->"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA212",
+      "kind": "DprojDesignInfoSuperfluous",
+      "name": "Superfluous designer entry in the .dproj",
+      "shortDescription": "A <DCCReference> in the .dproj carries <Form>, <FormType> or <DesignClass> although the unit has no form file (.dfm/.fmx)",
+      "fullDescription": "Runs only in project and project-group scans. A <DCCReference> whose unit has no .dfm/.fmx of the same name should carry no <Form>, <FormType> or <DesignClass>. Such lines stay behind when a form file is deleted or a form unit is turned into plain code; the IDE keeps listing a phantom form. Reported at the <DCCReference> line; the message names the superfluous lines. Fix: remove them - together with the designer comment in the .dpr if there is one (SCA210), otherwise the IDE writes them back on save.",
+      "defaultSeverity": "Hint",
+      "type": "Code Smell",
+      "tags": ["project", "dproj", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "<DCCReference Include=\"Unit4.pas\">\n    <Form>Form4</Form>  <!-- there is no Unit4.dfm -->\n</DCCReference>",
+        "good": "<DCCReference Include=\"Unit4.pas\"/>"
+      },
+      "exceptions": [
+        {
+          "case": "Units whose .pas file is missing",
+          "why": "A missing source file is a compile error, not a designer question; the entry is not checked.",
+          "example": "<DCCReference Include=\"Old.pas\"><Form>OldForm</Form></DCCReference>  <!-- Old.pas does not exist -->"
+        },
+        {
+          "case": "Entries in XML comments",
+          "why": "<DCCReference> elements inside <!-- --> or CDATA are not part of the project and are not read.",
+          "example": "<!-- <DCCReference Include=\"Ghost.pas\"><Form>Ghost</Form></DCCReference> -->"
+        }
+      ],
+      "cleanCodeAttribute": "CLEAR",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "LOW" }
+      ]
+    },
+    {
+      "id": "SCA213",
+      "kind": "DfmResourceMissing",
+      "name": "Form unit without {$R *.dfm}",
+      "shortDescription": "A unit declares the root class of its .dfm/.fmx but does not link the form file with {$R *.dfm} / {$R *.fmx} - creating the form raises EResNotFound",
+      "fullDescription": "Runs in every scan, not only in project scans. A unit that declares the root class of the form file next to it (same file name, .dfm or .fmx; first line 'object Form5: TForm5', inherited or inline) links the form into the program only through the compiler directive {$R *.dfm} (FireMonkey: {$R *.fmx}). Without it the program compiles, the IDE designer still opens the form, but creating it raises EResNotFound ('Resource TForm5 not found') at run time. The directive typically gets lost when a unit is copied, merged or rewritten by a tool. Text and binary form files are read. Not reported when the unit carries any form resource directive ({$R *.dfm}, {$R Unit5.dfm}, *.DFM, *.fmx, also inside an {$IFDEF}) or an {$I} include, which may carry it. A directive in a comment does not count. Reported at the 'implementation' line. Fix: add {$R *.dfm} directly below 'implementation'.",
+      "defaultSeverity": "Warning",
+      "type": "Bug",
+      "tags": ["dfm", "resource", "runtime-error", "designer"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "type\n  TForm5 = class(TForm)\n  end;\n\nimplementation\n\nend.  // Unit5.dfm belongs to TForm5 - EResNotFound when the form is created",
+        "good": "type\n  TForm5 = class(TForm)\n  end;\n\nimplementation\n\n{$R *.dfm}\n\nend."
+      },
+      "exceptions": [
+        {
+          "case": "Units with an {$I} include",
+          "why": "The included file can carry the directive; the rule does not follow includes and stays silent.",
+          "example": "implementation\n{$I FormResources.inc}  // not reported"
+        },
+        {
+          "case": "Form file whose root class the unit does not declare",
+          "why": "A .dfm of the same name with another root class does not belong to this unit (for example a leftover file); nothing is reported.",
+          "example": "// Unit5.dfm: object Form9: TForm9 - Unit5 declares no TForm9, not reported"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "RELIABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA214",
+      "kind": "FrameUnitNotInProject",
+      "name": "Embedded frame without project entry",
+      "shortDescription": "A form embeds a frame (inline in the .dfm) whose unit is not in the project or has no {Name: TFrame} entry in the .dpr - the IDE cannot open the form",
+      "fullDescription": "Runs only in project and project-group scans. A form that uses a frame stores it in its .dfm as 'inline Frame21: TFrame2'. To open the form, the IDE designer must know TFrame2 as a frame of the project: its unit must be in the uses clause of the .dpr with the comment {Frame2: TFrame}. If the unit is not in the project at all (variant unit-missing - it still compiles through the search path) or lacks the frame comment (variant no-frame-entry), opening the form fails with 'Class TFrame2 not found', and the IDE offers to remove the frame - which deletes it from the form. The program itself compiles and runs. The frame unit is looked up through the uses clause of the embedding unit in the folders of the project. Frames from packages or outside the project folders are not reported. Reported at the .dpr entry of the frame unit, or at the entry of the embedding unit when the frame unit is missing. Fix: add the entry the message shows.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "dfm", "frame", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "// Unit1.dfm: inline Frame21: TFrame2\nuses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1};  // Unit2 (TFrame2) is not in the project",
+        "good": "uses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1},\n  Unit2 in 'Unit2.pas' {Frame2: TFrame};"
+      },
+      "exceptions": [
+        {
+          "case": "Frames from packages",
+          "why": "A frame whose unit is not found in the project folders (installed component, library path) is known to the IDE through its package; nothing is reported.",
+          "example": "// inline Toolbar1: TLibToolbarFrame - unit from a package, not reported"
+        },
+        {
+          "case": "Missing designer comment of the frame itself",
+          "why": "When the frame unit is in the .dpr without comment, SCA209 reports the same line as well; both point at the same fix.",
+          "example": "Unit2 in 'Unit2.pas',  // SCA209 and SCA214"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA215",
+      "kind": "FormAncestorNotInProject",
+      "name": "Inherited form whose ancestor is not in the project",
+      "shortDescription": "A form inherits from a form or frame (inherited in the .dfm) whose unit is not in the project or has no designer comment in the .dpr - the IDE cannot open the form",
+      "fullDescription": "Runs only in project and project-group scans. Visual form inheritance stores 'inherited Form6: TForm6' in the .dfm. To open TForm6, the IDE designer needs the ancestor TForm5 as a designer unit of the project: its unit in the .dpr with {Form5}. If the ancestor unit is not in the project (variant unit-missing) or has no designer comment (variant no-designer-entry), opening the descendant fails with 'Ancestor for TForm6 not found'. The program compiles and runs. Only ancestors whose unit is found in the project folders count; ancestors from packages (TcxForm, a library base form) are not reported. Reported at the .dpr entry of the ancestor unit, or at the entry of the inheriting unit when the ancestor unit is missing. Fix: add the entry the message shows.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "dfm", "inheritance", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "// Unit6.dfm: inherited Form6: TForm6   (TForm6 = class(TForm5))\nuses\n  Vcl.Forms,\n  Unit6 in 'Unit6.pas' {Form6};  // Unit5 (TForm5) is not in the project",
+        "good": "uses\n  Vcl.Forms,\n  Unit5 in 'Unit5.pas' {Form5},\n  Unit6 in 'Unit6.pas' {Form6};"
+      },
+      "exceptions": [
+        {
+          "case": "Ancestors from packages",
+          "why": "An ancestor whose unit is not found in the project folders is known to the IDE through its package; nothing is reported.",
+          "example": "// inherited Form7: TForm7   (TForm7 = class(TcxForm)) - not reported"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA216",
+      "kind": "DprDprojUnitListMismatch",
+      "name": "Unit listed in only one of .dpr and .dproj",
+      "shortDescription": "A unit is in the .dproj but not in the uses clause of the .dpr (the IDE drops it on save), or in the .dpr but not in the .dproj",
+      "fullDescription": "Runs only in project and project-group scans. The project source (.dpr/.dpk) and the .dproj list the units of the project twice. When they disagree, the .dpr wins. A unit only in the .dproj (variant only-in-dproj, Warning) is removed from the project by the IDE on the next save - it still compiles through the search path if another unit uses it, but drops out of the project manager and of project-wide search. A unit only in the .dpr (variant only-in-dpr, Hint) is added to the .dproj by the IDE on the next save; until then tools that read only the .dproj miss it. The lists usually drift through merges or hand edits. Only .pas references count; .dproj entries with MSBuild variables ($(...)) are skipped, both branches of an {$IFDEF} in the .dpr count. Reported at the .dproj line or at the .dpr entry. Fix: add the missing line the message shows, or remove the unit from the other list.",
+      "defaultSeverity": "Warning",
+      "type": "Code Smell",
+      "tags": ["project", "dpr", "dproj"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "<!-- Project1.dproj -->\n<DCCReference Include=\"Unit4.pas\"/>\n// Project1.dpr: uses Vcl.Forms, Unit1 in 'Unit1.pas' {Form1};  - Unit4 missing",
+        "good": "// Project1.dpr\nuses\n  Vcl.Forms,\n  Unit1 in 'Unit1.pas' {Form1},\n  Unit4 in 'Unit4.pas';"
+      },
+      "exceptions": [
+        {
+          "case": "Entries with MSBuild variables",
+          "why": "A <DCCReference> such as $(BDS)\\source\\Foo.pas depends on the build environment; it is not compared.",
+          "example": "<DCCReference Include=\"$(SharedDir)\\Common.pas\"/>  <!-- not compared -->"
+        },
+        {
+          "case": "Units without 'in' path in the .dpr",
+          "why": "An entry without 'in' path (a unit found through the search path) is not a project unit for the IDE; it is not compared.",
+          "example": "uses Vcl.Forms, SharedUnit;  // no 'in' - not compared"
+        }
+      ],
+      "cleanCodeAttribute": "LOGICAL",
+      "impacts": [
+        { "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA217",
+      "kind": "CreateFormMismatch",
+      "name": "Application.CreateForm for a frame or a class without designer entry",
+      "shortDescription": "Application.CreateForm in the .dpr creates a frame, or a form or data module whose unit has no designer comment in the uses clause",
+      "fullDescription": "Runs only in project and project-group scans. The Application.CreateForm calls in the project source are the auto-create list that the IDE manages under Project > Options > Forms. Two mismatches are reported. CreateForm for a frame (variant frame): the IDE never auto-creates frames, and a frame created by Application without a parent stays invisible and lives until the program ends. CreateForm for a form or data module whose unit has no designer comment in the uses clause (variant no-designer-entry): the IDE does not show the form in the auto-create list and can drop or duplicate the line when the list is edited. Only classes declared in units of the project count. Reported at the CreateForm call. Fix: for a frame, remove the line and place the frame on a form or create it with TFrame2.Create(Owner); otherwise add the designer comment the message shows.",
+      "defaultSeverity": "Warning",
+      "type": "Bug",
+      "tags": ["project", "dpr", "frame", "designer", "ide"],
+      "detectorUnit": "uProjectDesignerRefs.pas",
+      "examples": {
+        "bad": "Application.Initialize;\nApplication.CreateForm(TForm1, Form1);\nApplication.CreateForm(TFrame2, Frame2);  // TFrame2 is a frame\nApplication.Run;",
+        "good": "Application.Initialize;\nApplication.CreateForm(TForm1, Form1);\nApplication.Run;\n// the frame sits on Form1 or is created with TFrame2.Create(Form1)"
+      },
+      "exceptions": [
+        {
+          "case": "Classes outside the project",
+          "why": "CreateForm for a class whose unit is not in the project (a form from a package) is not checked; its kind is not provable.",
+          "example": "Application.CreateForm(TLibAboutBox, LibAboutBox);  // not reported"
+        },
+        {
+          "case": "CreateForm outside the project source",
+          "why": "Only the calls in the .dpr count; Application.CreateForm in a unit is ordinary code.",
+          "example": "procedure TForm1.Button1Click(Sender: TObject);\nbegin\n  Application.CreateForm(TForm2, Form2);  // not reported\nend;"
+        }
+      ],
+      "cleanCodeAttribute": "LOGICAL",
+      "impacts": [
+        { "softwareQuality": "RELIABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA218",
+      "kind": "DataSetFilterInjection",
+      "name": "Dataset filter built from unescaped input",
+      "shortDescription": "TDataSet.Filter is built by concatenation or Format with an operand that is not escaped (filter expression injection)",
+      "fullDescription": "A dataset filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable and others) is an expression that the client evaluates: FireDAC expression engine, Data.DBCommon TExprParser or the ADO cursor engine. An apostrophe in the input breaks the expression (EDatabaseError, EOleException), and input such as x' OR Name<>' widens the condition and shows rows the filter should hide (CWE-943). There are no parameterized filters. Safe ways: QuotedStr around the value (doubling the apostrophe is the valid escape in all three parsers), OnFilterRecord with a typed field comparison, Locate or SetRange, or the condition with a parameter in the SQL WHERE. Variant server: for a TFDTable in Live Data Window mode FireDAC puts the filter into the WHERE of the generated SELECT, so the input can reach the SQL. Proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant; confidence high with a user-input token such as Edit1.Text, else medium), Filtered/FilterOptions/OnFilterRecord set on the same receiver (medium), or only filter grammar in the literal (low, hidden by default). FilterSQL (Devart) and ServerFilter (FPC SQLDB) are SQL and reported by SCA003.",
+      "defaultSeverity": "Warning",
+      "type": "Vulnerability",
+      "tags": ["security", "injection", "dataset", "filter"],
+      "cwe": ["CWE-943", "CWE-89"],
+      "owasp": ["A03:2021-Injection"],
+      "detectorUnit": "uDataSetFilterInjection.pas",
+      "anchor": "assign",
+      "fixMode": "assisted",
+      "editorHelp": true,
+      "editorHelps": [
+        { "id": "SCA218", "effect": "changes", "slug": "mask-with-quotedstr" },
+        { "id": "SCA218.2", "effect": "changes", "slug": "force-number-inttostr-strtoint" },
+        { "id": "SCA218.3", "effect": "template", "slug": "copy-onfilterrecord-template-to-clipboard" },
+        { "id": "SCA218.4", "effect": "template", "slug": "copy-sql-condition-with-parameter-to-clipboard" },
+        { "id": "SCA218.5", "effect": "template", "slug": "copy-locate-call-to-clipboard" }
+      ],
+      "examples": {
+        "bad":  "FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';\nFDQuery1.Filtered := True;",
+        "good": "FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);\nFDQuery1.Filtered := True;"
+      },
+      "exceptions": [
+        {
+          "case": "Value escaped with QuotedStr, also in LIKE",
+          "why": "Doubling the apostrophe is the valid escape in the FireDAC, TExprParser and ADO filter grammars. Wildcards % and * in the input stay active - that is search semantics, not injection.",
+          "example": "FDQuery1.Filter := 'Name LIKE ' + QuotedStr('%' + Edit1.Text + '%');  // not reported"
+        },
+        {
+          "case": "Numbers, dates, constants and literals",
+          "why": "IntToStr, FloatToStr, DateToStr, BoolToStr, GUIDToString, x.ToString on an integer local and StrToInt(..).ToString cannot produce an apostrophe; constants and literal-only concatenations are fixed at compile time. Sanitizers, const-derived and sanitizer-derived locals follow the SCA003 rules.",
+          "example": "FDQuery1.Filter := 'ID = ' + IntToStr(StrToInt(Edit1.Text));  // not reported"
+        },
+        {
+          "case": "Whole filter taken from input (client-side)",
+          "why": "Filter := Edit1.Text without concatenation is a deliberate expert-filter feature: the user writes the whole expression and sees only rows of the local dataset. Reported only for the server variant (TFDTable).",
+          "example": "FDQuery1.Filter := Edit1.Text;  // not reported"
+        },
+        {
+          "case": "Operand at a field name position",
+          "why": "An operand outside the filter strings with no operator before it and a comparison (=, <>, <, >, LIKE, IN, IS) right after it, or inside [..] or \"..\", names the field, not a value. QuotedStr would turn it into a string literal and break the comparison; field names come from code or configuration. A variable before AND/OR without a comparison is a sub-filter and stays reported.",
+          "example": "Table.Filter := FieldName + ' = ' + QuotedStr(Edit1.Text);  // not reported"
+        },
+        {
+          "case": "File dialog filters",
+          "why": "Receivers declared as TOpenDialog, TSaveDialog, TFilterComboBox and similar, and literals with '|' or '*.' (description|mask syntax) are file filters, not dataset filters.",
+          "example": "OpenDialog1.Filter := 'Images|*.png;' + Extra;  // not reported"
+        },
+        {
+          "case": "Receiver not provable (with block, other class, other unit)",
+          "why": "A bare Filter := inside a with block, a receiver declared with a non-dataset class, and a receiver from another unit without Filtered/FilterOptions/OnFilterRecord in this unit and without filter grammar in the literal stay silent - the rule needs proof that the receiver is a dataset (known false negatives).",
+          "example": "with FDQuery1 do\n  Filter := 'Name = ''' + Edit1.Text + '''';  // not reported"
+        },
+        {
+          "case": "Filter text in the form file",
+          "why": "Filter = '...' in a .dfm is static text and cannot carry runtime input."
+        }
+      ],
+      "cleanCodeAttribute": "LAWFUL",
+      "impacts": [
+        { "softwareQuality": "SECURITY", "severity": "MEDIUM" }
       ]
     }
   ]

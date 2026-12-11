@@ -206,4 +206,23 @@ begin
   end;
 end;
 
+// Narrows the loaded orders to the customers that match the search text.
+// The text goes into the filter expression unescaped: "O'Brien" breaks the
+// filter, "x' OR customer <> '" shows every row (SCA218). The light bulb
+// masks the value with QuotedStr.
+procedure FilterOrders(Query: TFDQuery; Search: TEdit);
+begin
+  Query.Filter := 'customer LIKE ''%' + Search.Text + '%''';
+  Query.Filtered := True;
+end;
+
+// Shows one order by its number. The number comes from the search text
+// unchecked: "0 OR order_no > 0" shows every order (SCA218). The second
+// entry of the light bulb forces a number with IntToStr(StrToInt(..)).
+procedure FilterOrderNo(Query: TFDQuery; Search: TEdit);
+begin
+  Query.Filter := 'order_no = ' + Search.Text;
+  Query.Filtered := True;
+end;
+
 end.

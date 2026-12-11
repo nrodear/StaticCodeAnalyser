@@ -794,16 +794,52 @@ type
                                  //          Start im offenen Bereich). Hint, nur
                                  //          Formatierung (GExperts/CnWizards/JCF), nie
                                  //          das Kompilat. Nico-Entscheide 2026-11-06.
-    fkFragileNonAsciiIdentifier  // SCA207 - Bezeichner mit Nicht-ASCII-Buchstaben, den
+    fkFragileNonAsciiIdentifier, // SCA207 - Bezeichner mit Nicht-ASCII-Buchstaben, den
                                  //          Werkzeuge zerlegen: Delphi nur in UTF-8
                                  //          OHNE BOM (IDE/Formatter lesen ANSI),
                                  //          Warning; FPC jede Datei (nur ASCII-
                                  //          Bezeichner), Error. uSourceEncoding S4.
                                  //          Nico-Entscheide 2026-11-06.
+    fkUsesCanMoveToImpl,         // SCA208 - RESERVIERT, kein Detektor meldet es. Die
+                                 //          Nummer gehoert der zurueckgestellten
+                                 //          uses-interface->implementation-Regel
+                                 //          (Konzept_UsesInterfaceToImpl_2026-11-12);
+                                 //          der Platz haelt sie frei, weil die
+                                 //          Regel-ID Ord(Kind)+1 ist und die
+                                 //          Projektdatei-Familie mit SCA209 beginnt
+                                 //          (Nico-Entscheid E2 2026-12-11).
+    fkDprFormRefMissing,         // SCA209 - .dpr-Kommentar {Name: Art} fehlt oder ist
+                                 //          falsch (Name <> DFM-Wurzel, Art falsch).
+                                 //          Ohne ihn haelt die IDE die Unit fuer eine
+                                 //          reine Unit (Handtest H1). Nur Projekt-
+                                 //          Scans (uProjectDesignerRefs).
+    fkDprFormRefSuperfluous,     // SCA210 - .dpr-Kommentar an einer Unit ohne
+                                 //          Formdatei: die IDE fuehrt eine Phantom-
+                                 //          Form und schreibt sie in die .dproj.
+    fkDprojDesignInfoMissing,    // SCA211 - .dproj-<Form>/<DesignClass> fehlt (Hint,
+                                 //          die IDE heilt beim Speichern) oder
+                                 //          widerspricht (Warning, die .dproj gewinnt).
+    fkDprojDesignInfoSuperfluous,// SCA212 - .dproj-<Form>/<DesignClass> an einer Unit
+                                 //          ohne Formdatei.
+    fkDfmResourceMissing,        // SCA213 - Formular-Unit ohne Ressourcen-Direktive R *.dfm/*.fmx
+                                 //          (EResNotFound zur Laufzeit); jeder Scan.
+    fkFrameUnitNotInProject,     // SCA214 - eingebetteter Frame (inline) ohne Unit
+                                 //          bzw. ohne Frame-Eintrag im Projekt.
+    fkFormAncestorNotInProject,  // SCA215 - Vorfahr eines geerbten Formulars
+                                 //          (inherited) nicht im Projekt.
+    fkDprDprojUnitListMismatch,  // SCA216 - Unit nur in .dproj (Warning) bzw.
+                                 //          nur in .dpr (Hint).
+    fkCreateFormMismatch,        // SCA217 - Application.CreateForm fuer einen Frame oder
+                                 //          eine Klasse ohne Designer-Eintrag.
+    // SCA218 - TDataSet.Filter aus unmaskierter Eingabe zusammengesetzt
+    // (Filter-Injection; Variante client/server). Letzter Wert ohne
+    // Zeilenkommentar dahinter: das Gate compile_sanity liest Enum-Werte
+    // nur vor ',' bzw. ')'.
+    fkDataSetFilterInjection
   );
 
   // Set-Typ fuer Detector-Filter (Profile/EnabledKinds). Delphi-Sets
-  // tragen hoechstens 256 Elemente - aktuell sind 207 belegt (SCA207),
+  // tragen hoechstens 256 Elemente - aktuell sind 218 belegt (SCA218),
   // die Reserve ist also endlich: die Encoding-Familie allein brachte
   // 9 Kinds, die Attribut-Familie 5. Wer sich der Grenze naehert, muss
   // TFindingKinds, PFindingKinds und die Ord(K)+1-basierte SCA-ID-
@@ -1093,7 +1129,18 @@ const
     (Name: 'FunctionNameAsResult';       FindingType: ftCodeSmell;    DefaultSeverity: lsHint),    // fkFunctionNameAsResult
     (Name: 'FunctionNameRecursion';      FindingType: ftBug;          DefaultSeverity: lsError),   // fkFunctionNameRecursion
     (Name: 'FormatterMarker';            FindingType: ftCodeSmell;    DefaultSeverity: lsHint),    // fkFormatterMarker
-    (Name: 'FragileNonAsciiIdentifier';  FindingType: ftBug;          DefaultSeverity: lsWarning)  // fkFragileNonAsciiIdentifier
+    (Name: 'FragileNonAsciiIdentifier';  FindingType: ftBug;          DefaultSeverity: lsWarning), // fkFragileNonAsciiIdentifier
+    (Name: 'UsesCanMoveToImpl';          FindingType: ftCodeSmell;    DefaultSeverity: lsHint),    // fkUsesCanMoveToImpl (reserviert)
+    (Name: 'DprFormRefMissing';          FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprFormRefMissing
+    (Name: 'DprFormRefSuperfluous';      FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprFormRefSuperfluous
+    (Name: 'DprojDesignInfoMissing';     FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprojDesignInfoMissing
+    (Name: 'DprojDesignInfoSuperfluous'; FindingType: ftCodeSmell;    DefaultSeverity: lsHint),    // fkDprojDesignInfoSuperfluous
+    (Name: 'DfmResourceMissing';         FindingType: ftBug;          DefaultSeverity: lsWarning), // fkDfmResourceMissing
+    (Name: 'FrameUnitNotInProject';      FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFrameUnitNotInProject
+    (Name: 'FormAncestorNotInProject';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFormAncestorNotInProject
+    (Name: 'DprDprojUnitListMismatch';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprDprojUnitListMismatch
+    (Name: 'CreateFormMismatch';         FindingType: ftBug;          DefaultSeverity: lsWarning), // fkCreateFormMismatch
+    (Name: 'DataSetFilterInjection';     FindingType: ftVulnerability; DefaultSeverity: lsWarning)  // fkDataSetFilterInjection
   );
 
 // Convenience-Wrapper - delegieren auf KIND_META.

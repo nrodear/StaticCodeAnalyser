@@ -12,6 +12,11 @@
 //     TEditorContext (ViewContext, TopViewContext - Charge B, V3: die
 //     Code-Aktionen ohne Fund im Editor-Kontextmenue);
 //   * das Verzeichnis des aktiven Projekts (GetCurrentProjectDir);
+//   * Projektdateien (Familie SCA209-217, Konzept_ProjektFormEintraege
+//     4.5/4.6): .dpr/.dpk ueber das geladene Projekt zeigen (in
+//     OpenFileAtLine/ShowFileAtLine), .dproj/.groupproj in einem Texteditor
+//     ausserhalb der IDE (OpenInTextEditor) und erkennen, ob ein Projekt
+//     ungespeichert ist (ProjectStateUnsaved);
 //   * eine Zeile VOR eine Pufferzeile schreiben (InsertLineAbove - der
 //     Unterdrueck-Marker von Ctrl+Alt+S ohne Anbieter).
 //
@@ -109,7 +114,8 @@ type
     //
     // .dfm: wie ShowDfmAsTextAtLine; ofmDfmAsText nur, wenn die DFM danach
     // wirklich als Text gezeigt wird. .pas: wie ShowFileAtLine, nur dass
-    // die Datei auch bei LineNumber <= 0 geoeffnet wird.
+    // die Datei auch bei LineNumber <= 0 geoeffnet wird. .dpr/.dpk und
+    // .dproj/.groupproj wie ShowFileAtLine.
     class function OpenFileAtLine(const AbsPath: string;
                                   LineNumber: Integer): TOpenFileMode; static;
 
@@ -119,6 +125,11 @@ type
     // DFM-Zeilennummer in die .pas. Bei einem .pas-Befund wird vorher nur
     // EINES geschlossen: die DFM derselben Unit, wenn sie von einem
     // DFM-Sprung noch als freistehender Text offen ist.
+    // Projektdateien (SCA209-217): .dpr/.dpk nur ueber das GELADENE Projekt,
+    // dem sie gehoeren (wie "Projekt > Quelltext anzeigen") - nie per
+    // File-Open, das luede die Datei als Projekt; ohne solches Projekt
+    // False. .dproj/.groupproj: immer False ohne Aktion (die IDE zeigt sie
+    // nur als Projekt; den Texteditor startet OpenInTextEditor).
     class function ShowFileAtLine(const AbsPath: string;
                                   LineNumber: Integer): Boolean; static;
 
@@ -139,6 +150,28 @@ type
     // die .dfm zeigt; sonst bleibt der Caret unangetastet.
     class function ShowDfmAsTextAtLine(const AbsPath: string;
                                        LineNumber: Integer): Boolean; static;
+
+    // Oeffnet eine Datei in einem Texteditor AUSSERHALB der IDE - fuer
+    // .dproj/.groupproj, die die IDE nur als Projekt laedt (E5). Erst der
+    // in der analyser.ini eingerichtete externe Editor ([Editor]
+    // ExternalEditor/ExternalEditorArgs, derselbe wie in der EXE), sonst
+    // das Programm, mit dem Windows .txt-Dateien oeffnet, sonst notepad.exe.
+    // Die Zeile bekommt der Editor, wenn er eine Zeilensyntax kennt
+    // (uProjectFileNav.TextEditorArgs). False mit AError, wenn nichts
+    // startet. Startet nur - kein Warten, kein Fenster der IDE.
+    class function OpenInTextEditor(const AbsPath: string; LineNumber: Integer;
+      out AError: string): Boolean; static;
+
+    // Ist das Projekt bzw. die Gruppe AProjOrGroupFile in der IDE geladen
+    // und NICHT gespeichert (Konzept_ProjektFormEintraege 4.5)? Ungespeichert
+    // heisst: die Projekt-/Gruppendatei fehlt auf der Platte oder einer
+    // ihrer Editoren gilt als geaendert, die Projektoptionen sind geaendert,
+    // oder eine .pas des Projekts fehlt auf der Platte (neue Unit) bzw. ihr
+    // offenes Modul gilt als geaendert. Bei .groupproj zaehlen die Gruppe
+    // und jedes ihrer Projekte. False, wenn die Datei in der IDE nicht
+    // geladen ist (dann ist die Platte der einzige Stand) oder die
+    // ToolsAPI versagt - dann pruefen die Regeln wie in EXE und CLI.
+    class function ProjectStateUnsaved(const AProjOrGroupFile: string): Boolean; static;
 
     // Bringt LineNumber im aktuellen Top-EditView in die Mitte des
     // Editor-Fensters und setzt den Cursor dorthin. No-op bei
@@ -198,10 +231,15 @@ implementation
 
 uses
   Winapi.Windows,        // OutputDebugString; VOR System.SysUtils (FindClose-Falle)
+  Winapi.ShellAPI,       // ShellExecuteEx - externer Texteditor (OpenInTextEditor)
+  Winapi.ShLwApi,        // AssocQueryString - Standard-Texteditor des Systems
   System.SysUtils, System.IOUtils, System.Classes,
   System.Generics.Collections,
   uCrashDiag,            // EStackExhausted - nie verschlucken
   uEditorContextModel,   // ApplyEditorBlock, DecideModuleClose - der getestete Kern
+  uEditorCommand,        // TEditorCommand - eingerichteter externer Editor ([Editor])
+  uLocalization,         // _() - Fehlermeldung des eingerichteten Editors
+  uProjectFileNav,       // FindingFileOpenerOf, TextEditorArgs - welcher Oeffner
   uPathNormalize;        // Schluessel der Vergleichsstaende
 
 function IsDfmFile(const AFileName: string): Boolean;
@@ -885,6 +923,182 @@ begin
     RememberBaseline(SrcEditor);
 end;
 
+// ---- Projektdateien (Familie SCA209-217) --------------------------------
+
+function SamePath(const A, B: string): Boolean;
+begin
+  Result := (A <> '') and (B <> '')
+    and SameFileName(ExpandFileName(A), ExpandFileName(B));
+end;
+
+function SourceEditorFor(const AModule: IOTAModule;
+  const AbsPath: string): IOTASourceEditor;
+// Der Quelltext-Editor von AbsPath unter den Editoren eines Moduls; nil,
+// wenn das Modul die Datei nicht fuehrt.
+var
+  i  : Integer;
+  Ed : IOTASourceEditor;
+begin
+  Result := nil;
+  if not Assigned(AModule) then Exit;
+  for i := 0 to AModule.ModuleFileCount - 1 do
+    if Supports(AModule.ModuleFileEditors[i], IOTASourceEditor, Ed)
+       and SamePath(Ed.FileName, AbsPath) then
+      Exit(Ed);
+end;
+
+function LoadedProjectSourceEditor(const AbsPath: string): IOTASourceEditor;
+// Der Editor der .dpr/.dpk eines GELADENEN Projekts: das Projekt-Modul
+// fuehrt seinen Quelltext unter seinen Modul-Editoren (dort holt ihn auch
+// "Quelltext anzeigen"). Gesucht wird in den Projekten der Gruppe und - fuer
+// ein Paket ausserhalb der Gruppe - unter allen offenen Projekt-Modulen.
+var
+  ModSvc : IOTAModuleServices;
+  Group  : IOTAProjectGroup;
+  Proj   : IOTAProject;
+  i      : Integer;
+begin
+  Result := nil;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, ModSvc) then Exit;
+  Group := ModSvc.MainProjectGroup;
+  if Assigned(Group) then
+    for i := 0 to Group.ProjectCount - 1 do
+    begin
+      Result := SourceEditorFor(Group.Projects[i], AbsPath);
+      if Assigned(Result) then Exit;
+    end;
+  for i := 0 to ModSvc.ModuleCount - 1 do
+    if Supports(ModSvc.Modules[i], IOTAProject, Proj) then
+    begin
+      Result := SourceEditorFor(Proj, AbsPath);
+      if Assigned(Result) then Exit;
+    end;
+end;
+
+function ProjectSourceAtLine(const AbsPath: string; ALine: Integer): Boolean;
+// .dpr/.dpk nach vorn und Caret setzen - nur ueber das geladene Projekt,
+// nie per OpenFile (das luede die Datei als Projekt). True NUR, wenn danach
+// die oberste Ansicht die Datei zeigt: die Aufrufer zentrieren ueber die
+// oberste Ansicht (CenterCurrentViewOnLine).
+var
+  Src       : IOTASourceEditor;
+  EditorSvc : IOTAEditorServices;
+  View      : IOTAEditView;
+begin
+  Result := False;
+  Src := LoadedProjectSourceEditor(AbsPath);
+  if not Assigned(Src) then
+  begin
+    NavTrace('dpr: kein geladenes Projekt fuehrt ' + ExtractFileName(AbsPath));
+    Exit;
+  end;
+  Src.Show;
+  if ALine <= 0 then Exit;
+  if not Supports(BorlandIDEServices, IOTAEditorServices, EditorSvc) then Exit;
+  View := EditorSvc.TopView;
+  if not ViewShowsFile(View, AbsPath) then
+  begin
+    NavTrace('dpr: oberste Ansicht zeigt nicht ' + ExtractFileName(AbsPath));
+    Exit;
+  end;
+  Result := PlaceCaretInView(View, ALine);
+end;
+
+const
+  // Der Windows-Editor - liegt im Suchpfad jeder Windows-Installation.
+  NOTEPAD_EXE = 'notepad.exe';
+
+function SystemTextEditor: string;
+// Das Programm, mit dem Windows .txt-Dateien oeffnet - der Texteditor, den
+// der Nutzer gewaehlt hat. Den Standardhandler der .dproj selbst zu nehmen
+// ginge nicht: das ist die IDE. Ohne Zuordnung (oder bei einer App ohne
+// Programmdatei) notepad.exe, das ShellExecuteEx ueber den Suchpfad findet.
+var
+  Buf : array[0..1023] of Char;
+  Len : DWORD;
+begin
+  Result := '';
+  Len := Length(Buf);
+  if Succeeded(AssocQueryString(ASSOCF_NOTRUNCATE, ASSOCSTR_EXECUTABLE,
+       '.txt', 'open', @Buf[0], @Len)) then
+    Result := PChar(@Buf[0]);
+  if (Result = '') or not FileExists(Result) then
+    Result := NOTEPAD_EXE;
+end;
+
+function LaunchDetached(const AExe, AParams: string; out AError: string): Boolean;
+// Programm und Argumente STRIKT getrennt (lpFile/lpParameters, wie
+// TForm2.LaunchProcess der EXE und die Abhilfe von SCA163) - ein Pfad aus
+// der INI kann keine zweite Anweisung einschleusen. SEE_MASK_FLAG_NO_UI:
+// kein Fehlerdialog der Shell ueber der IDE, der Fehler geht an AError.
+var
+  SEI : TShellExecuteInfo;
+begin
+  AError := '';
+  FillChar(SEI, SizeOf(SEI), 0);
+  SEI.cbSize := SizeOf(SEI);
+  SEI.fMask  := SEE_MASK_FLAG_NO_UI;
+  SEI.lpVerb := 'open';
+  SEI.lpFile := PChar(AExe);
+  if AParams <> '' then
+    SEI.lpParameters := PChar(AParams);
+  SEI.nShow := SW_SHOWNORMAL;
+  Result := ShellExecuteEx(@SEI);
+  if not Result then
+    AError := SysErrorMessage(GetLastError);
+end;
+
+function ModuleHasUnsavedEditor(const AModule: IOTAModule): Boolean;
+// Irgendein Editor des Moduls (Quelltext, Formular, Projektdatei) gilt als
+// geaendert.
+var
+  i  : Integer;
+  Ed : IOTAEditor;
+begin
+  Result := False;
+  if not Assigned(AModule) then Exit;
+  for i := 0 to AModule.ModuleFileCount - 1 do
+  begin
+    Ed := AModule.ModuleFileEditors[i];
+    if Assigned(Ed) and Ed.Modified then Exit(True);
+  end;
+end;
+
+function ProjectUnsaved(const AModSvc: IOTAModuleServices;
+  const AProject: IOTAProject; out AWhat: string): Boolean;
+// Vertrag an TIDEEditor.ProjectStateUnsaved. AWhat nennt fuer die Spur die
+// Datei, an der es hing. Nur .pas-Eintraege zaehlen: die Modulliste fuehrt
+// auch requires-Pakete (.dcp) und Ressourcen, die keine Unit-Datei haben.
+var
+  i     : Integer;
+  Info  : IOTAModuleInfo;
+  FN    : string;
+  Opts  : IOTAProjectOptions;
+begin
+  Result := True;
+  AWhat  := ExtractFileName(AProject.FileName);
+  if not FileExists(AProject.FileName) then Exit;
+  if ModuleHasUnsavedEditor(AProject) then Exit;
+  Opts := AProject.ProjectOptions;
+  if Assigned(Opts) and Opts.ModifiedState then Exit;
+  for i := 0 to AProject.GetModuleCount - 1 do
+  begin
+    Info := AProject.GetModule(i);
+    if not Assigned(Info) then Continue;
+    FN := Info.FileName;
+    if not SameText(ExtractFileExt(FN), '.pas') then Continue;
+    // Ein relativer Eintrag gilt relativ zur Projektdatei - sonst meldete
+    // FileExists gegen das Arbeitsverzeichnis der IDE eine "neue Unit".
+    if ExtractFileDrive(FN) = '' then
+      FN := ExpandFileName(ExtractFilePath(AProject.FileName) + FN);
+    AWhat := ExtractFileName(FN);
+    if not FileExists(FN) then Exit;
+    if ModuleHasUnsavedEditor(AModSvc.FindModule(FN)) then Exit;
+  end;
+  AWhat  := '';
+  Result := False;
+end;
+
 var
   // Eine Navigation laeuft: die Rueckfrage der IDE beim Schliessen ist
   // modal, ein Timer-Tick einer Fundliste kaeme sonst mitten hinein.
@@ -1103,10 +1317,20 @@ begin
   Result := ofmRegular;
   if not EnterNav(AbsPath) then Exit;
   try
-    if not IsDfmFile(AbsPath) then
-      UnitAtLine(AbsPath, LineNumber)
-    else if DfmTextAtLine(AbsPath, LineNumber) then
-      Result := ofmDfmAsText;
+    // .dproj/.groupproj: nichts - die IDE oeffnete sie als Projekt; den
+    // Texteditor startet nur ein ausdrueckliches Oeffnen (OpenInTextEditor).
+    if IsDfmFile(AbsPath) then
+    begin
+      if DfmTextAtLine(AbsPath, LineNumber) then
+        Result := ofmDfmAsText;
+    end
+    else
+      case FindingFileOpenerOf(AbsPath) of
+        ffoProjectSource : ProjectSourceAtLine(AbsPath, LineNumber);
+        ffoProjectXml    : ;
+      else
+        UnitAtLine(AbsPath, LineNumber);
+      end;
   finally
     GNavBusy := False;
   end;
@@ -1130,13 +1354,114 @@ begin
   Result := False;
   if (AbsPath = '') or (LineNumber <= 0) or not EnterNav(AbsPath) then Exit;
   try
+    // .dproj/.groupproj: False ohne Aktion - auch die Vorschau beim
+    // Durchblaettern der Fundliste ruft hier; ein externes Programm bei
+    // jedem Pfeiltasten-Schritt waere aufdringlich, und OpenFile luede die
+    // Datei als Projekt (vor SCA209-217 kamen hier nie Projektdateien an).
     if IsDfmFile(AbsPath) then
       Result := DfmTextAtLine(AbsPath, LineNumber)
     else
-      Result := UnitAtLine(AbsPath, LineNumber);
+      case FindingFileOpenerOf(AbsPath) of
+        ffoProjectSource : Result := ProjectSourceAtLine(AbsPath, LineNumber);
+        ffoProjectXml    : Result := False;
+      else
+        Result := UnitAtLine(AbsPath, LineNumber);
+      end;
   finally
     GNavBusy := False;
   end;
+end;
+
+class function TIDEEditor.OpenInTextEditor(const AbsPath: string;
+  LineNumber: Integer; out AError: string): Boolean;
+var
+  Spec : TEditorSpec;
+  Exe  : string;
+begin
+  Result := False;
+  AError := '';
+  if AbsPath = '' then Exit;
+  Spec := TEditorCommand.Load;
+  if Spec.Exe <> '' then
+  begin
+    // Eingerichtet, aber untauglich: eine Fehlbedienung, die der Nutzer
+    // sehen muss - nicht still auf einen anderen Editor ausweichen (wie
+    // TForm2.OpenFindingAt der EXE).
+    if not TEditorCommand.IsLaunchableExe(Spec.Exe) then
+    begin
+      AError := Format(_('Configured editor cannot be started: %s'), [Spec.Exe]);
+      Exit;
+    end;
+    Result := LaunchDetached(Spec.Exe,
+      TEditorCommand.Expand(Spec.ArgsTpl, AbsPath, LineNumber), AError);
+    Exit;
+  end;
+  Exe := SystemTextEditor;
+  Result := LaunchDetached(Exe, TextEditorArgs(Exe, AbsPath, LineNumber), AError);
+  // Eine Store-App als .txt-Programm (Windows 11: der neue Editor unter
+  // WindowsApps) laesst sich ueber ihren Programmpfad oft nicht starten -
+  // dann der Windows-Editor ueber den Suchpfad, den es immer gibt.
+  if not Result and not SameText(Exe, NOTEPAD_EXE) then
+  begin
+    Exe := NOTEPAD_EXE;
+    Result := LaunchDetached(Exe, TextEditorArgs(Exe, AbsPath, LineNumber), AError);
+  end;
+  NavTrace(Format('texteditor: %s %s:%d ok=%s', [ExtractFileName(Exe),
+    ExtractFileName(AbsPath), LineNumber, BoolToStr(Result, True)]));
+end;
+
+class function TIDEEditor.ProjectStateUnsaved(
+  const AProjOrGroupFile: string): Boolean;
+var
+  ModSvc : IOTAModuleServices;
+  Group  : IOTAProjectGroup;
+  i      : Integer;
+  What   : string;
+begin
+  Result := False;
+  What   := '';
+  if not IsProjectScanTarget(AProjOrGroupFile) then Exit;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, ModSvc) then Exit;
+  try
+    Group := ModSvc.MainProjectGroup;
+    if not Assigned(Group) then Exit;
+    if SameText(ExtractFileExt(Trim(AProjOrGroupFile)), '.groupproj') then
+    begin
+      // Nur die geladene Gruppe zaehlt; eine andere .groupproj kennt die
+      // IDE nicht, dort ist die Platte der Stand.
+      if not SamePath(Group.FileName, Trim(AProjOrGroupFile)) then Exit;
+      What   := ExtractFileName(Group.FileName);
+      Result := not FileExists(Group.FileName) or ModuleHasUnsavedEditor(Group);
+      i := 0;
+      while not Result and (i < Group.ProjectCount) do
+      begin
+        Result := ProjectUnsaved(ModSvc, Group.Projects[i], What);
+        Inc(i);
+      end;
+    end
+    else
+      for i := 0 to Group.ProjectCount - 1 do
+        if SamePath(Group.Projects[i].FileName, Trim(AProjOrGroupFile)) then
+        begin
+          Result := ProjectUnsaved(ModSvc, Group.Projects[i], What);
+          Break;
+        end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // Die ToolsAPI hat keine eigene Fehlerklasse. Ohne gesicherte Antwort
+    // laufen die Regeln wie in EXE und CLI - lieber ein Fund, der beim
+    // Speichern verschwindet, als still fehlende Pruefungen.
+    on E: Exception do
+    begin
+      NavTrace('projekt: Speicherstand nicht lesbar - ' + E.Message);
+      Result := False;
+    end;
+  end;
+  if Result then
+    NavTrace('projekt: ungespeichert (' + What + ') - Projektdatei-'
+      + 'Pruefungen uebersprungen: ' + ExtractFileName(AProjOrGroupFile));
 end;
 
 class function TIDEEditor.ShowFileCenteredAtLine(const AbsPath: string;

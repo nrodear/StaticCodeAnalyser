@@ -50,6 +50,11 @@ type
     // E4 C (2026-11-14): nach der Unterdrueckungs-Pruefung bleibt kein
     // Fund-Datei-Text im Text-Cache; die Unterdrueckung wirkt wie zuvor.
     [Test] procedure ApplyToFindings_ReleasesFileTextPerFile;
+    // Projektdatei-Familie SCA209-217 (Konzept_ProjektFormEintraege E3):
+    // kein Marker in .dproj/.groupproj (XML ohne '//'), keiner fuer einen
+    // Fund der Familie (sie liest keine Marker); ein gewoehnlicher Fund in
+    // der .dpr bekommt seinen Zeilenmarker weiter.
+    [Test] procedure ProjectFiles_XmlAndFamilyRejected_DprOtherwiseAllowed;
   end;
 
 implementation
@@ -335,6 +340,34 @@ begin
   finally
     TStaticFiles.ScanDialect := Alt;
   end;
+end;
+
+procedure TTestMarkerTarget.ProjectFiles_XmlAndFamilyRejected_DprOtherwiseAllowed;
+var
+  Dpr, Dproj, Why : string;
+  T               : TMarkerTarget;
+begin
+  Dpr   := WriteFile('Project1.dpr', 'program Project1;'#13#10 +
+    'uses'#13#10 + '  Unit1 in ''Unit1.pas'';'#13#10 + 'begin'#13#10 +
+    'end.'#13#10);
+  Dproj := WriteFile('Project1.dproj', '<Project>'#13#10 +
+    '  <ItemGroup>'#13#10 + '    <DCCReference Include="Unit1.pas"/>'#13#10 +
+    '  </ItemGroup>'#13#10 + '</Project>'#13#10);
+  Assert.IsFalse(TSuppression.MarkerTargetFor(Dproj, 3,
+    fkDprojDesignInfoMissing, T, Why), '.dproj: kein Marker');
+  Assert.IsTrue(Why <> '', 'mit Grund (.dproj)');
+  Assert.IsFalse(TSuppression.MarkerTargetFor(
+    ChangeFileExt(Dproj, '.groupproj'), 3, fkHardcodedIpAddress, T, Why),
+    '.groupproj: kein Marker, egal welche Regel');
+  Assert.IsFalse(TSuppression.MarkerTargetFor(Dpr, 3, fkDprFormRefMissing,
+    T, Why), 'SCA209 liest keine Marker');
+  Assert.IsTrue(Why <> '', 'mit Grund (Familie)');
+  Assert.IsFalse(TSuppression.MarkerTargetFor(Dpr, 3, fkCreateFormMismatch,
+    T, Why), 'SCA217 liest keine Marker');
+  Assert.IsTrue(TSuppression.MarkerTargetFor(Dpr, 3, fkHardcodedIpAddress,
+    T, Why), Why);
+  Assert.AreEqual(Dpr, T.HostFile, 'gewoehnlicher Fund: Marker in die .dpr');
+  Assert.AreEqual<Integer>(3, T.Line);
 end;
 
 initialization

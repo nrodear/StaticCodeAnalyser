@@ -232,6 +232,10 @@
         <DCCReference Include="uTestSourceEncoding.pas"/>
         <DCCReference Include="uTestProjectFiles.pas"/>
         <DCCReference Include="uTestNotIncludedInProject.pas"/>
+        <DCCReference Include="uTestProjectDesignerFacts.pas"/>
+        <DCCReference Include="uTestProjectDesignerRefs.pas"/>
+        <DCCReference Include="uTestFilterExprFacts.pas"/>
+        <DCCReference Include="uTestDataSetFilterInjection.pas"/>
         <DCCReference Include="uTestOwnershipSinks.pas"/>
         <DCCReference Include="uTestVisibilityCheck.pas"/>
         <DCCReference Include="uTestSynchronizeInDestructor.pas"/>
@@ -254,6 +258,7 @@
         <DCCReference Include="uTestFindingKeyPolicy.pas"/>
         <DCCReference Include="uTestBulbDecision.pas"/>
         <DCCReference Include="uTestFindingSourcePick.pas"/>
+        <DCCReference Include="uTestProjectFileNav.pas"/>
         <DCCReference Include="uTestFindingFileIndex.pas"/>
         <DCCReference Include="uTestMarkerTarget.pas"/>
         <DCCReference Include="uTestPerfHotspots.pas"/>

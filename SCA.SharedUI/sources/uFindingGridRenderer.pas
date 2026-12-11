@@ -172,6 +172,10 @@ type
   TFindingJumpOutcome = (
     fjoOpened,      // .pas: Datei vorn, Caret auf der Fundzeile
     fjoDfmAsText,   // .dfm: als Text vorn, Caret auf der Fundzeile
+    fjoTextEditor,  // .dproj/.groupproj (oder .dpr ohne geladenes Projekt):
+                    // an einen externen Texteditor uebergeben - die IDE
+                    // zeigte sie nur als Projekt (Konzept_ProjektForm-
+                    // Eintraege 4.6, E5)
     fjoNotOpened);  // kein Sprung - der Editor zeigt, was er vorher zeigte
 
 const
@@ -573,6 +577,7 @@ begin
   case AOutcome of
     fjoOpened    : Result := Format(_('Opened: %s  Line: %d'), [Name, ALine]);
     fjoDfmAsText : Result := Format(_('DFM as text: %s  Line: %d'), [Name, ALine]);
+    fjoTextEditor: Result := Format(_('Opened in text editor: %s  Line: %d'), [Name, ALine]);
   else
     begin
       // Ein Fund ohne Zeile meldet keine "Line: 0" - die liest sich wie

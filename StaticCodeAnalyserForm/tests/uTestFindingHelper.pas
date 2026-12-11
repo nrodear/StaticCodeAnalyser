@@ -21,6 +21,8 @@ uses
   uLoopPastHighBound,    // SCA203 - liest die Code-Sicht (FindingsOfFile)
   uFunctionNameResult,   // SCA204/SCA205 - liest den Quelltext (FindingsOfFile)
   uFormatterMarker,      // SCA206 - liest den Dateitext (FindingsOfFile)
+  uProjectDesignerRefs,  // SCA213 - liest Dateitext und gleichnamige .dfm/.fmx
+  uDataSetFilterInjection, // SCA218 - AST-only (FindingsOf)
   uTodoComment, uEmptyMethod, uFieldLeak, uDuplicateBlock,
   uCyclomaticComplexity, uWithStatement,
   uGotoStatement, uTabulationCharacter, uTooLongLine, uTrailingWhitespace,
@@ -159,6 +161,7 @@ begin
       TLeakDetector2.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TEmptyExceptDetector2.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TSQLInjectionDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
+      TDataSetFilterInjectionDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       THardcodedSecretDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TFormatMismatchDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TConcatToFormatDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
@@ -315,6 +318,9 @@ begin
         // SCA206: eigener Kommentar-Lauf ueber den Dateitext (AcquireLines),
         // der AST bleibt ungenutzt.
         TFormatterMarkerDetector.AnalyzeUnit(Root, TempPath, Result);
+        // SCA213: braucht die gleichnamige .dfm neben der Datei - bei der
+        // Temp-Kopie schweigt er; Tests rufen ihn direkt auf Fixtures.
+        TDfmResourceMissingDetector.AnalyzeUnit(Root, TempPath, Result);
         TAssertMessageDetector.AnalyzeUnit(Root, TempPath, Result);
         TExplicitTObjectInheritanceDetector.AnalyzeUnit(Root, TempPath, Result);
         TGroupedDeclarationDetector.AnalyzeUnit(Root, TempPath, Result);
