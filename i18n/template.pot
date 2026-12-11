@@ -36,7 +36,7 @@ msgid "   ... %d more matches - refine the search"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2833
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:843
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:848
 msgid " - no changed .pas files"
 msgstr ""
 
@@ -371,7 +371,7 @@ msgstr ""
 msgid "%d declarations of %s in the class - overload?"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:847
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:852
 msgid "%d file(s) - running..."
 msgstr ""
 
@@ -1223,7 +1223,7 @@ msgid "Also at line(s): %s"
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:575
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:828
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:833
 msgid "An analysis is already running."
 msgstr ""
 
@@ -1252,7 +1252,7 @@ msgid "Analysing %d changed file(s). %s"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1516
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:814
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:819
 msgid "Analysing: "
 msgstr ""
 
@@ -1260,7 +1260,7 @@ msgstr ""
 msgid "Analysing: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:713
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:718
 msgid "Analysis cancelled - no new findings loaded"
 msgstr ""
 
@@ -1268,7 +1268,7 @@ msgstr ""
 msgid "Analysis cancelled."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:760
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:765
 msgid "Analysis error - see the status bar."
 msgstr ""
 
@@ -1276,8 +1276,8 @@ msgstr ""
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1558
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2876
 #: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:681
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:707
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:787
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:712
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:792
 msgid "Analysis error: "
 msgstr ""
 
@@ -1719,7 +1719,7 @@ msgid "Configure external editor..."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:2254
-#: StaticCodeAnalyserIDE/uIDEEditorIntegration.pas:1404
+#: StaticCodeAnalyserIDE/uIDEEditorIntegration.pas:1392
 msgid "Configured editor cannot be started: %s"
 msgstr ""
 
@@ -2855,7 +2855,7 @@ msgstr ""
 msgid "MinSeverity \"%s\" - active on next analysis run"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:711
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:716
 msgid "More than %d files found - scan cancelled."
 msgstr ""
 
@@ -2989,17 +2989,17 @@ msgid "Non-ASCII character in identifier - homoglyph / confusable risk"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1674
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:758
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:763
 msgid "Not enough memory - see the status bar."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1682
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:773
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:778
 msgid "Not enough memory: the scan of %d files was aborted and its partial results discarded. Narrow the folder or use the 64-bit command line (StaticCodeAnalyser.d12.exe --path ...)."
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:1690
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:781
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:786
 msgid "Not enough memory: the scan was aborted and its partial results discarded. Narrow the folder or use the 64-bit command line (StaticCodeAnalyser.d12.exe --path ...)."
 msgstr ""
 
@@ -3206,7 +3206,7 @@ msgstr ""
 msgid "Project profiles not loaded, the scan runs without them: %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:718
+#: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:723
 msgid "Project unsaved - project file checks skipped"
 msgstr ""
 
