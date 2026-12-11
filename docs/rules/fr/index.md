@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Catalogue de règles
 
-Les 217 règles de détection. Cliquez sur un identifiant pour le détail complet.
+Les 218 règles de détection. Cliquez sur un identifiant pour le détail complet.
 
 | ID | Nom | Sévérité | Type | Détecteur |
 |---|---|---|---|---|
@@ -221,6 +221,7 @@ Les 217 règles de détection. Cliquez sur un identifiant pour le détail comple
 | [SCA215](SCA215.md) | Fiche héritée dont l'ancêtre n'est pas dans le projet | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA216](SCA216.md) | Unité listée dans un seul des fichiers .dpr et .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA217](SCA217.md) | Application.CreateForm pour un cadre ou une classe sans entrée de concepteur | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA218](SCA218.md) | Filtre de jeu de données construit à partir d'une saisie non échappée | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
 
 ---
 

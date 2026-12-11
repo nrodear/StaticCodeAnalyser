@@ -108,7 +108,8 @@
       "MissingUnitHeader",
       "DfmTabOrderConflict",
       "DfmComponentUnused",
-      "DfmDeadEvent"
+      "DfmDeadEvent",
+      "DataSetFilterInjection"
     ]
   }
 }

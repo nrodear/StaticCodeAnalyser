@@ -829,14 +829,17 @@ type
                                  //          (inherited) nicht im Projekt.
     fkDprDprojUnitListMismatch,  // SCA216 - Unit nur in .dproj (Warning) bzw.
                                  //          nur in .dpr (Hint).
-    // SCA217 - Application.CreateForm fuer einen Frame oder eine Klasse ohne
-    // Designer-Eintrag. Letzter Wert ohne Zeilenkommentar dahinter: das
-    // Gate compile_sanity liest Enum-Werte nur vor ',' bzw. ')'.
-    fkCreateFormMismatch
+    fkCreateFormMismatch,        // SCA217 - Application.CreateForm fuer einen Frame oder
+                                 //          eine Klasse ohne Designer-Eintrag.
+    // SCA218 - TDataSet.Filter aus unmaskierter Eingabe zusammengesetzt
+    // (Filter-Injection; Variante client/server). Letzter Wert ohne
+    // Zeilenkommentar dahinter: das Gate compile_sanity liest Enum-Werte
+    // nur vor ',' bzw. ')'.
+    fkDataSetFilterInjection
   );
 
   // Set-Typ fuer Detector-Filter (Profile/EnabledKinds). Delphi-Sets
-  // tragen hoechstens 256 Elemente - aktuell sind 217 belegt (SCA217),
+  // tragen hoechstens 256 Elemente - aktuell sind 218 belegt (SCA218),
   // die Reserve ist also endlich: die Encoding-Familie allein brachte
   // 9 Kinds, die Attribut-Familie 5. Wer sich der Grenze naehert, muss
   // TFindingKinds, PFindingKinds und die Ord(K)+1-basierte SCA-ID-
@@ -1136,7 +1139,8 @@ const
     (Name: 'FrameUnitNotInProject';      FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFrameUnitNotInProject
     (Name: 'FormAncestorNotInProject';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFormAncestorNotInProject
     (Name: 'DprDprojUnitListMismatch';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprDprojUnitListMismatch
-    (Name: 'CreateFormMismatch';         FindingType: ftBug;          DefaultSeverity: lsWarning)  // fkCreateFormMismatch
+    (Name: 'CreateFormMismatch';         FindingType: ftBug;          DefaultSeverity: lsWarning), // fkCreateFormMismatch
+    (Name: 'DataSetFilterInjection';     FindingType: ftVulnerability; DefaultSeverity: lsWarning)  // fkDataSetFilterInjection
   );
 
 // Convenience-Wrapper - delegieren auf KIND_META.

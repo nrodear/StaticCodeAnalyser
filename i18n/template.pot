@@ -100,8 +100,8 @@ msgstr ""
 msgid "\"%s\" between Create(True) and Resume - Resume could run more than once or for another thread"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2411
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2457
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2413
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2459
 msgid "\"%s\" comes from the project file %s and is read-only."
 msgstr ""
 
@@ -149,11 +149,11 @@ msgstr ""
 msgid "\"%s\" is \"%s\" - a linker, a library or C code binds the routine by its exact name"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2402
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2404
 msgid "\"%s\" is a built-in profile and cannot be changed."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2451
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2453
 msgid "\"%s\" is a built-in profile."
 msgstr ""
 
@@ -558,7 +558,7 @@ msgstr ""
 msgid "%s carries %d arguments here, the RTL form without TFormatSettings has %d"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2118
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2120
 msgid "%s contains \"%s\" in several spellings - the alphabetically last one wins."
 msgstr ""
 
@@ -669,8 +669,17 @@ msgstr ""
 msgid "%s is a member of %s - the method can implement it"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1148
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1154
+msgid "%s is a number already"
+msgstr ""
+
 #: reDelphix/source/uRdxHomoglyphFix.pas:601
 msgid "%s is a reserved word"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1104
+msgid "%s is a table component - this needs a query component"
 msgstr ""
 
 #: reDelphix/source/uRdxFixRunner.pas:1008
@@ -800,7 +809,7 @@ msgstr ""
 msgid "%s is not a pointer type of the RTL with one target type"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1919
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1921
 msgid "%s is not a valid JSON object."
 msgstr ""
 
@@ -916,6 +925,12 @@ msgstr ""
 msgid "%s on the reported line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:836
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1172
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1177
+msgid "%s stands at a field name position, not at a value"
+msgstr ""
+
 #: reDelphix/source/uRdxCharEscapeFix.pas:466
 msgid "%s stands in a compiler directive - deleting it would change the directive; %s"
 msgstr ""
@@ -936,12 +951,22 @@ msgstr ""
 msgid "%s stands in code, not in a string or comment - %s"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1160
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1167
+msgid "%s stands in quotes - masking with QuotedStr fits"
+msgstr ""
+
 #: reDelphix/source/uRdxPlacesRunner.pas:1608
 msgid "%s stands in uses only under a compiler condition (line %d), not in every branch around this place; %s"
 msgstr ""
 
 #: reDelphix/source/uRdxFormatSettingsFix.pas:577
 msgid "%s stands without an argument list - no call"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:841
+#: reDelphix/source/uRdxFilterQuoteFix.pas:982
+msgid "%s stands without quotes in the filter - for a number use the second entry"
 msgstr ""
 
 #: reDelphix/source/uRdxInheritedFixes.pas:237
@@ -1012,7 +1037,7 @@ msgstr ""
 msgid "%s.Resume is the body of a loop or with statement (\"%s\" before it)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:881
+#: reDelphix/source/uRdxActionCore.pas:954
 msgid "%s: no fixMode in the rule catalog"
 msgstr ""
 
@@ -1028,7 +1053,7 @@ msgstr ""
 msgid "%s; line %d calls %s of the same family without TFormatSettings.Invariant - change it along with this one, otherwise values written there and read or compared here (or the other way round) no longer match"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3546
+#: reDelphix/source/uRdxFixTable.pas:3638
 msgid "(changes behavior)"
 msgstr ""
 
@@ -1100,7 +1125,7 @@ msgstr ""
 msgid "@%s in line %d - the pointer can change"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2393
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2395
 #: SCA.SharedUI/sources/uProfileViewer.pas:707
 msgid "A profile without rules would find nothing."
 msgstr ""
@@ -1131,31 +1156,31 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add \"%s;\" to the declaration"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add \"raise;\" to the empty exception handler"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add a category name to the attribute"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add a reason to [Ignore]"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Add an else branch that raises an exception"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add an empty else branch"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Add raise; to the empty except block"
 msgstr ""
 
@@ -1214,7 +1239,7 @@ msgstr ""
 msgid "AllocMem without assignment - the buffer cannot be tracked"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2388
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2390
 msgid "Allowed characters: letters, digits, hyphen, underscore and dot."
 msgstr ""
 
@@ -1293,6 +1318,10 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:1102
+msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
+msgstr ""
+
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:573
 msgid "Applies to the plugin user interface only - detector messages, findings and exports are never translated. The list holds the built-in translations plus every i18n\\<code>.po file placed next to the plugin BPL. Captions already on screen switch after an IDE restart."
 msgstr ""
@@ -1338,11 +1367,11 @@ msgstr ""
 msgid "Assert(..) does not close on its line"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Assign a free TabOrder value"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Assign the condition to %s directly"
 msgstr ""
 
@@ -1469,9 +1498,9 @@ msgstr ""
 msgid "Bugs"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:507
-#: reDelphix/source/uRdxActionCore.pas:524
-#: reDelphix/source/uRdxFixTable.pas:3561
+#: reDelphix/source/uRdxActionCore.pas:520
+#: reDelphix/source/uRdxActionCore.pas:537
+#: reDelphix/source/uRdxFixTable.pas:3653
 msgid "Build Format() from concatenation"
 msgstr ""
 
@@ -1499,15 +1528,15 @@ msgstr ""
 msgid "CSV saved: %s (%d entries)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Call %s first in the constructor"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Call Randomize in the initialization section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Call inherited last in the destructor"
 msgstr ""
 
@@ -1535,7 +1564,7 @@ msgstr ""
 msgid "Cannot open or find the file in the editor"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1911
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1913
 msgid "Cannot read %s: %s"
 msgstr ""
 
@@ -1543,7 +1572,7 @@ msgstr ""
 msgid "Cardinal/Integer subtraction on pointers truncates upper 32 bits on Win64"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Cast %s to Int64 before multiplying"
 msgstr ""
 
@@ -1758,9 +1787,23 @@ msgstr ""
 msgid "Copy Jira issue"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:536
-#: reDelphix/source/uRdxActionCore.pas:542
-#: reDelphix/source/uRdxActionCore.pas:548
+#: reDelphix/source/uRdxActionCore.pas:802
+msgid "Copy Locate call to clipboard"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:790
+#: reDelphix/source/uRdxActionCore.pas:792
+msgid "Copy OnFilterRecord template to clipboard"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:797
+#: reDelphix/source/uRdxActionCore.pas:799
+msgid "Copy SQL condition with parameter to clipboard"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:553
+#: reDelphix/source/uRdxActionCore.pas:559
+#: reDelphix/source/uRdxActionCore.pas:565
 msgid "Copy parameterized template to clipboard"
 msgstr ""
 
@@ -1890,7 +1933,7 @@ msgstr ""
 msgid "Debug output left in production code"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Declare parameter %s as const"
 msgstr ""
 
@@ -1902,7 +1945,7 @@ msgstr ""
 msgid "Default() exists only from Delphi 2009 or FPC 3.0 on - the file shows traces of older compilers (%s, line %d); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete commented-out code"
 msgstr ""
 
@@ -1914,27 +1957,27 @@ msgstr ""
 msgid "Delete profile \"%s\"?"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete the dead event binding"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Delete the debug output"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete the unreachable code: %s line(s)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete the unused component"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete unused private method %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Delete unused routine %s"
 msgstr ""
 
@@ -2130,8 +2173,12 @@ msgstr ""
 msgid "Errors: %d, Warnings: %d, Hints: %d"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Evaluate the condition outside Assert"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:926
+msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:1146
@@ -2192,6 +2239,10 @@ msgstr ""
 msgid "FieldByName in loop - cache the TField reference outside"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:923
+msgid "Fields in the class:"
+msgstr ""
+
 #: SCA.Engine/sources/Output/uClaudePrompt.pas:332
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:270
 #: SCA.SharedUI/sources/uFindingGridRenderer.pas:536
@@ -2225,7 +2276,7 @@ msgstr ""
 msgid "File not found: "
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1894
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1896
 msgid "File not found: %s"
 msgstr ""
 
@@ -2280,6 +2331,10 @@ msgstr ""
 msgid "Float format spec without TFormatSettings - locale-dependent decimal separator"
 msgstr ""
 
+#: reDelphix/source/uRdxFixTable.pas:3630
+msgid "Force a number: IntToStr(StrToInt(%s))"
+msgstr ""
+
 #: SCA.Engine/sources/Output/uFixHint.pas:552
 msgid "Format() placeholder count does not match argument count"
 msgstr ""
@@ -2296,7 +2351,7 @@ msgstr ""
 msgid "Formatter marker {*)} has no opening {(*} - it closes nothing, the code above it is formatted"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Free %s in a try/finally block"
 msgstr ""
 
@@ -2305,11 +2360,11 @@ msgid "Free is outside the protecting finally block"
 msgstr ""
 
 #: reDelphix/source/uRdxContextRunner.pas:290
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "Free now also runs on an exception and on Exit - the lines in between move into the try part"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Free the buffer %s in a try/finally block"
 msgstr ""
 
@@ -2322,7 +2377,7 @@ msgstr ""
 msgid "FreeAndNil sets %s to nil before the destructor runs"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "FreeMem now also runs on an exception and on Exit - the lines in between move into the try part"
 msgstr ""
 
@@ -2338,7 +2393,7 @@ msgstr ""
 msgid "Function return value is not freed by the caller"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Generate a new GUID"
 msgstr ""
 
@@ -2366,7 +2421,7 @@ msgstr ""
 msgid "Gray (neutral)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Group the digits with \"_\""
 msgstr ""
 
@@ -2520,11 +2575,11 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Initialize Result first: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Initialize Result with %s"
 msgstr ""
 
@@ -2532,20 +2587,24 @@ msgstr ""
 msgid "Input control sits directly on the form - wrap it in a panel"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Insert a documentation skeleton"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Insert a header comment placeholder"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Insert a new GUID"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3415
 msgid "Insert suppression marker"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:936
+msgid "Instead of the Filter line:"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:3716
@@ -2560,7 +2619,7 @@ msgstr ""
 msgid "Interface type without \"I\" prefix"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Introduce local constant for %s"
 msgstr ""
 
@@ -2686,7 +2745,7 @@ msgstr ""
 msgid "Length(...) >= 0 is always True (Length is never negative)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Let the loop run %s"
 msgstr ""
 
@@ -2713,7 +2772,7 @@ msgstr ""
 msgid "Line"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:488
+#: reDelphix/source/uRdxActionCore.pas:501
 msgid "Line %d:%d to %d:%d"
 msgstr ""
 
@@ -2770,7 +2829,7 @@ msgstr ""
 msgid "Magic number - replace literal with a named constant"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Make %s a static class method"
 msgstr ""
 
@@ -2778,8 +2837,12 @@ msgstr ""
 msgid "Many DB components on one form - extract into a TDataModule"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Mark the empty body as intentional"
+msgstr ""
+
+#: reDelphix/source/uRdxFixTable.pas:3632
+msgid "Mask %s with QuotedStr"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFixHint.pas:1547
@@ -2794,7 +2857,7 @@ msgstr ""
 msgid "Merge with the inner if (and)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Merge with the previous %s section"
 msgstr ""
 
@@ -2863,7 +2926,7 @@ msgstr ""
 msgid "More than %d files found - scan stopped. Choose a subfolder, or exclude folders via the ignore list (hamburger menu)."
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move %s before the loop"
 msgstr ""
 
@@ -2871,19 +2934,19 @@ msgstr ""
 msgid "Move / FillChar uses SizeOf(pointer-type) - copies only 4/8 bytes, not the target buffer"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move declaration to a `private` section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move declaration to a `protected` section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move declaration to a `strict private` section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Move the keyword to column 1"
 msgstr ""
 
@@ -3028,8 +3091,16 @@ msgstr ""
 msgid "Object created but never freed (memory leak)"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:922
+msgid "OnFilterRecord works only locally - %s fetches all rows first"
+msgstr ""
+
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:430
 msgid "One line below (default)"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1128
+msgid "One record instead of a filtered set - only if that is what the code needs:"
 msgstr ""
 
 #: StaticCodeAnalyserForm/sources/UI/uMainForm.pas:3393
@@ -3088,11 +3159,11 @@ msgstr ""
 msgid "Pascal keyword not in lowercase"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Pass FormatSettings explicitly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Pass TFormatSettings.Invariant"
 msgstr ""
 
@@ -3139,7 +3210,7 @@ msgstr ""
 msgid "Prefer Assigned() over \"= nil\" / \"<> nil\""
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Prefix parameter %s with \"_\" (intentionally unused)"
 msgstr ""
 
@@ -3190,19 +3261,19 @@ msgstr ""
 msgid "Project profile \"%s\" - active on next analysis run, not saved (it belongs to this project)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2128
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2130
 msgid "Project profile \"%s\" from %s replaces your own profile of the same name for this project."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2112
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2114
 msgid "Project profile \"%s\" in %s is ignored: the name belongs to a built-in profile."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2137
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2139
 msgid "Project profile \"%s\" in %s names no rule this version knows - it runs all rules."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2184
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2186
 msgid "Project profiles not loaded, the scan runs without them: %s"
 msgstr ""
 
@@ -3238,11 +3309,11 @@ msgstr ""
 msgid "Published method looks like an event handler but no component binds it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Put the branch in begin..end"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Put the debug output in {$IFDEF DEBUG}"
 msgstr ""
 
@@ -3269,15 +3340,15 @@ msgstr ""
 msgid "READ ERROR"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Raise EArgumentException instead (wrong argument)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Raise EInvalidOpException instead (invalid state)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Raise ENotImplemented in the empty body"
 msgstr ""
 
@@ -3289,7 +3360,7 @@ msgstr ""
 msgid "Raise inside destructor without try/except - cleanup is aborted"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Raise the exception"
 msgstr ""
 
@@ -3350,7 +3421,7 @@ msgstr ""
 msgid "Reference pattern (generic example for this rule, NOT the user's code)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Release the lock %s in a try/finally block"
 msgstr ""
 
@@ -3358,20 +3429,20 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove (TObject) from the class declaration"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove bidi control characters (as #$ code in strings)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:777
-#: reDelphix/source/uRdxActionCore.pas:780
+#: reDelphix/source/uRdxActionCore.pas:850
+#: reDelphix/source/uRdxActionCore.pas:853
 msgid "Remove ineffective suppression marker"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove invisible characters (as #$ code in strings)"
 msgstr ""
 
@@ -3381,131 +3452,131 @@ msgstr ""
 msgid "Remove rules"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the always-true condition"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the blank line after the attribute"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the cast to %s before Free"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the duplicate attribute"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty override %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty parentheses"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty try/finally"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the empty visibility section"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the extra semicolon"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Remove the first duplicate inherited call"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant comparison with True/False"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant comparison with nil"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the redundant inner parentheses"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the second duplicate inherited call"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the self-assignment of %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the trailing comma"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove the trailing whitespace"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove unit %s from uses"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Remove unused variable %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Rename the constant to %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Rename the exception class to %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace \"goto\" with Exit"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace \"out\" with \"var\" for %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace \"to\" with \"downto\""
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace IfThen with if..then..else"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace NOSONAR with a \"noinspection All\" marker"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Replace all tabs in this file"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace begin with initialization"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace the 32-bit casts with NativeInt/NativeUInt"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace the empty \"with ... do begin end\" by the call"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Replace the tabs in this line with spaces"
 msgstr ""
 
@@ -3537,11 +3608,11 @@ msgstr ""
 msgid "Result := Result may silence a compiler message (Delphi W1035, FPC \"Function result does not seem to be set\") - removed, it would come back; decide by hand or suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1544
+#: reDelphix/source/uRdxFixTable.pas:1545
 msgid "Result now starts empty instead of with the old content of the caller's target variable"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "Result now starts with the named value instead of a random one - later assignments still apply"
 msgstr ""
 
@@ -3665,7 +3736,7 @@ msgstr ""
 msgid "Scanning... %d found"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:557
+#: reDelphix/source/uRdxActionCore.pas:574
 msgid "Scope table not loaded (unitscopes.txt)"
 msgstr ""
 
@@ -3770,8 +3841,8 @@ msgstr ""
 msgid "Show annotation overlay on hover (otherwise click marked line)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:479
-#: reDelphix/source/uRdxActionCore.pas:488
+#: reDelphix/source/uRdxActionCore.pas:492
+#: reDelphix/source/uRdxActionCore.pas:501
 msgid "Show location"
 msgstr ""
 
@@ -3851,7 +3922,7 @@ msgstr ""
 msgid "Source line exceeds 120 characters - wrap or extract"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Split the grouped declaration"
 msgstr ""
 
@@ -3882,6 +3953,10 @@ msgstr ""
 msgid "Static Code Analysis Tool for Delphi"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1183
+msgid "StrToInt raises EConvertError for an input that is not a number"
+msgstr ""
+
 #: SCA.Engine/sources/Output/uFixHint.pas:4267
 msgid "String cast from raw pointer assumes a null-terminator - heap overread if missing"
 msgstr ""
@@ -3906,11 +3981,11 @@ msgstr ""
 msgid "Suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:748
+#: reDelphix/source/uRdxActionCore.pas:821
 msgid "Suppress here"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:753
+#: reDelphix/source/uRdxActionCore.pas:826
 msgid "Suppress in this file"
 msgstr ""
 
@@ -3951,7 +4026,7 @@ msgstr ""
 msgid "Suppression marker has no matching finding - probably stale after fix"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3538
+#: reDelphix/source/uRdxFixTable.pas:3630
 msgid "Swap the loop bounds"
 msgstr ""
 
@@ -3979,15 +4054,15 @@ msgstr ""
 msgid "TMonitor.Enter with a timeout or TMonitor.TryEnter is a condition, not a lock - only the result tells whether it holds; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "TObject is the ancestor anyway - same meaning"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1495
+#: reDelphix/source/uRdxFixTable.pas:1496
 msgid "TObject.Create is empty - same meaning; the constructor then follows the convention"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1513
+#: reDelphix/source/uRdxFixTable.pas:1514
 msgid "TObject.Destroy is empty - same meaning; the destructor then follows the convention"
 msgstr ""
 
@@ -4019,11 +4094,11 @@ msgstr ""
 msgid "The function name on the right side is a recursive call, not the current result"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2379
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2381
 msgid "The profile name must not be empty."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2463
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2465
 msgid "There is no profile \"%s\"."
 msgstr ""
 
@@ -4043,7 +4118,7 @@ msgstr ""
 msgid "Trailing comma in argument list"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Turn the last if into a guard clause with Exit"
 msgstr ""
 
@@ -4122,43 +4197,43 @@ msgstr ""
 msgid "Unit-level keyword not at column 1"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use %s instead of the exact comparison"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use %s.Start instead of Resume"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use Assigned() instead of comparing with nil"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use FreeAndNil(%s)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use SizeOf(%s) instead of the pointer size"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use TObjectList<%s> so the list frees its items"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use https:// instead of http://"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use parameter name \"%s\" from the SQL"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use raise; to keep the original stack trace"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Use the condition as the Assert message"
 msgstr ""
 
@@ -4268,15 +4343,15 @@ msgstr ""
 msgid "Will be overwritten: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "Win64: the difference is now the full address difference; under range checking (R+) the assignment to an Integer target can raise ERangeError"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write %s in lowercase"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write Result instead of %s"
 msgstr ""
 
@@ -4295,15 +4370,15 @@ msgstr ""
 msgid "Write baseline from current scan..."
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write the formatter marker exactly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write the method name as %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3540
+#: reDelphix/source/uRdxFixTable.pas:3632
 msgid "Write the name in ASCII letters: %s"
 msgstr ""
 
@@ -4395,6 +4470,10 @@ msgstr ""
 msgid "a comment or directive stands between \"%s\" and \":=\""
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:352
+msgid "a comment or directive stands inside the filter expression"
+msgstr ""
+
 #: reDelphix/source/uRdxDeclFixes.pas:532
 msgid "a comment precedes the header on its line - the skeleton belongs above it, insert it by hand"
 msgstr ""
@@ -4464,11 +4543,11 @@ msgstr ""
 msgid "a directive names %s (line %d)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "a fresh, unique GUID - nothing else changes"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "a leaf component with no reference anywhere - deleting it removes nothing else"
 msgstr ""
 
@@ -4496,7 +4575,7 @@ msgstr ""
 msgid "a multi-line string in the statement"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "a new GUID - only for your own interfaces, never for COM imports"
 msgstr ""
 
@@ -4510,6 +4589,11 @@ msgstr ""
 
 #: reDelphix/source/uRdxSqlTemplate.pas:1440
 msgid "a placeholder"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:853
+#: reDelphix/source/uRdxFilterQuoteFix.pas:879
+msgid "a quote stands next to %s inside the quotes"
 msgstr ""
 
 #: reDelphix/source/uRdxUnusedParameterFix.pas:639
@@ -4538,6 +4622,18 @@ msgstr ""
 msgid "a string literal names %s (line %d) - a lookup by name (RTTI, scripts) could change"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:948
+msgid "a template in the clipboard - OnFilterRecord works only locally, all rows are fetched"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:950
+msgid "a template in the clipboard - nothing is written"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:662
+msgid "a wildcard stands inside the LIKE pattern"
+msgstr ""
+
 #: reDelphix/source/uRdxFormatSettingsFix.pas:2448
 msgid "a with statement stands before the call in its routine (line %d) - the names could bind to a member"
 msgstr ""
@@ -4558,7 +4654,7 @@ msgstr ""
 msgid "after the try..except, %s (line %d) undoes %s from before the try - \"raise;\" would skip it (no finally)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "all other values: do nothing (as before)"
 msgstr ""
 
@@ -4582,11 +4678,11 @@ msgstr ""
 msgid "an SQL string"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "an empty comment line - any content satisfies the detector"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "an exception swallowed so far now propagates outward - the caller must handle it; if the swallowing was intended, this is an intervention"
 msgstr ""
 
@@ -4643,6 +4739,10 @@ msgstr ""
 
 #: reDelphix/source/uRdxSimpleFixes.pas:1380
 msgid "another declaration stands between 'public' and this member - move this one by hand"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1136
+msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
 msgstr ""
 
 #: reDelphix/source/uRdxMoveSizeFix.pas:412
@@ -4729,7 +4829,7 @@ msgstr ""
 msgid "attribute with a target (assembly:, Result:) - it is attached to no element"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "blank lines only - the attribute belongs to the next element anyway"
 msgstr ""
 
@@ -5042,6 +5142,10 @@ msgstr ""
 
 #: reDelphix/source/uRdxGroupedDeclFix.pas:282
 msgid "comment, string or directive on the line"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:933
+msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
 msgstr ""
 
 #: reDelphix/source/uRdxFloatEqualityFix.pas:1107
@@ -5386,7 +5490,7 @@ msgstr ""
 msgid "file not found: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:816
+#: reDelphix/source/uRdxActionCore.pas:889
 #: reDelphix/source/uRdxProvider.pas:494
 msgid "file not readable"
 msgstr ""
@@ -5395,7 +5499,7 @@ msgstr ""
 msgid "file uses VCL and FMX: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:562
+#: reDelphix/source/uRdxActionCore.pas:579
 msgid "file with an FPC switch or FPC mode - FPC 3.2 knows no unit scopes"
 msgstr ""
 
@@ -5407,11 +5511,11 @@ msgstr ""
 msgid "finally and end are not alone on their lines (code or comment beside them)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:891
+#: reDelphix/source/uRdxActionCore.pas:964
 msgid "finding without file name"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:893
+#: reDelphix/source/uRdxActionCore.pas:966
 msgid "finding without line"
 msgstr ""
 
@@ -5431,8 +5535,8 @@ msgstr ""
 msgid "for-loop range is reversed - the loop body never runs"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1359
-#: reDelphix/source/uRdxFixTable.pas:1361
+#: reDelphix/source/uRdxFixTable.pas:1360
+#: reDelphix/source/uRdxFixTable.pas:1362
 msgid "form file %s not readable (%s) - an event binding cannot be ruled out"
 msgstr ""
 
@@ -5534,11 +5638,11 @@ msgstr ""
 msgid "indentation of the body is inconsistent - line %d"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1877
+#: reDelphix/source/uRdxFixTable.pas:1878
 msgid "independent of the system: period as decimal separator, comma as thousands separator - for files, SQL and logs, not for display"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1851
+#: reDelphix/source/uRdxFixTable.pas:1852
 msgid "independent of the system: period as decimal separator, date MM/dd/yyyy, English month and day names - for files, SQL and logs, not for display"
 msgstr ""
 
@@ -5644,7 +5748,7 @@ msgstr ""
 msgid "line %d carries %s, the finding names %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1033
+#: reDelphix/source/uRdxFixTable.pas:1034
 msgid "line %d carries %s.Free, the finding names %s"
 msgstr ""
 
@@ -5805,6 +5909,10 @@ msgstr ""
 msgid "more code follows the attribute on the line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:322
+msgid "more than one assignment \".Filter :=\" on the reported line"
+msgstr ""
+
 #: reDelphix/source/uRdxSimpleFixes.pas:1683
 msgid "more than whitespace between the name and ()"
 msgstr ""
@@ -5847,15 +5955,15 @@ msgstr ""
 msgid "nested type in the class declaration"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:571
+#: reDelphix/source/uRdxFixTable.pas:572
 msgid "network path %s - the quick fix reads no form files there (the menu is built in the main thread); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:571
+#: reDelphix/source/uRdxFixTable.pas:572
 msgid "network path %s - the quick fix reads no include files there (the menu is built in the main thread); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:571
+#: reDelphix/source/uRdxFixTable.pas:572
 #: reDelphix/source/uRdxMagicFixes.pas:2112
 #: reDelphix/source/uRdxMagicFixes.pas:2237
 msgid "network path %s - the quick fix reads no project or include files there (the menu is built in the main thread); %s"
@@ -6028,6 +6136,11 @@ msgstr ""
 
 #: reDelphix/source/uRdxFuncNameFix.pas:316
 msgid "no assignment \"%s :=\" at the start of a statement on the reported line"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:288
+#: reDelphix/source/uRdxFilterQuoteFix.pas:320
+msgid "no assignment \".Filter :=\" on the reported line"
 msgstr ""
 
 #: reDelphix/source/uRdxPlacesRunner.pas:652
@@ -6219,7 +6332,7 @@ msgstr ""
 msgid "no finally"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3495
+#: reDelphix/source/uRdxFixTable.pas:3587
 msgid "no finding"
 msgstr ""
 
@@ -6380,7 +6493,7 @@ msgstr ""
 msgid "no quick fix at this place"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1445
+#: reDelphix/source/uRdxFixTable.pas:1446
 msgid "no quick fix for the variant %s - only for %s (Free present, but beside the finally)"
 msgstr ""
 
@@ -6445,7 +6558,7 @@ msgstr ""
 msgid "no simple body for the routine header (nested routine, asm, external or type before the begin) - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3501
+#: reDelphix/source/uRdxFixTable.pas:3593
 msgid "no simple quick fix for this rule"
 msgstr ""
 
@@ -6487,7 +6600,7 @@ msgstr ""
 msgid "no tab at the reported place"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1717
+#: reDelphix/source/uRdxFixTable.pas:1718
 msgid "no tab in the file can be replaced (all are inside a string or a compiler directive, or their tab width is ambiguous)"
 msgstr ""
 
@@ -6621,16 +6734,16 @@ msgstr ""
 msgid "nothing precedes the range, and it reaches the end of the file - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:884
-#: reDelphix/source/uRdxActionCore.pas:895
+#: reDelphix/source/uRdxActionCore.pas:957
+#: reDelphix/source/uRdxActionCore.pas:968
 msgid "nothing to offer"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2029
+#: reDelphix/source/uRdxFixTable.pas:2030
 msgid "now compares with a tolerance (default epsilon of System.Math) instead of exactly - an intentionally exact comparison (flag or sentinel value) changes its meaning"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "now copies or fills exactly one element (SizeOf of the target type) instead of 4/8 bytes - if a whole buffer was meant, set the length by hand"
 msgstr ""
 
@@ -6700,7 +6813,7 @@ msgstr ""
 msgid "on an exception, finally would free it while the holder still refers to it; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "one pair of parentheses remains - meaning and precedence unchanged"
 msgstr ""
 
@@ -6741,27 +6854,27 @@ msgstr ""
 msgid "only statement of a case branch or after a label"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "only the applicable branch runs now - side effects, costs and exceptions of the other go away; the condition still runs exactly once"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2310
+#: reDelphix/source/uRdxFixTable.pas:2311
 msgid "only the class name - on handlers for EArgumentException now catch the exception, E.ClassName in the log changes; on E: Exception still catches it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2326
+#: reDelphix/source/uRdxFixTable.pas:2327
 msgid "only the class name - on handlers for EInvalidOpException now catch the exception, E.ClassName in the log changes; on E: Exception still catches it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "only the scheme; the server must support https on the default port (port 443, valid certificate)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "only the tab/focus order changes, not the component"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1277
+#: reDelphix/source/uRdxFixTable.pas:1278
 msgid "only the warning W1010 goes away - the method still hides the inherited ones"
 msgstr ""
 
@@ -6866,6 +6979,14 @@ msgstr ""
 msgid "operator - its signature is fixed"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:1107
+msgid "or Refresh, if it is open already"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:1131
+msgid "or with an index and a range:"
+msgstr ""
+
 #: reDelphix/source/uRdxScopeTable.pas:417
 msgid "order System/Vcl depends on the project (DCC_Namespace): %s"
 msgstr ""
@@ -6894,7 +7015,7 @@ msgstr ""
 msgid "out parameter - prefer Result or var"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2293
+#: reDelphix/source/uRdxFixTable.pas:2294
 msgid "out released the caller's value on the call (managed or unknown type) - with var it is kept; if the routine reads the parameter before setting it, it now sees the old value"
 msgstr ""
 
@@ -6906,7 +7027,7 @@ msgstr ""
 msgid "own constructor %s.Create - not provable that True still means CreateSuspended"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:581
+#: reDelphix/source/uRdxActionCore.pas:598
 msgid "own unit %s in the project"
 msgstr ""
 
@@ -7073,7 +7194,7 @@ msgstr ""
 msgid "record before the else - the end count is uncertain"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "replace the placeholder \"reason\" with the real reason (ticket, dependency, known limitation)"
 msgstr ""
 
@@ -7113,75 +7234,75 @@ msgstr ""
 msgid "routine in line %d: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Delphi calls the routine without parentheses too"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Delphi does not distinguish upper and lower case"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Delphi does not distinguish upper and lower case; only declaration and implementation are adjusted, calls keep their spelling (RTTI and MethodName then give the new name)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - Format without a third argument reads the same global FormatSettings; the call now says so explicitly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - a letter only looked Latin; all occurrences in the code of the unit are renamed, comments stay"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - a parameter name is not part of the call; declaration, implementation and <param name> of the documentation are then called \"_Name\", the detector skips such names"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - an empty finally does nothing, exceptions keep propagating outward"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - declaration and implementation go, the name appears nowhere else in the code of the file"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - deleted in comments, as #$ code in strings (same value); the line now shows what the compiler reads"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - deleted in comments, as #$ code in strings (same value, also in emoji sequences)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - each name keeps its type; with \"var\" each new line carries the \"var\" again"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - every reference in the routine is renamed too (also in local routines after it), comments keep the old name"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2295
+#: reDelphix/source/uRdxFixTable.pas:2296
 msgid "same meaning - for this simple type Delphi treats out like var; declaration and implementation together"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - nothing outside this scope uses it"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - on the left of \":=\" Result and the function name are the same variable; the name in an expression stays (a recursive call, SCA205)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - one assignment instead of two branches"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - one keyword declares both sections"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - only a comment is removed; version control still knows it"
 msgstr ""
 
@@ -7189,23 +7310,23 @@ msgstr ""
 msgid "same meaning - only line breaks and indentation between the operands change, string contents stay; statements: %d, skipped: %d"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - only the form; a further statement then visibly belongs to the branch"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the body does not write the parameter, nobody uses the routine as a value; declaration and implementation get the const. Exception: if the routine itself changes the variable the caller passes (field, global variable), the const parameter then hangs on freed text"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the call stays as a statement and runs exactly once as before; the with header and the empty block go away"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the class is in the implementation part and only visible in this file; every reference in the code is renamed too, comments keep the old name"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the code never ran; parked code then only lives in version control"
 msgstr ""
 
@@ -7213,12 +7334,12 @@ msgstr ""
 msgid "same meaning - the comparison is mirrored; neither side calls a routine"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the compiler does not read \"_\" in numbers; digit separators exist only from Delphi 11 on, FPC does not know them"
 msgstr ""
 
 #: reDelphix/source/uRdxContextRunner.pas:575
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the condition is evaluated once as before; if it is false, the routine ends as before; the body moves out one level"
 msgstr ""
 
@@ -7226,28 +7347,28 @@ msgstr ""
 msgid "same meaning - the condition is negated once, then and else swap places"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the condition was always true (Length is never negative): the then branch runs as before, an else branch never ran and goes away; if another comparison was meant (e.g. > 0), it is still missing"
 msgstr ""
 
 #: reDelphix/source/uRdxContextRunner.pas:264
-#: reDelphix/source/uRdxFixTable.pas:1561
+#: reDelphix/source/uRdxFixTable.pas:1562
 msgid "same meaning - the constant %s holds the literal; rename it by hand or with Refactor > Rename (Ctrl+Shift+E)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the control flow leaves the block anyway"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the label is at the end of the routine; it stays and, once no goto jumps to it any more, is reported as an unused label (hint/warning)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the method needs no object (no Self); calls Obj.M(..) stay valid, a use as method pointer (of object) in another unit then no longer compiles"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the name appears nowhere else in the code of the file; documentation and a comment above it that names the routine go with it"
 msgstr ""
 
@@ -7255,31 +7376,31 @@ msgstr ""
 msgid "same meaning - the same terms in the same order, each negated; the evaluation stops at the same term"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the section can then get a finalization"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the thread was created suspended in this routine (Create(True)) and never started; Start then works like Resume"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - the variable appears nowhere else"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - without the argument the RTL reads the same global FormatSettings; the call now says so explicitly"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning - without the override, virtual dispatch calls the method of the ancestor directly; declaration and implementation go together"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning for COM - the empty last argument of the late-bound call (an omitted optional parameter) is now not passed at all; only a server that counts its arguments sees one fewer"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "same meaning for the compiler - only a comment changes; GExperts, CnWizards and JCF now recognise the marker"
 msgstr ""
 
@@ -7354,6 +7475,10 @@ msgstr ""
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:945
+msgid "switching it on again evaluates the filter"
+msgstr ""
+
 #: reDelphix/source/uRdxSqlTemplate.pas:1364
 #: reDelphix/source/uRdxSqlTemplate.pas:1459
 #: reDelphix/source/uRdxSqlTemplate.pas:1464
@@ -7381,7 +7506,7 @@ msgstr ""
 msgid "tabs become spaces - the same result for every tab width in question; tabs in strings stay"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1715
+#: reDelphix/source/uRdxFixTable.pas:1716
 msgid "tabs become spaces in %d of %d line(s) with a tab; tabs in strings and directives stay, as does a line whose tab width is ambiguous"
 msgstr ""
 
@@ -7463,6 +7588,20 @@ msgstr ""
 msgid "the Format call on the line has another format string than the finding"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:958
+#: reDelphix/source/uRdxFilterQuoteFix.pas:972
+#: reDelphix/source/uRdxFilterQuoteFix.pas:984
+#: reDelphix/source/uRdxFilterQuoteFix.pas:992
+msgid "the Format pattern does not hold exactly one plain string placeholder between quotes"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:282
+#: reDelphix/source/uRdxFilterTemplate.pas:293
+#: reDelphix/source/uRdxFilterTemplate.pas:1015
+#: reDelphix/source/uRdxFilterTemplate.pas:1027
+msgid "the Format pattern holds a placeholder the template does not read"
+msgstr ""
+
 #: reDelphix/source/uRdxDeclFixes.pas:779
 msgid "the GUID literal spans more than one line"
 msgstr ""
@@ -7542,7 +7681,7 @@ msgstr ""
 msgid "the assignment goes to an expression, not to a variable"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the assignment has no effect - if another value was meant (typo), it is still missing"
 msgstr ""
 
@@ -7564,7 +7703,7 @@ msgstr ""
 msgid "the attribute stands behind another attribute on its line"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the attribute was there twice - it applies only once anyway"
 msgstr ""
 
@@ -7679,7 +7818,7 @@ msgstr ""
 msgid "the call is the only statement after \"%s\" without begin - without it the next statement would belong to the branch"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the call now sets the placeholder from the SQL instead of aborting at run time with \"parameter not found\" - check that the value belongs to this placeholder"
 msgstr ""
 
@@ -7779,8 +7918,8 @@ msgstr ""
 msgid "the class name \"%s\" contains characters outside A-Z, a-z, 0-9 and \"_\" - the help cannot find every spelling of it"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:584
-#: reDelphix/source/uRdxActionCore.pas:655
+#: reDelphix/source/uRdxActionCore.pas:601
+#: reDelphix/source/uRdxActionCore.pas:672
 msgid "the clause would no longer be sorted (new SCA142)"
 msgstr ""
 
@@ -7813,7 +7952,7 @@ msgstr ""
 msgid "the comparison with True/False is no longer at the reported place"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the condition as text - so the message names what failed"
 msgstr ""
 
@@ -7839,7 +7978,7 @@ msgstr ""
 msgid "the condition is not readable (multi-line string or comment)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the condition now also runs without assertions (release, $C-) - there only the check goes away; without a message the condition becomes the message text"
 msgstr ""
 
@@ -7981,15 +8120,21 @@ msgstr ""
 msgid "the end of the block does not stand first on its own line"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:416
+#: reDelphix/source/uRdxFilterQuoteFix.pas:430
+#: reDelphix/source/uRdxFilterQuoteFix.pas:591
+msgid "the end of the filter statement is not safe to read"
+msgstr ""
+
 #: reDelphix/source/uRdxLineFixes.pas:224
 msgid "the end of this begin is not before the dot - not a unit body"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the exception is no longer swallowed but passed on to the caller - check program flow and outer handlers"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the exception is now raised - the code after it no longer runs in the error case"
 msgstr ""
 
@@ -8009,7 +8154,7 @@ msgstr ""
 msgid "the expression continues after %s - the comparison binds differently there"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2448
+#: reDelphix/source/uRdxFixTable.pas:2449
 msgid "the field reference %s is fetched once before the loop - if the field is missing, the exception now comes even without an iteration; if a call in the loop closes or opens the dataset indirectly, %s points to nothing"
 msgstr ""
 
@@ -8158,6 +8303,48 @@ msgstr ""
 msgid "the file supports compilers without TThread.Start (%s, line %d) - Start exists from Delphi 2010 and FPC 2.6"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterTemplate.pas:729
+#: reDelphix/source/uRdxFilterTemplate.pas:754
+msgid "the filter contains a function (%s) - compare it in the event by hand"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:732
+msgid "the filter contains an IN list"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:359
+msgid "the filter expression contains a multi-line string"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:852
+#: reDelphix/source/uRdxFilterTemplate.pas:863
+msgid "the filter holds no comparison with the value"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1064
+msgid "the filter text comes from the variable %s - mask the value where it is built"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:831
+#: reDelphix/source/uRdxFilterTemplate.pas:1067
+msgid "the filter text comes from the variable %s - the template needs the expression"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:359
+#: reDelphix/source/uRdxFilterTemplate.pas:366
+#: reDelphix/source/uRdxFilterTemplate.pas:381
+#: reDelphix/source/uRdxFilterTemplate.pas:467
+#: reDelphix/source/uRdxFilterTemplate.pas:492
+#: reDelphix/source/uRdxFilterTemplate.pas:614
+#: reDelphix/source/uRdxFilterTemplate.pas:709
+#: reDelphix/source/uRdxFilterTemplate.pas:725
+#: reDelphix/source/uRdxFilterTemplate.pas:739
+#: reDelphix/source/uRdxFilterTemplate.pas:747
+#: reDelphix/source/uRdxFilterTemplate.pas:755
+#: reDelphix/source/uRdxFilterTemplate.pas:858
+msgid "the filter text is not understood near \"%s\""
+msgstr ""
+
 #: reDelphix/source/uRdxEmptyFinallyFix.pas:174
 msgid "the finally block is not empty"
 msgstr ""
@@ -8182,7 +8369,7 @@ msgstr ""
 msgid "the first argument of GetMem is not a simple identifier"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1625
+#: reDelphix/source/uRdxFixTable.pas:1626
 msgid "the first call goes away - the parent method runs only once; check order and side effects"
 msgstr ""
 
@@ -8206,7 +8393,7 @@ msgstr ""
 msgid "the for header on the line has other bounds than the finding"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1364
+#: reDelphix/source/uRdxFixTable.pas:1365
 msgid "the form file %s names %s - bound to an event by name"
 msgstr ""
 
@@ -8232,7 +8419,7 @@ msgstr ""
 msgid "the handler is in %s - \"raise;\" would skip the rest of it (inherited, freeing) and let an exception leave the destructor"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the handler method does not exist in the form class - removing the reference breaks nothing that worked before"
 msgstr ""
 
@@ -8384,7 +8571,7 @@ msgstr ""
 msgid "the inner if has an else"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the intent is in the body - a reason after it helps the next reader"
 msgstr ""
 
@@ -8586,7 +8773,7 @@ msgstr ""
 msgid "the lines of the call carry other code"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the list now frees its items - on Free, Clear and Delete; checked: every item is created there, does not leave the list and is not freed by hand"
 msgstr ""
 
@@ -8614,7 +8801,7 @@ msgstr ""
 msgid "the lock is not a whole statement with \";\" (last of the list or part of an expression)"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the lock is now also released on an exception - the lines in between move into the try part"
 msgstr ""
 
@@ -8634,11 +8821,11 @@ msgstr ""
 msgid "the loop in line %d is not safe to read"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the loop never ran so far and then counts down; if it was switched off on purpose, this is an intervention"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1657
+#: reDelphix/source/uRdxFixTable.pas:1658
 msgid "the loop never ran so far and then counts up; if it was switched off on purpose, this is an intervention"
 msgstr ""
 
@@ -8646,7 +8833,7 @@ msgstr ""
 msgid "the loop runs from 1 to Count - whether the index should be i - 1 or the bound Count - 1 is for you to decide"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the loop runs one pass less (a string loop starts at 1) - if the last pass was meant for a sentinel or a terminator, this is an intervention"
 msgstr ""
 
@@ -8684,7 +8871,7 @@ msgstr ""
 msgid "the marker names several kinds - perhaps ineffective only under the current scan profile, please check by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the marker now stands above the line and suppresses all rules of the line (so far NOSONAR suppressed nothing); critical kinds (HardcodedSecret, SQLInjection etc.) stay visible"
 msgstr ""
 
@@ -9021,15 +9208,15 @@ msgstr ""
 msgid "the outer parenthesis could belong to a constant (array, record) or to a comparison"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2102
+#: reDelphix/source/uRdxFixTable.pas:2103
 msgid "the output goes away in every build, also when debugging; its arguments are no longer evaluated"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the output only runs when DEBUG is defined (Delphi: configuration Debug); in the release build it goes away together with the evaluation of its arguments - FPC/Lazarus does not define DEBUG by itself"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1493
+#: reDelphix/source/uRdxFixTable.pas:1494
 msgid "the overridden parent constructor now runs first, with the same arguments"
 msgstr ""
 
@@ -9054,11 +9241,11 @@ msgstr ""
 msgid "the parameter lists of the declaration in line %d and of the implementation differ"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:2434
+#: reDelphix/source/uRdxFixTable.pas:2435
 msgid "the parameter reference %s is fetched once before the loop - if the parameter is missing, the exception now comes even without an iteration; if a call in the loop resets SQL or Params indirectly, %s points to nothing"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1511
+#: reDelphix/source/uRdxFixTable.pas:1512
 msgid "the parent destructor now runs at the end and frees the inherited fields"
 msgstr ""
 
@@ -9079,7 +9266,7 @@ msgstr ""
 msgid "the place lies in a branch only old compilers translate (%s, line %d) - the help would not compile there, and current compilers never see the code"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the placeholder \"category\" still has to be replaced with the real category name"
 msgstr ""
 
@@ -9087,7 +9274,7 @@ msgstr ""
 msgid "the previous section is \"class %s\""
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the product is now computed in 64 bits - a result above MaxInt is kept instead of silently truncated; with overflow checking (Q+) the exception EIntOverflow goes away"
 msgstr ""
 
@@ -9095,7 +9282,18 @@ msgstr ""
 msgid "the program %s in the directory %s contains the unit and sets the global FormatSettings itself (%s, line %d) - TFormatSettings.Invariant would bypass these settings; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFilterQuoteFix.pas:829
+#: reDelphix/source/uRdxFilterQuoteFix.pas:952
+msgid "the quotes are written as #39 or Chr(39) - the rewrite only handles the '' spelling"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:859
+#: reDelphix/source/uRdxFilterQuoteFix.pas:874
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1007
+msgid "the quotes around %s are not balanced"
+msgstr ""
+
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the random sequence then differs on every run (seed from the clock) - a sequence that was repeatable so far, e.g. for tests, is lost; the call when the unit is loaded affects the whole program; Random stays unsuitable for passwords, tokens and keys"
 msgstr ""
 
@@ -9197,7 +9395,7 @@ msgstr ""
 msgid "the routine is passed as a callback (@%s) - raise would break its caller"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the same exception - the original stack trace is kept"
 msgstr ""
 
@@ -9205,11 +9403,11 @@ msgstr ""
 msgid "the search for the routine ends at \"%s\" (line %d) - perhaps the variant part of a local record whose case has no end of its own; what the declaration belongs to is unclear - no quick fix"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the second \";\" was an empty statement"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the second call goes away - the parent method runs only once; check order and side effects"
 msgstr ""
 
@@ -9217,11 +9415,11 @@ msgstr ""
 msgid "the section keyword in line %d is inside a conditional branch (line %d) - add the uses clause by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the section was empty - same meaning"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "the skeleton is empty - fill in summary, param and returns"
 msgstr ""
 
@@ -9322,6 +9520,13 @@ msgstr ""
 msgid "the text after NOSONAR starts with \"noinspection\" - it would become a marker of its own"
 msgstr ""
 
+#: reDelphix/source/uRdxFilterQuoteFix.pas:885
+#: reDelphix/source/uRdxFilterQuoteFix.pas:898
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1019
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1030
+msgid "the text literal next to %s has a form the rewrite does not handle"
+msgstr ""
+
 #: reDelphix/source/uRdxIntroEdits.pas:553
 msgid "the then/else above belongs to a conditional expression (Delphi 13: \"X := if C then A\" / \"else\" / ...) - a begin..end in the middle of the expression is not code"
 msgstr ""
@@ -9417,12 +9622,46 @@ msgstr ""
 msgid "the uses clause in line %d is not read here (it lies in a conditional branch) - add the unit by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:1275
+#: reDelphix/source/uRdxFilterQuoteFix.pas:997
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1100
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1142
+msgid "the value %s is already masked"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1094
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1135
+msgid "the value %s is not a part of the filter expression"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:929
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1045
+msgid "the value goes into the filter as quoted text - a quote in the input no longer ends the string"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:927
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1043
+msgid "the value goes into the filter as quoted text; wildcards % and * in the input stay active"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1129
+msgid "the value is an argument of Format - write the number conversion there"
+msgstr ""
+
+#: reDelphix/source/uRdxFixTable.pas:1276
 msgid "the virtual call then ends up in this method"
 msgstr ""
 
 #: reDelphix/source/uRdxTrailingBlanksFix.pas:95
 msgid "the whitespace is inside a multi-line or unclosed string - it is content, the help does not delete it"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1069
+msgid "the whole filter comes from the input - there is no single value to mask"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterTemplate.pas:836
+#: reDelphix/source/uRdxFilterTemplate.pas:1072
+msgid "the whole filter comes from the input - there is nothing to compare"
 msgstr ""
 
 #: reDelphix/source/uRdxKeywordCaseFix.pas:218
@@ -9451,6 +9690,14 @@ msgstr ""
 
 #: reDelphix/source/uRdxEmptyFinallyFix.pas:255
 msgid "try is not alone on its line (code or comment beside it)"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:847
+#: reDelphix/source/uRdxFilterQuoteFix.pas:864
+#: reDelphix/source/uRdxFilterQuoteFix.pas:872
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1014
+#: reDelphix/source/uRdxFilterTemplate.pas:398
+msgid "two values stand between one pair of quotes"
 msgstr ""
 
 #: reDelphix/source/uRdxSimpleFixes.pas:2554
@@ -9536,7 +9783,7 @@ msgstr ""
 msgid "untyped \"out\" parameter - \"var\" would mean something else"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:559
+#: reDelphix/source/uRdxActionCore.pas:576
 #: reDelphix/source/uRdxPlacesRunner.pas:1042
 msgid "uses clause contains compiler directives (line %d)"
 msgstr ""
@@ -9550,16 +9797,16 @@ msgstr ""
 msgid "uses entry in line %d not readable"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:650
+#: reDelphix/source/uRdxActionCore.pas:667
 msgid "uses: qualify %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:654
-#: reDelphix/source/uRdxActionCore.pas:662
+#: reDelphix/source/uRdxActionCore.pas:671
+#: reDelphix/source/uRdxActionCore.pas:679
 msgid "uses: qualify all %d entries"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:635
+#: reDelphix/source/uRdxActionCore.pas:652
 msgid "uses: qualify entries"
 msgstr ""
 
@@ -9575,11 +9822,11 @@ msgstr ""
 msgid "what to test or check after the fix to confirm the issue is gone (and no regressions)."
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "whitespace at the end of the line only"
 msgstr ""
 
-#: reDelphix/source/uRdxFixTable.pas:3507
+#: reDelphix/source/uRdxFixTable.pas:3599
 msgid "whitespace only"
 msgstr ""
 

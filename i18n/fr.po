@@ -7360,3 +7360,153 @@ msgstr "Visionneuse de texte : %s  Ligne : %d"
 
 msgid "Text viewer"
 msgstr "Visionneuse de texte"
+
+msgid "Copy Locate call to clipboard"
+msgstr "Copier l'appel Locate dans le presse-papiers"
+
+msgid "Copy OnFilterRecord template to clipboard"
+msgstr "Copier le modèle OnFilterRecord dans le presse-papiers"
+
+msgid "Copy SQL condition with parameter to clipboard"
+msgstr "Copier la condition SQL avec paramètre dans le presse-papiers"
+
+msgid "Force a number: IntToStr(StrToInt(%s))"
+msgstr "Forcer un nombre : IntToStr(StrToInt(%s))"
+
+msgid "Mask %s with QuotedStr"
+msgstr "Masquer %s avec QuotedStr"
+
+msgid "%s is a number already"
+msgstr "%s est déjà un nombre"
+
+msgid "%s is a table component - this needs a query component"
+msgstr "%s est un composant table - il faut un composant requête"
+
+msgid "%s stands at a field name position, not at a value"
+msgstr "%s est à la place d'un nom de champ, pas d'une valeur"
+
+msgid "%s stands in quotes - masking with QuotedStr fits"
+msgstr "%s est entre apostrophes - le masquage avec QuotedStr convient"
+
+msgid "%s stands without quotes in the filter - for a number use the second entry"
+msgstr "%s est sans apostrophes dans le filtre - pour un nombre, utiliser la deuxième entrée"
+
+msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
+msgstr "Ajouter au SELECT de %s (AND au lieu de WHERE s'il a déjà un WHERE) et supprimer la ligne Filter :"
+
+msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
+msgstr "Événement - à affecter à %s.OnFilterRecord dans l'inspecteur d'objets :"
+
+msgid "Fields in the class:"
+msgstr "Champs de la classe :"
+
+msgid "Instead of the Filter line:"
+msgstr "À la place de la ligne Filter :"
+
+msgid "OnFilterRecord works only locally - %s fetches all rows first"
+msgstr "OnFilterRecord filtre seulement en local - %s récupère d'abord toutes les lignes"
+
+msgid "One record instead of a filtered set - only if that is what the code needs:"
+msgstr "Un enregistrement au lieu d'un ensemble filtré - seulement si le code en a besoin :"
+
+msgid "StrToInt raises EConvertError for an input that is not a number"
+msgstr "StrToInt lève EConvertError si la saisie n'est pas un nombre"
+
+msgid "a comment or directive stands inside the filter expression"
+msgstr "un commentaire ou une directive se trouve dans l'expression du filtre"
+
+msgid "a quote stands next to %s inside the quotes"
+msgstr "une apostrophe se trouve à côté de %s entre les apostrophes"
+
+msgid "a template in the clipboard - OnFilterRecord works only locally, all rows are fetched"
+msgstr "un modèle dans le presse-papiers - OnFilterRecord filtre seulement en local, toutes les lignes sont récupérées"
+
+msgid "a template in the clipboard - nothing is written"
+msgstr "un modèle dans le presse-papiers - rien n'est écrit"
+
+msgid "a wildcard stands inside the LIKE pattern"
+msgstr "un joker se trouve au milieu du motif LIKE"
+
+msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
+msgstr "autre sens : un enregistrement ou une plage au lieu d'un filtre - un modèle dans le presse-papiers"
+
+msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
+msgstr "compare comme texte - pour des nombres ou des dates, utiliser AsInteger, AsFloat ou AsDateTime"
+
+msgid "more than one assignment \".Filter :=\" on the reported line"
+msgstr "plus d'une affectation \".Filter :=\" sur la ligne signalée"
+
+msgid "no assignment \".Filter :=\" on the reported line"
+msgstr "aucune affectation \".Filter :=\" sur la ligne signalée"
+
+msgid "or Refresh, if it is open already"
+msgstr "ou Refresh, s'il est déjà ouvert"
+
+msgid "or with an index and a range:"
+msgstr "ou avec un index et une plage :"
+
+msgid "switching it on again evaluates the filter"
+msgstr "le réactiver évalue le filtre"
+
+msgid "the Format pattern does not hold exactly one plain string placeholder between quotes"
+msgstr "le motif Format ne contient pas exactement un seul paramètre de chaîne simple entre apostrophes"
+
+msgid "the Format pattern holds a placeholder the template does not read"
+msgstr "le motif Format contient un paramètre que le modèle ne lit pas"
+
+msgid "the end of the filter statement is not safe to read"
+msgstr "la fin de l'instruction du filtre ne se lit pas de façon sûre"
+
+msgid "the filter contains a function (%s) - compare it in the event by hand"
+msgstr "le filtre contient une fonction (%s) - la comparer à la main dans l'événement"
+
+msgid "the filter contains an IN list"
+msgstr "le filtre contient une liste IN"
+
+msgid "the filter expression contains a multi-line string"
+msgstr "l'expression du filtre contient une chaîne sur plusieurs lignes"
+
+msgid "the filter holds no comparison with the value"
+msgstr "le filtre ne contient aucune comparaison avec la valeur"
+
+msgid "the filter text comes from the variable %s - mask the value where it is built"
+msgstr "le texte du filtre vient de la variable %s - masquer la valeur là où elle est construite"
+
+msgid "the filter text comes from the variable %s - the template needs the expression"
+msgstr "le texte du filtre vient de la variable %s - le modèle a besoin de l'expression"
+
+msgid "the filter text is not understood near \"%s\""
+msgstr "le texte du filtre n'est pas compris près de \"%s\""
+
+msgid "the quotes are written as #39 or Chr(39) - the rewrite only handles the '' spelling"
+msgstr "les apostrophes sont écrites #39 ou Chr(39) - la réécriture ne traite que la forme ''"
+
+msgid "the quotes around %s are not balanced"
+msgstr "les apostrophes autour de %s ne sont pas équilibrées"
+
+msgid "the text literal next to %s has a form the rewrite does not handle"
+msgstr "le littéral texte à côté de %s a une forme que la réécriture ne traite pas"
+
+msgid "the value %s is already masked"
+msgstr "la valeur %s est déjà masquée"
+
+msgid "the value %s is not a part of the filter expression"
+msgstr "la valeur %s ne fait pas partie de l'expression du filtre"
+
+msgid "the value goes into the filter as quoted text - a quote in the input no longer ends the string"
+msgstr "la valeur entre dans le filtre comme texte entre apostrophes - une apostrophe dans la saisie ne termine plus la chaîne"
+
+msgid "the value goes into the filter as quoted text; wildcards % and * in the input stay active"
+msgstr "la valeur entre dans le filtre comme texte entre apostrophes ; les jokers % et * de la saisie restent actifs"
+
+msgid "the value is an argument of Format - write the number conversion there"
+msgstr "la valeur est un argument de Format - écrire la conversion en nombre à cet endroit"
+
+msgid "the whole filter comes from the input - there is no single value to mask"
+msgstr "tout le filtre vient de la saisie - il n'y a pas de valeur unique à masquer"
+
+msgid "the whole filter comes from the input - there is nothing to compare"
+msgstr "tout le filtre vient de la saisie - il n'y a rien à comparer"
+
+msgid "two values stand between one pair of quotes"
+msgstr "deux valeurs se trouvent entre une même paire d'apostrophes"

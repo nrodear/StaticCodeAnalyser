@@ -1443,7 +1443,9 @@ begin
     [fkSQLInjection, fkHardcodedSecret, fkHardcodedPath,
      fkInsecureCryptoAlgorithm, fkCommandInjection,
      fkDfmHardcodedDbCreds, fkDfmSqlFromUserInput,
-     fkHardcodedIpAddress, fkHardcodedIpInConfig]);
+     fkHardcodedIpAddress, fkHardcodedIpInConfig,
+     // SCA218 DataSetFilterInjection (Konzept_FilterInjection E1, 2026-12-11).
+     fkDataSetFilterInjection]);
   FProfiles.AddOrSetValue('bugs-only',
     [fkMemoryLeak, fkFormatMismatch, fkNilDeref, fkDivByZero,
      fkSQLInjection, fkHardcodedSecret, fkFileReadError,

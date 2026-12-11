@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 217 detector rules. Click an ID for full details.
+All 218 detector rules. Click an ID for full details.
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -221,6 +221,7 @@ All 217 detector rules. Click an ID for full details.
 | [SCA215](SCA215.md) | Inherited form whose ancestor is not in the project | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA216](SCA216.md) | Unit listed in only one of .dpr and .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA217](SCA217.md) | Application.CreateForm for a frame or a class without designer entry | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA218](SCA218.md) | Dataset filter built from unescaped input | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
 
 ---
 

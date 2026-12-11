@@ -3,7 +3,7 @@
 > **Erzeugte Datei – nicht von Hand bearbeiten.** Quelle: [`data/quickfixes-doc.json`](data/quickfixes-doc.json) (Titel, Beschreibung, Sperren, Beispiele) und der Quelltext: welche Hilfen es gibt, ihre Menütexte und ob sie das Verhalten ändern, stehen in [`source/uRdxFixTable.pas`](source/uRdxFixTable.pas) (`FIX_ROWS`, `FIX_CAPTIONS`, `FIX_ALT_CAPTIONS`) und [`source/uRdxActionCore.pas`](source/uRdxActionCore.pas) (Rezepte), die Übersetzungen in [`i18n/de.po`](../i18n/de.po) und [`i18n/fr.po`](../i18n/fr.po), Regel-IDs und Namen in [`rules/sca-rules.json`](../rules/sca-rules.json).
 > Erzeugen (Repo-Wurzel): `python tools/gen-quickfix-doc.py`, prüfen: `python tools/gen-quickfix-doc.py --check` (auch in der CI, `.github/workflows/quickfix-doc.yml`).
 
-reDelphix hängt an Funde des SCA-Plugins Code-Aktionen. Hier steht jede: 102 Quick-Fixes aus der Tabelle der einfachen Hilfen (9 davon mit zweitem Eintrag) und 6 weitere Code-Aktionen des Anbieters. Wie die Hilfen im Einzelnen prüfen und schreiben, beschreibt [README.md](README.md), Abschnitt „Was die Aktionen tun“.
+reDelphix hängt an Funde des SCA-Plugins Code-Aktionen. Hier steht jede: 103 Quick-Fixes aus der Tabelle der einfachen Hilfen (10 davon mit zweitem Eintrag) und 7 weitere Code-Aktionen des Anbieters. Wie die Hilfen im Einzelnen prüfen und schreiben, beschreibt [README.md](README.md), Abschnitt „Was die Aktionen tun“.
 
 ## Lesehilfe
 
@@ -122,10 +122,12 @@ reDelphix hängt an Funde des SCA-Plugins Code-Aktionen. Hier steht jede: 102 Qu
 | SCA203 LoopPastHighBound | `Schleife %s laufen lassen` | Quick-Fix | ja | [SCA203](#sca203) |
 | SCA204 FunctionNameAsResult | `Result statt %s schreiben` | Quick-Fix | nein | [SCA204](#sca204) |
 | SCA206 FormatterMarker | `Formatter-Marker exakt schreiben` | Quick-Fix | nein | [SCA206](#sca206) |
+| SCA218 DataSetFilterInjection | `%s mit QuotedStr maskieren` / `Zahl erzwingen: IntToStr(StrToInt(%s))` | Quick-Fix | ja / ja | [SCA218](#sca218) |
 | jede Regel mit Anker im Regelkatalog (Feld `anchor`), wenn sich die Anweisung des Funds beschreiben lässt | `Stelle zeigen` | Navigation | nein | [Details](#rezept-showspan) |
 | SCA044 ConcatToFormat | `Format() aus Verkettung bilden` | Quick-Fix | nein | [Details](#rezept-formatcall) |
-| SCA003 SQLInjection | `Parametrisierte Vorlage in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-sqltemplate) |
+| SCA003 SQLInjection, SCA218 DataSetFilterInjection | `Parametrisierte Vorlage in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-sqltemplate) |
 | jeder Fund auf einer Zeile einer uses-Klausel (auch der Programm-Klausel einer .dpr/.lpr), etwa SCA142 UnsortedUses oder SCA007 UnusedUses | `uses: %s -> %s` *(fester Text)* / `uses: alle %d Einträge qualifizieren` | Refactoring | nein | [Details](#rezept-usesactions) |
+| SCA003 SQLInjection, SCA218 DataSetFilterInjection | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` / `SQL-Bedingung mit Parameter in die Zwischenablage kopieren` / `Locate-Aufruf in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-filtertemplates) |
 | SCA165 UnusedSuppression | `Wirkungslosen Unterdrückungs-Marker entfernen` | Quick-Fix | nein | [Details](#rezept-removemarker) |
 | alle außer SCA165 | `Hier unterdrücken` / `In dieser Datei unterdrücken` | Unterdrücken | nein | [Details](#rezept-suppress) |
 
@@ -5015,6 +5017,70 @@ const Table: array[0..3] of Integer = (
 
 **Hinweis.** Die Regel SCA206 meldet auch Marker ohne Partner (Start ohne Ende, Ende ohne Start, zweiter Start); dort lehnt die Hilfe mit Grund ab. Ein absichtlich bis zum Dateiende offener Bereich lässt sich mit `// noinspection FormatterMarker` in der Zeile davor stilllegen.
 
+<a id="sca218"></a>
+
+### SCA218 – Wert mit QuotedStr maskieren
+
+- **Regel:** SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input
+- **Art:** Quick-Fix
+- **Ändert Verhalten:**
+  - Eintrag 1: **ja** – ein Apostroph in der Eingabe filtert danach als Zeichen, statt den Filter zu brechen; steht der Wert ohne Apostrophe im Filter, wird er Text statt Zahl. Nur über Menü oder Glühbirne, nie über Strg+Alt+F.
+  - Eintrag 2: **ja** – eine Eingabe, die keine Zahl ist, löst danach `EConvertError` aus. Nur über Menü oder Glühbirne, nie über Strg+Alt+F.
+
+| Eintrag | en | de | fr |
+|---|---|---|---|
+| 1 | `Mask %s with QuotedStr` | `%s mit QuotedStr maskieren` | `Masquer %s avec QuotedStr` |
+| 2 | `Force a number: IntToStr(StrToInt(%s))` | `Zahl erzwingen: IntToStr(StrToInt(%s))` | `Forcer un nombre : IntToStr(StrToInt(%s))` |
+
+**Platzhalter:** `%s` = der Wert aus der Meldung (`Edit1.Text`); der zweite Eintrag nennt ihn ebenso.
+
+**Wirkung (Eintrag 1):** Schreibt den gemeldeten Wert der `Filter`-Zuweisung als `QuotedStr(<Wert>)` und nimmt die von Hand gesetzten Apostrophe aus den Nachbarliteralen; Zeilenumbrüche und der Rest des Filters bleiben. Bei `Format` wird `''%s''` im Muster zu `%s` und das Argument zu `QuotedStr(<Wert>)`. Ein Apostroph in der Eingabe beendet den Text danach nicht mehr; fehlt `SysUtils`, kommt es in uses.
+
+**Wirkung (Eintrag 2):** Nur für einen Wert ohne Apostrophe an einer Wert-Position (`'ID = ' + Edit1.Text`): schreibt `IntToStr(StrToInt(<Wert>))` – der Filter erhält nur noch eine Zahl; fehlt `SysUtils`, kommt es in uses.
+
+**Nicht angeboten**
+
+- der Filtertext kommt aus einer Variablen oder ganz aus der Eingabe – maskiert werden muss dort, wo der Text entsteht
+- auf der Zeile steht keine oder mehr als eine Zuweisung `.Filter :=`, ein Kommentar oder eine Direktive im Ausdruck, ein mehrzeiliger String, ein unsicheres Ende der Anweisung
+- der Wert ist schon maskiert (`QuotedStr`, `StringReplace(x, '''', '''''', [rfReplaceAll])`), eine Zahl (`IntToStr(N)`) oder steht an einer Feldnamen-Position (`'[' + X + '] = 1'`)
+- die Apostrophe stehen als `#39` oder `Chr(39)` – umgeschrieben wird nur die Schreibweise `''`
+- zwei Werte zwischen einem Apostroph-Paar, unausgeglichene Apostrophe, ein Apostroph direkt neben dem Wert im Text
+- `Format` mit mehr als einem `''%s''` oder einem anderen Platzhalter zwischen Apostrophen
+- Eintrag 2: der Wert steht in Apostrophen (dann passt der erste Eintrag), ist schon eine Zahl oder ein Argument von `Format`
+- Eintrag 2: der Wert klebt an einem Bezeichner oder steht an einer Feldnamen-Position
+
+**Beispiel (Eintrag 1)**
+
+Vorher:
+
+```pascal
+  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
+  Q.Filter := Format('Name = ''%s''', [Edit1.Text]);
+```
+
+Nachher:
+
+```pascal
+  FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);
+  Q.Filter := Format('Name = %s', [QuotedStr(Edit1.Text)]);
+```
+
+**Beispiel (Eintrag 2)**
+
+Vorher:
+
+```pascal
+  FDQuery1.Filter := 'ID = ' + Edit1.Text;
+```
+
+Nachher:
+
+```pascal
+  FDQuery1.Filter := 'ID = ' + IntToStr(StrToInt(Edit1.Text));
+```
+
+**Hinweis.** In einem `LIKE`-Muster maskiert `QuotedStr` den ganzen Text samt `%`: Platzhalter `%` und `*` in der Eingabe bleiben wirksam – das sagt der Hinweis im Menü. Ohne Umschreiben des Filters helfen die Vorlagen (OnFilterRecord, SQL mit Parameter, Locate).
+
 ## Weitere Code-Aktionen
 
 Rezepte des Anbieters (Kern `uRdxActionCore`), in der Reihenfolge des Menüs.
@@ -5083,7 +5149,7 @@ Nachher:
 
 ### Parametrisierte SQL-Vorlage in die Zwischenablage
 
-- **Regel:** SCA003 `SQLInjection` – SQL string built via concatenation (Katalog: fixMode `assisted`)
+- **Regel:** SCA003 `SQLInjection` – SQL string built via concatenation; SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input (Katalog: fixMode `assisted`)
 - **Art:** Quick-Fix
 - **Ändert Verhalten:** nein
 
@@ -5174,6 +5240,83 @@ uses Winapi.Windows, System.Classes, Foo;
 ```
 
 **Hinweis.** `Foo` kennt die Scope-Tabelle nicht – der Eintrag bleibt.
+
+<a id="rezept-filtertemplates"></a>
+
+### Vorlagen statt Filtertext (OnFilterRecord, SQL mit Parameter, Locate)
+
+- **Regel:** SCA003 `SQLInjection` – SQL string built via concatenation; SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input (Katalog: fixMode `assisted`)
+- **Art:** Quick-Fix
+- **Ändert Verhalten:** nein
+
+| Eintrag | en | de | fr |
+|---|---|---|---|
+| 1 | `Copy OnFilterRecord template to clipboard` | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` | `Copier le modèle OnFilterRecord dans le presse-papiers` |
+| 2 | `Copy SQL condition with parameter to clipboard` | `SQL-Bedingung mit Parameter in die Zwischenablage kopieren` | `Copier la condition SQL avec paramètre dans le presse-papiers` |
+| 3 | `Copy Locate call to clipboard` | `Locate-Aufruf in die Zwischenablage kopieren` | `Copier l'appel Locate dans le presse-papiers` |
+
+**Wirkung:** Bis zu drei Einträge, die eine Vorlage in die Zwischenablage legen – nie in den Editor: ein `OnFilterRecord`-Ereignis, das die Bedingung mit `DataSet.FieldByName(..)` gegen ein Feld der Klasse vergleicht (`LIKE 'x%'` → `StartsText`, `'%x%'` → `ContainsText`, `AND`/`OR`/`NOT`, `IS NULL`; `IntToStr`/`FloatToStr`/`DateToStr` → `AsInteger`/`AsFloat`/`AsDateTime`); für Query-Komponenten die Bedingung als `WHERE` mit Parameter im SQL; bei genau einem Vergleich auf Gleichheit `Locate` oder `SetRange`. Bei der Server-Variante (Tabelle, Live Data Window) steht SQL vor OnFilterRecord, weil OnFilterRecord nur lokal filtert.
+
+**Nicht angeboten**
+
+- der Filtertext kommt aus einer Variablen oder ganz aus der Eingabe, enthält eine Funktion, eine `IN`-Liste, einen Platzhalter im `LIKE`-Muster oder Text, den die Vorlage nicht versteht – die Einträge stehen dann grau mit Grund
+- SQL nur für Query-Komponenten (nicht für `TFDMemTable`, `TClientDataSet`); Locate nur bei genau einem Vergleich auf Gleichheit
+
+**Beispiel**
+
+Vorher:
+
+```pascal
+  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
+```
+
+In der Zwischenablage (OnFilterRecord):
+
+```pascal
+// 1) Felder in der Klasse:
+//      FFilterName: string;
+// 2) Ereignis - im Objektinspektor FDQuery1.OnFilterRecord zuweisen:
+procedure TForm1.FDQuery1FilterRecord(DataSet: TDataSet; var Accept: Boolean);
+begin
+  Accept := DataSet.FieldByName('Name').AsString = FFilterName;
+end;
+// 3) Statt der Filter-Zeile:
+  FFilterName := Edit1.Text;
+  FDQuery1.Filter := '';
+  FDQuery1.Filtered := False;
+  FDQuery1.Filtered := True;   // erneutes Einschalten wertet den Filter aus
+```
+
+**Beispiel: SQL-Bedingung mit Parameter**
+
+Vorher:
+
+```pascal
+  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
+```
+
+Nachher:
+
+```pascal
+  FDQuery1.SQL.Add('WHERE Name = :Edit1Text');
+  FDQuery1.ParamByName('Edit1Text').Value := Edit1.Text;
+  FDQuery1.Filtered := False;
+  FDQuery1.Open;
+```
+
+**Beispiel: Locate-Aufruf**
+
+Vorher:
+
+```pascal
+  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
+```
+
+Nachher:
+
+```pascal
+  FDQuery1.Locate('Name', Edit1.Text, []);
+```
 
 <a id="rezept-removemarker"></a>
 

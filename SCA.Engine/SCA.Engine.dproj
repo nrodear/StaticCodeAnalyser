@@ -272,6 +272,8 @@
         <DCCReference Include="sources\Detectors\uNotIncludedInProject.pas"/>
         <DCCReference Include="sources\Detectors\uProjectDesignerFacts.pas"/>
         <DCCReference Include="sources\Detectors\uProjectDesignerRefs.pas"/>
+        <DCCReference Include="sources\Detectors\uFilterExprFacts.pas"/>
+        <DCCReference Include="sources\Detectors\uDataSetFilterInjection.pas"/>
         <DCCReference Include="sources\Detectors\uPathTraversal.pas"/>
         <DCCReference Include="sources\Detectors\uPerfHotspots.pas"/>
         <DCCReference Include="sources\Detectors\uPointerArithmeticOnString.pas"/>

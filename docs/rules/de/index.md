@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Regelkatalog
 
-Alle 217 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibung.
+Alle 218 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibung.
 
 | ID | Name | Schweregrad | Typ | Detektor |
 |---|---|---|---|---|
@@ -221,6 +221,7 @@ Alle 217 Detektor-Regeln. Eine ID anklicken führt zur vollständigen Beschreibu
 | [SCA215](SCA215.md) | Geerbtes Formular, dessen Vorfahr nicht im Projekt ist | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA216](SCA216.md) | Unit nur in einer von .dpr und .dproj aufgeführt | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA217](SCA217.md) | Application.CreateForm für einen Frame oder eine Klasse ohne Designer-Eintrag | Warning | Bug | `uProjectDesignerRefs.pas` |
+| [SCA218](SCA218.md) | Datenmengen-Filter aus unmaskierter Eingabe gebaut | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
 
 ---
 

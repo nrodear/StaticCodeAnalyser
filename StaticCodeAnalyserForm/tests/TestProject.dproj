@@ -234,6 +234,8 @@
         <DCCReference Include="uTestNotIncludedInProject.pas"/>
         <DCCReference Include="uTestProjectDesignerFacts.pas"/>
         <DCCReference Include="uTestProjectDesignerRefs.pas"/>
+        <DCCReference Include="uTestFilterExprFacts.pas"/>
+        <DCCReference Include="uTestDataSetFilterInjection.pas"/>
         <DCCReference Include="uTestOwnershipSinks.pas"/>
         <DCCReference Include="uTestVisibilityCheck.pas"/>
         <DCCReference Include="uTestSynchronizeInDestructor.pas"/>

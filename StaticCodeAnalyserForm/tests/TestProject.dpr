@@ -146,6 +146,8 @@ uses
   uTestNotIncludedInProject in 'uTestNotIncludedInProject.pas',
   uTestProjectDesignerFacts in 'uTestProjectDesignerFacts.pas',
   uTestProjectDesignerRefs in 'uTestProjectDesignerRefs.pas',
+  uTestFilterExprFacts in 'uTestFilterExprFacts.pas',
+  uTestDataSetFilterInjection in 'uTestDataSetFilterInjection.pas',
   uTestOwnershipSinks in 'uTestOwnershipSinks.pas',
   uTestVisibilityCheck in 'uTestVisibilityCheck.pas',
   uTestSynchronizeInDestructor in 'uTestSynchronizeInDestructor.pas',
