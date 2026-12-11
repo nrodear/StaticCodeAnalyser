@@ -117,7 +117,7 @@ contains
   uFindingSourcePick in 'sources\uFindingSourcePick.pas',
   uFindingFileIndex in 'sources\uFindingFileIndex.pas',
   uFindingGridRenderer in 'sources\uFindingGridRenderer.pas',
-  uFindingsPropertiesFrame in 'sources\uFindingsPropertiesFrame.pas',
+  uFindingsPropertiesFrame in 'sources\uFindingsPropertiesFrame.pas' {FindingsPropertiesFrame: TFrame},
   uFuzzyComboSearch in 'sources\uFuzzyComboSearch.pas',
   uFuzzyMatch in 'sources\uFuzzyMatch.pas',
   uHintTextLayout in 'sources\uHintTextLayout.pas',

@@ -374,7 +374,11 @@
         <DCCReference Include="..\SCA.SharedUI\sources\uEditorContextModel.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uEditorFindingStore.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingGridRenderer.pas"/>
-        <DCCReference Include="..\SCA.SharedUI\sources\uFindingsPropertiesFrame.pas"/>
+        <DCCReference Include="..\SCA.SharedUI\sources\uFindingsPropertiesFrame.pas">
+            <Form>FindingsPropertiesFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingFilter.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingSourcePick.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uFindingFileIndex.pas"/>
@@ -395,7 +399,11 @@
         <DCCReference Include="..\SCA.SharedUI\sources\uRecentPaths.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uScanTargetDialog.pas"/>
         <DCCReference Include="uIDEExpert.pas"/>
-        <DCCReference Include="uIDEAnalyserForm.pas"/>
+        <DCCReference Include="uIDEAnalyserForm.pas">
+            <Form>AnalyserFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="uIDEFindingActionMenu.pas"/>
         <DCCReference Include="uIDEFindingBulb.pas"/>
         <DCCReference Include="uIDEFindingsPropertiesForm.pas"/>
