@@ -24,6 +24,7 @@ type
     [Test] procedure A1Frame_214WinsOver209;
     [Test] procedure A1Frame_214Off_209Stays;
     [Test] procedure A1Form_215WinsOver209;
+    [Test] procedure A1Form_215Off_209Stays;
     [Test] procedure A2Extra_210_AtDprLine_Warning;
     [Test] procedure B1FrameDc_211HealsOnSave_IsHint;
     [Test] procedure B3Kind_211Disagrees_IsWarning;
@@ -206,6 +207,23 @@ begin
     CheckFinding(OneOf(L, fkFormAncestorNotInProject), 'Project1.dpr', 9,
       lsWarning, OneOf(L, fkFormAncestorNotInProject).LeakVariant);
     Assert.AreEqual<Integer>(0, CountKind(L, fkDprFormRefMissing), 'SCA209 entfaellt');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestProjectDesignerRefs.A1Form_215Off_209Stays;
+var
+  L : TObjectList<TLeakFinding>;
+  F : TLeakFinding;
+begin
+  // Ist SCA215 im Profil aus, darf SCA209 fuer Unit5 nicht mitverschwinden.
+  uSCAConsts.DetectorEnabledKinds := [fkDprFormRefMissing];
+  L := Run('A1_form');
+  try
+    F := OneOf(L, fkDprFormRefMissing);
+    CheckFinding(F, 'Project1.dpr', 9, lsWarning, 'missing');
+    Assert.IsTrue(Pos('{Form5}', F.Message) > 0, F.Message);
   finally
     L.Free;
   end;
