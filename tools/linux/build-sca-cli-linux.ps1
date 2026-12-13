@@ -393,12 +393,14 @@ try {
     }
     if ($uploaded) {
         Write-Host "Protokoll liegt auf ${Target}:~/$RemoteDir/logs/$Stamp"
+        Write-Host "Holen (auf jedem PC mit ssh-Zugang): tools\linux\fetch-linux-log.bat $Stamp $Target"
         Write-Host "WEITERGEBEN: $Stamp $kurz"
     } else {
         Write-Host 'Protokoll konnte NICHT auf den Linux-Rechner kopiert werden.'
         Write-Host "WEITERGEBEN: $Stamp $kurz  +  Inhalt von $LogRel\summary.txt"
         Write-Host "(vollstaendig: Output\linux-logs\$Stamp.zip)"
     }
+    Write-Host "Alles zusammen (Windows + Linux) auch hier: Output\linux-logs\$Stamp.zip"
     Write-Host '=================================================================='
 }
 exit $Fails
