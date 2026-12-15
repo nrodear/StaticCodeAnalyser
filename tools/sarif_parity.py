@@ -16,18 +16,12 @@ invocations, Zeitstempel, run.properties, originalUriBaseIds, artifacts,
 die Regel-Tabelle (tool.driver.rules) - die gehoeren zur Plattform, nicht
 zu den Funden.
 
-Ein FAKE-Lauf (tool.driver.name oder Version enthaelt "fake") wird
-abgelehnt (Exit 3) - das Tor darf nie gegen die Fake-CLI gruen werden.
---allow-fake hebt das fuer Tests mit der Fake-CLI auf.
-
 Aufruf:
   python tools/sarif_parity.py A.sarif B.sarif [--base-dir-a DIR]
-         [--base-dir-b DIR] [--ignore-fingerprints] [--allow-fake]
-         [--max-diff N]
+         [--base-dir-b DIR] [--ignore-fingerprints] [--max-diff N]
   python tools/sarif_parity.py --selftest
 
-Exit-Codes: 0 gleich, 1 Funde weichen ab, 2 Aufruf-/Lesefehler,
-3 FAKE-Lauf abgelehnt.
+Exit-Codes: 0 gleich, 1 Funde weichen ab, 2 Aufruf-/Lesefehler.
 """
 import argparse
 import collections
@@ -100,15 +94,6 @@ def result_key(r, base='', ignore_fp=False):
     return key
 
 
-def is_fake(doc):
-    for run in doc.get('runs') or []:
-        drv = ((run.get('tool') or {}).get('driver') or {})
-        for field in ('name', 'version', 'semanticVersion', 'fullName'):
-            if 'fake' in str(drv.get(field, '')).lower():
-                return True
-    return False
-
-
 def findings(doc, base='', ignore_fp=False):
     c = collections.Counter()
     for run in doc.get('runs') or []:
@@ -123,10 +108,7 @@ def load(path):
 
 
 def compare(doc_a, doc_b, base_a='', base_b='', ignore_fp=False,
-            allow_fake=False, max_diff=20, out=sys.stdout):
-    if not allow_fake and (is_fake(doc_a) or is_fake(doc_b)):
-        print('PARITAET ABGELEHNT: ein Lauf stammt von der FAKE-CLI', file=out)
-        return 3
+            max_diff=20, out=sys.stdout):
     a = findings(doc_a, base_a, ignore_fp)
     b = findings(doc_b, base_b, ignore_fp)
     only_a = a - b
@@ -192,10 +174,6 @@ def selftest():
     case('invocations egal', 0,
          _doc(base, inv=[{'startTimeUtc': '2026-01-01T00:00:00Z'}]),
          _doc(base, inv=[{'startTimeUtc': '2026-02-02T00:00:00Z'}]))
-    case('FAKE abgelehnt', 3, _doc(base, name='StaticCodeAnalyser (FAKE)'), _doc(base))
-    case('FAKE-Version abgelehnt', 3, _doc(base), _doc(base, version='0.0.0-fake'))
-    case('FAKE mit --allow-fake', 0, _doc(base, name='StaticCodeAnalyser (FAKE)'),
-         _doc(base, name='StaticCodeAnalyser (FAKE)'), allow_fake=True)
     case('absolute URIs mit base-dir', 0,
          _doc([_res(uri='file:///D:/a/repo/src/a.pas')]),
          _doc([_res(uri='file:///src/src/a.pas')]),
@@ -231,7 +209,6 @@ def main(argv=None):
     ap.add_argument('--base-dir-a', default='')
     ap.add_argument('--base-dir-b', default='')
     ap.add_argument('--ignore-fingerprints', action='store_true')
-    ap.add_argument('--allow-fake', action='store_true')
     ap.add_argument('--max-diff', type=int, default=20)
     ap.add_argument('--selftest', action='store_true')
     args = ap.parse_args(argv)
@@ -246,7 +223,7 @@ def main(argv=None):
         print('FEHLER: %s' % e, file=sys.stderr)
         return 2
     return compare(doc_a, doc_b, args.base_dir_a, args.base_dir_b,
-                   args.ignore_fingerprints, args.allow_fake, args.max_diff)
+                   args.ignore_fingerprints, args.max_diff)
 
 
 if __name__ == '__main__':

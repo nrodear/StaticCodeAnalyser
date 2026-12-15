@@ -1002,21 +1002,21 @@ Hint liefert 1, und der Hook ließe ihn durch. Wer auch Warnings
 blockieren will, schreibt `--fail-on warning` und `GEQ 2`; Warnings
 liefern dann 2.
 
-### Docker-Container (Vorschau)
+### Docker-Container
 
-Die Kommandozeile gibt es auch als Linux-Container-Image (`docker/Dockerfile`), gedacht für CI-Pipelines; Einzelheiten stehen in `docker/README.md`. **Bis der Delphi-Linux64-Bau von `SCA.CLI` vorliegt, steckt im Image eine FAKE-CLI** (`docker/fake/sca`): gleiche Schalter und Exit-Codes, aber drei feste Dummy-Funde und `--version` = `StaticCodeAnalyser v0.0.0-fake`. Damit lassen sich Image, GitHub-Action `.github/actions/sca` und GitLab-Vorlage `docker/gitlab-ci-sca.yml` schon jetzt bauen und testen; Fake-Images werden nie veröffentlicht.
+Die Kommandozeile gibt es auch als Linux-Container-Image (`docker/Dockerfile`, Delphi-Linux64-Bau von `SCA.CLI`), gedacht für CI-Pipelines. Jedes Release enthält das fertige Image als `static-code-analyser-<version>-docker.tar.gz`; wie Teams es laden, in ihre Registry stellen und einführen: [docs/docker_de.md](docs/docker_de.md). Einzelheiten zum Image: `docker/README.md`.
 
 ```sh
-docker build -f docker/Dockerfile -t sca:fake .
-docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
+docker load -i static-code-analyser-<version>-docker.tar.gz
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
 | Plattform | GUI (Standalone, IDE-Plugin) | Kommandozeile |
 |---|---|---|
 | Windows Win32 / Win64 | ja | ja (`StaticCodeAnalyser.d12.exe`, `SCA.CLI.exe`) |
-| Linux x64 | nein | nur im Container, aus dem Delphi-Linux64-Bau von `SCA.CLI` (**folgt**; bis dahin die FAKE-CLI) |
+| Linux x64 | nein | nur im Container, aus dem Delphi-Linux64-Bau von `SCA.CLI` |
 
-Exit-Codes, `--fail-on` und Baseline verhalten sich wie unter Windows; eine Baseline `.sca/<name>.baseline.json` im gescannten Repository greift auch im Container. Den Container mit `--ulimit stack=33554432` starten - mit dem Linux-Standard von 8 MB verliert ein Scan still Funde. Ein Release veröffentlicht das Image erst nach dem Paritäts-Tor: `docker-publish.yml` scannt `examples/ShowcaseDemo` mit der Win64-`SCA.CLI.exe` und mit dem Linux-Image und vergleicht die Funde mit `tools/sarif_parity.py` (Regel, Schweregrad, Meldung, Ort, Fingerprints; Pfadtrenner und Zeilenenden normalisiert). Jede Abweichung, eine Fake-Binärdatei oder eine `--version`, die nicht zum Release-Tag passt, stoppt die Veröffentlichung. Der Image-Tag ist die Release-Version ohne `v` (dazu `latest`).
+Exit-Codes, `--fail-on` und Baseline verhalten sich wie unter Windows; eine Baseline `.sca/<name>.baseline.json` im gescannten Repository greift auch im Container. Den Container mit `--ulimit stack=33554432` starten - mit dem Linux-Standard von 8 MB verliert ein Scan still Funde. Ein Release veröffentlicht das Image erst nach dem Paritäts-Tor: `docker-publish.yml` scannt `examples/ShowcaseDemo` mit der Win64-`SCA.CLI.exe` und mit dem Linux-Image und vergleicht die Funde mit `tools/sarif_parity.py` (Regel, Schweregrad, Meldung, Ort, Fingerprints; Pfadtrenner und Zeilenenden normalisiert). Jede Abweichung oder eine `--version`, die nicht zum Release-Tag passt, stoppt die Veröffentlichung. Der Image-Tag ist die Release-Version ohne `v` (dazu `latest`).
 
 ### `--parallel` — korrekt, aber ohne Nutzen
 

@@ -982,21 +982,21 @@ Without `--fail-on` the exit code is graded (1 = hints, 2 = warnings,
 hint returns 1, and the hook would let it through. To block warnings as
 well, write `--fail-on warning` and `GEQ 2`; warnings then return 2.
 
-### Docker container (preview)
+### Docker container
 
-The command line also comes as a Linux container image (`docker/Dockerfile`), meant for CI pipelines; `docker/README.md` has the details. **Until the Delphi Linux64 build of `SCA.CLI` exists, the image carries a FAKE CLI** (`docker/fake/sca`): same switches and exit codes, but three fixed dummy findings and `--version` = `StaticCodeAnalyser v0.0.0-fake`. It lets the image, the GitHub Action `.github/actions/sca` and the GitLab template `docker/gitlab-ci-sca.yml` be built and tested now; fake images are never published.
+The command line also comes as a Linux container image (`docker/Dockerfile`, Delphi Linux64 build of `SCA.CLI`), meant for CI pipelines. Every release carries the finished image as `static-code-analyser-<version>-docker.tar.gz`; how teams load it, put it into their registry and roll it out: [docs/docker.md](docs/docker.md). Image details: `docker/README.md`.
 
 ```sh
-docker build -f docker/Dockerfile -t sca:fake .
-docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
+docker load -i static-code-analyser-<version>-docker.tar.gz
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
 | Platform | GUI (standalone, IDE plug-in) | Command line |
 |---|---|---|
 | Windows Win32 / Win64 | yes | yes (`StaticCodeAnalyser.d12.exe`, `SCA.CLI.exe`) |
-| Linux x64 | no | in the container only, from the Delphi Linux64 build of `SCA.CLI` (**follows**; until then the FAKE CLI) |
+| Linux x64 | no | in the container only, from the Delphi Linux64 build of `SCA.CLI` |
 
-Exit codes, `--fail-on` and the baseline work as on Windows; a baseline `.sca/<name>.baseline.json` in the scanned repository is picked up inside the container too. Start the container with `--ulimit stack=33554432` - with the Linux default of 8 MB a scan silently loses findings. A release publishes the image only after the parity gate passed: `docker-publish.yml` scans `examples/ShowcaseDemo` with the Win64 `SCA.CLI.exe` and with the Linux image and compares the findings with `tools/sarif_parity.py` (rule, severity, message, location, fingerprints; path separators and line endings normalised). Any difference, a fake binary, or a `--version` that does not match the release tag stops the release. The image tag is the release version without the `v` (plus `latest`).
+Exit codes, `--fail-on` and the baseline work as on Windows; a baseline `.sca/<name>.baseline.json` in the scanned repository is picked up inside the container too. Start the container with `--ulimit stack=33554432` - with the Linux default of 8 MB a scan silently loses findings. A release publishes the image only after the parity gate passed: `docker-publish.yml` scans `examples/ShowcaseDemo` with the Win64 `SCA.CLI.exe` and with the Linux image and compares the findings with `tools/sarif_parity.py` (rule, severity, message, location, fingerprints; path separators and line endings normalised). Any difference or a `--version` that does not match the release tag stops the release. The image tag is the release version without the `v` (plus `latest`).
 
 ### `--parallel` — correct, but pointless
 

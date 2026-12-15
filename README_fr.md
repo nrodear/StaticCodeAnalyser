@@ -1021,21 +1021,21 @@ une erreur de lecture à côté d'un conseil renvoie 1, et le hook la
 laisserait passer. Pour bloquer aussi les avertissements, écrire
 `--fail-on warning` et `GEQ 2` ; les avertissements renvoient alors 2.
 
-### Conteneur Docker (aperçu)
+### Conteneur Docker
 
-La ligne de commande existe aussi sous forme d'image de conteneur Linux (`docker/Dockerfile`), destinée aux pipelines CI ; les détails sont dans `docker/README.md`. **Tant que la compilation Delphi Linux64 de `SCA.CLI` n'existe pas, l'image contient une CLI FACTICE** (`docker/fake/sca`) : mêmes options et codes de sortie, mais trois constats fictifs fixes et `--version` = `StaticCodeAnalyser v0.0.0-fake`. Cela permet de construire et de tester dès maintenant l'image, l'action GitHub `.github/actions/sca` et le modèle GitLab `docker/gitlab-ci-sca.yml` ; les images factices ne sont jamais publiées.
+La ligne de commande existe aussi sous forme d'image de conteneur Linux (`docker/Dockerfile`, compilation Delphi Linux64 de `SCA.CLI`), destinée aux pipelines CI. Chaque release contient l'image prête à l'emploi sous le nom `static-code-analyser-<version>-docker.tar.gz` ; comment les équipes la chargent, la placent dans leur registre et la déploient : [docs/docker.md](docs/docker.md). Détails sur l'image : `docker/README.md`.
 
 ```sh
-docker build -f docker/Dockerfile -t sca:fake .
-docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" sca:fake --path /src --base-dir /src --report-sarif /src/sca.sarif
+docker load -i static-code-analyser-<version>-docker.tar.gz
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
 | Plateforme | Interface (autonome, plug-in IDE) | Ligne de commande |
 |---|---|---|
 | Windows Win32 / Win64 | oui | oui (`StaticCodeAnalyser.d12.exe`, `SCA.CLI.exe`) |
-| Linux x64 | non | dans le conteneur uniquement, à partir de la compilation Delphi Linux64 de `SCA.CLI` (**à venir** ; d'ici là la CLI FAKE) |
+| Linux x64 | non | dans le conteneur uniquement, à partir de la compilation Delphi Linux64 de `SCA.CLI` |
 
-Les codes de sortie, `--fail-on` et la baseline fonctionnent comme sous Windows ; une baseline `.sca/<name>.baseline.json` dans le dépôt analysé est aussi prise en compte dans le conteneur. Lancez le conteneur avec `--ulimit stack=33554432` - avec la valeur Linux par défaut de 8 Mo, une analyse perd des résultats sans le signaler. Une release ne publie l'image qu'après le contrôle de parité : `docker-publish.yml` analyse `examples/ShowcaseDemo` avec `SCA.CLI.exe` Win64 et avec l'image Linux et compare les résultats avec `tools/sarif_parity.py` (règle, gravité, message, emplacement, empreintes ; séparateurs de chemin et fins de ligne normalisés). Toute différence, un binaire fake ou un `--version` qui ne correspond pas au tag de la release bloque la publication. Le tag de l'image est la version de la release sans le `v` (plus `latest`).
+Les codes de sortie, `--fail-on` et la baseline fonctionnent comme sous Windows ; une baseline `.sca/<name>.baseline.json` dans le dépôt analysé est aussi prise en compte dans le conteneur. Lancez le conteneur avec `--ulimit stack=33554432` - avec la valeur Linux par défaut de 8 Mo, une analyse perd des résultats sans le signaler. Une release ne publie l'image qu'après le contrôle de parité : `docker-publish.yml` analyse `examples/ShowcaseDemo` avec `SCA.CLI.exe` Win64 et avec l'image Linux et compare les résultats avec `tools/sarif_parity.py` (règle, gravité, message, emplacement, empreintes ; séparateurs de chemin et fins de ligne normalisés). Toute différence ou un `--version` qui ne correspond pas au tag de la release bloque la publication. Le tag de l'image est la version de la release sans le `v` (plus `latest`).
 
 ### `--parallel` — correct, mais sans intérêt
 

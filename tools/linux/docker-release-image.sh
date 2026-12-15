@@ -55,7 +55,6 @@ chmod +x "$ELF" 2> /dev/null
 v=$("$ELF" --version 2>&1) || fail "$ELF --version exited non-zero"
 printf '%s\n' "$v" | head -n 1
 printf '%s' "$v" | grep -q "v$VERSION" || fail "ELF reports '$(printf '%s' "$v" | head -n 1)', expected v$VERSION"
-printf '%s' "$v" | grep -qi fake && fail "ELF is the fake CLI"
 
 # --- build in a clean context (only Dockerfile, rules, binary) --------------
 step "build $IMG"
@@ -77,7 +76,7 @@ step "smoke test"
 cv=$(docker run --rm "$IMG" --version 2>&1) || fail "container --version exited non-zero"
 printf '%s' "$cv" | grep -q "v$VERSION" || fail "container reports '$cv', expected v$VERSION"
 mkdir -p "$OUT" || fail "cannot create $OUT"
-SMOKE_OUT="$OUT/smoke" sh docker/smoke-test.sh "$IMG" real || fail "docker/smoke-test.sh"
+SMOKE_OUT="$OUT/smoke" sh docker/smoke-test.sh "$IMG" || fail "docker/smoke-test.sh"
 
 # --- save --------------------------------------------------------------------
 step "save $OUT/$TGZ"

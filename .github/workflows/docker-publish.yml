@@ -6,15 +6,15 @@
 #              mit SCA.CLI.exe (Referenz)
 #   linux    - laedt das Release-Asset SCA.CLI-linux-x64 (Delphi-Linux64-
 #              Bau von SCA.CLI, entsteht nicht in der CI), baut das Image,
-#              prueft Version (= Release-Tag, nie "fake") und Rauchtest,
+#              prueft Version (= Release-Tag) und Rauchtest,
 #              scannt denselben Fixture-Ordner im Container
 #   parity   - Paritaets-Tor "Linux = Windows": tools/sarif_parity.py
 #              vergleicht die Funde beider Laeufe; Abweichung = rot
 #   publish  - nur wenn alles gruen ist: Image bauen und nach
 #              ghcr.io/<owner>/static-code-analyser:<version> und :latest
 #              pushen
-# Fehlt ein Asset, meldet die Exe eine FAKE-Version oder eine andere als
-# das Tag, oder weichen die Funde ab, wird nichts veroeffentlicht.
+# Fehlt ein Asset, meldet die Exe eine andere Version als das Tag, oder
+# weichen die Funde ab, wird nichts veroeffentlicht.
 
 name: Docker Publish
 
@@ -102,16 +102,15 @@ jobs:
       - name: Image bauen
         run: docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca:release .
 
-      - name: Version pruefen (Release-Tag, nie FAKE)
+      - name: Version pruefen (Release-Tag)
         run: |
           version=${TAG#v}
           v=$(docker run --rm sca:release --version)
           echo "$v"
-          if echo "$v" | grep -qi fake; then echo "::error::Image meldet eine FAKE-Version"; exit 1; fi
           echo "$v" | grep -qF "v$version" || { echo "::error::Image meldet nicht v$version"; exit 1; }
 
       - name: Rauchtest
-        run: sh docker/smoke-test.sh sca:release real
+        run: sh docker/smoke-test.sh sca:release
 
       - name: Fixture-Ordner scannen (Linux-Container)
         run: |
@@ -176,7 +175,6 @@ jobs:
           owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           version=${TAG#v}
           v=$(docker run --rm sca:release --version)
-          if echo "$v" | grep -qi fake; then echo "::error::FAKE-Version"; exit 1; fi
           echo "$v" | grep -qF "v$version" || { echo "::error::Version passt nicht zum Tag"; exit 1; }
           image="ghcr.io/$owner/static-code-analyser"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
