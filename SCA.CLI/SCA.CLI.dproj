@@ -57,8 +57,8 @@
         <VerInfo_MajorVer>0</VerInfo_MajorVer>
         <VerInfo_MinorVer>9</VerInfo_MinorVer>
         <VerInfo_Release>19</VerInfo_Release>
-        <VerInfo_Build>1</VerInfo_Build>
-        <VerInfo_Keys>CompanyName=;FileDescription=Static Code Analysis Tool for Delphi (Command line);FileVersion=0.9.19.1;InternalName=SCA.CLI;LegalCopyright=;LegalTrademarks=;OriginalFilename=SCA.CLI.exe;ProductName=Static Code Analysis Tool for Delphi;ProductVersion=0.9.19.1;Comments=Release 0.9.19.1</VerInfo_Keys>
+        <VerInfo_Build>2</VerInfo_Build>
+        <VerInfo_Keys>CompanyName=;FileDescription=Static Code Analysis Tool for Delphi (Command line);FileVersion=0.9.19.2;InternalName=SCA.CLI;LegalCopyright=;LegalTrademarks=;OriginalFilename=SCA.CLI.exe;ProductName=Static Code Analysis Tool for Delphi;ProductVersion=0.9.19.2;Comments=Release 0.9.19.2</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win32)'!=''">
         <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>

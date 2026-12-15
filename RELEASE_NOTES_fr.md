@@ -1,4 +1,42 @@
-﻿# Release 0.9.19 — Corriger directement depuis le résultat, Lazarus dans l'analyse, et une référence qui compte
+﻿# Release 0.9.19.2 — Des fichiers de projet cohérents, l'injection dans les filtres, et une ligne de commande pour Linux
+
+🇬🇧 [English version](RELEASE_NOTES.md) · 🇩🇪 [Deutsche Fassung](RELEASE_NOTES_de.md)
+
+Notes de version complètes : [docs/releases/v0.9.19.2.md](docs/releases/v0.9.19.2.md)
+([deutsch](docs/releases/v0.9.19.2_de.md)).
+
+- **Des fichiers de projet cohérents.** Huit nouvelles règles,
+  SCA209-SCA217, vérifient que le `.dpr`, le `.dproj` et les fichiers de
+  fiche nomment les mêmes fiches, cadres, ancêtres et unités, et qu'une
+  unité de fiche a son `{$R *.dfm}`. La plupart ne s'exécutent que dans
+  les analyses de projet et de groupe de projets ; SCA213 s'exécute
+  dans chaque analyse.
+- **SCA218 DataSetFilterInjection.** Un `TDataSet.Filter` construit à
+  partir d'une saisie non protégée est signalé, avec des corrections
+  reDelphix : protéger avec `QuotedStr`, forcer un nombre, ou copier un
+  modèle dans le presse-papiers.
+- **`SCA.CLI.exe` :** la ligne de commande en programme console sans VCL,
+  pour Win32 et Win64, dans l'archive de la release à côté de l'EXE
+  autonome.
+- **Linux dans un conteneur.** La ligne de commande se compile désormais
+  pour Linux x64 et est livrée comme image Docker dans l'asset
+  `static-code-analyser-0.9.19.2-docker.tar.gz` (`docker load`). Une
+  image dans un registre suivra.
+- **Moins de mémoire, des abandons honnêtes.** Les grandes analyses de
+  dossiers demandent beaucoup moins de mémoire. Une analyse qui en manque
+  se termine avec le code 99 et sans rapport, au lieu d'un résultat
+  partiel.
+- **Dans l'IDE :** recherche approximative et largeurs de colonnes
+  conservées dans la liste principale, un panneau des résultats du
+  fichier assorti, des résultats DFM qui ouvrent le DFM, et des umlauts
+  de nouveau insensibles à la casse dans chaque champ de recherche.
+- **0.9.19.1 est sortie sans notes :** SCA206 et SCA207, SCA193 limitée
+  aux lettres sosies, et des profils fournis avec le projet. Voir les
+  notes de version complètes.
+
+---
+
+# Précédemment — Release 0.9.19 — Corriger directement depuis le résultat, Lazarus dans l'analyse, et une référence qui compte
 
 🇬🇧 [English version](RELEASE_NOTES.md) · 🇩🇪 [Deutsche Fassung](RELEASE_NOTES_de.md)
 

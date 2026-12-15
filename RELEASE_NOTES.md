@@ -1,4 +1,37 @@
-﻿# Release 0.9.19 — Fixes at the finding, Lazarus in the scan, and a baseline that counts
+﻿# Release 0.9.19.2 — Project files that agree, filter injection, and a command line for Linux
+
+🇩🇪 [Deutsche Fassung](RELEASE_NOTES_de.md) · 🇫🇷 [Version française](RELEASE_NOTES_fr.md)
+
+Full release notes: [docs/releases/v0.9.19.2.md](docs/releases/v0.9.19.2.md)
+([deutsch](docs/releases/v0.9.19.2_de.md)).
+
+- **Project files that agree.** Eight new rules, SCA209-SCA217, check
+  that the `.dpr`, the `.dproj` and the form files name the same forms,
+  frames, ancestors and units, and that a form unit has its
+  `{$R *.dfm}`. Most of them run in project and project-group scans
+  only; SCA213 runs in every scan.
+- **SCA218 DataSetFilterInjection.** A `TDataSet.Filter` built from
+  unquoted input is reported, with reDelphix fixes: mask with
+  `QuotedStr`, force a number, or copy a template to the clipboard.
+- **`SCA.CLI.exe`:** the command line as a console program without VCL,
+  for Win32 and Win64, in the release archive next to the standalone EXE.
+- **Linux in a container.** The command line now builds for Linux x64
+  and ships as a Docker image in the release asset
+  `static-code-analyser-0.9.19.2-docker.tar.gz` (`docker load`). A
+  registry image will follow.
+- **Less memory, honest aborts.** Large folder scans need much less
+  memory. A scan that runs out of it ends with exit 99 and no report,
+  instead of a partial result.
+- **In the IDE:** fuzzy search and kept column widths in the main list,
+  a file findings panel that matches it, DFM findings that open the DFM,
+  and umlauts that fold again in every search box.
+- **0.9.19.1 shipped without notes:** SCA206 and SCA207, SCA193 limited to
+  look-alike letters, and profiles that come with the project. See the
+  full release notes.
+
+---
+
+# Previously — Release 0.9.19 — Fixes at the finding, Lazarus in the scan, and a baseline that counts
 
 🇩🇪 [Deutsche Fassung](RELEASE_NOTES_de.md) · 🇫🇷 [Version française](RELEASE_NOTES_fr.md)
 
