@@ -38,7 +38,7 @@
 ; z.B. 0.9.19.1) - package-release.ps1 setzt
 ; die Version zentral, der Default hier dient nur dem Hand-Compile.
 #ifndef SCAVersion
-  #define SCAVersion    "0.9.19.1"
+  #define SCAVersion    "0.9.19.2"
 #endif
 #define SCAAppName      "Static Code Analyser for Delphi (IDE-Plugin)"
 #define SCAPublisher    "StaticCodeAnalyser"
