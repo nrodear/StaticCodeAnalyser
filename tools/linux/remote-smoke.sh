@@ -80,10 +80,19 @@ chmod +x "$BIN"
 # Frischer Konfigurationsordner je Lauf (L11), nichts vom Benutzer.
 export XDG_CONFIG_HOME="$LOG/xdg"
 
-# L2: mit 8 MB Stapel soll die CLI laufen und warnen.
-run version-8mb sh -c 'ulimit -s 8192 && exec "$0" --version' "$BIN"
-expect_rc version-8mb 0
-if grep -qi stack "$LOG/version-8mb.out"; then info "8-MB-Stapel: Warnung ausgegeben"; else info "8-MB-Stapel: keine Warnung"; fi
+# L2: Stapel-Waechter. Er meldet sich beim Scan (nicht bei --version):
+# 8 MB -> "stack reserve is 8 MB", unlimited -> "unlimited".
+SHOW="$DIR/examples/ShowcaseDemo"
+run stack-8mb sh -c 'ulimit -s 8192 && exec "$0" --path "$1" --quiet --fail-on none' "$BIN" "$SHOW"
+expect_rc stack-8mb 0
+if grep -q 'WARNING: stack reserve is 8 MB' "$LOG/stack-8mb.out"; then ok "Stapel 8 MB: Warnung ausgegeben"; else bad "Stapel 8 MB: keine Warnung"; fi
+run stack-unlimited sh -c 'ulimit -s unlimited 2> /dev/null || exit 77; exec "$0" --path "$1" --quiet --fail-on none' "$BIN" "$SHOW"
+if [ "$RC" = 77 ]; then
+  info "ulimit -s unlimited nicht erlaubt - Pruefung entfaellt"
+else
+  expect_rc stack-unlimited 0
+  if grep -q 'unlimited' "$LOG/stack-unlimited.out"; then ok "Stapel unlimited: Warnung ausgegeben"; else bad "Stapel unlimited: keine Warnung"; fi
+fi
 
 if ! ulimit -s 32768 2>/dev/null; then
   info "ulimit -s 32768 nicht moeglich (hard=$(ulimit -Hs)) - Rest laeuft mit $(ulimit -s) KB"
@@ -99,7 +108,6 @@ expect_rc help 0
 run badopt "$BIN" --gibtsnicht
 expect_rc badopt 99
 
-SHOW="$DIR/examples/ShowcaseDemo"
 TIMEV=
 if [ -x /usr/bin/time ]; then TIMEV="/usr/bin/time -v"; fi
 run showcase $TIMEV "$BIN" --path "$SHOW" --base-dir "$SHOW" --full --profile strict \
