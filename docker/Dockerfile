@@ -2,14 +2,13 @@
 # StaticCodeAnalyser command line in a Linux container (stage 2 of
 # Konzept_DockerCLI). Build context = repository root:
 #
-#   docker build -f docker/Dockerfile -t sca:fake .
-#   docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca .
+#   docker build -f docker/Dockerfile -t sca .
 #
-# SCA_BIN defaults to the FAKE placeholder (docker/fake/sca, no analysis).
-# For a real image put the Delphi Linux64 build of SCA.CLI at docker/bin/sca.
+# Put the Delphi Linux64 build of SCA.CLI at docker/bin/sca first (not
+# tracked). SCA_BIN can point elsewhere inside the build context.
 FROM ubuntu:24.04
 
-ARG SCA_BIN=docker/fake/sca
+ARG SCA_BIN=docker/bin/sca
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sca \
  && mkdir -p /home/sca/.config \

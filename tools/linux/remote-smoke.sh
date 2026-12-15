@@ -167,7 +167,7 @@ if [ "$MODE" = docker ]; then
   if [ "$RC" = 0 ]; then
     info "docker-image $(docker image inspect -f '{{.Size}}' "$IMG" 2>/dev/null) Bytes"
     # smoke-test.sh mountet das Arbeitsverzeichnis als /src: SMOKE_OUT relativ dazu.
-    run docker-smoke sh -c 'cd "$1" && SMOKE_OUT="$2" sh docker/smoke-test.sh "$3" real' sh "$DIR" "logs/$STAMP/docker-smoke" "$IMG"
+    run docker-smoke sh -c 'cd "$1" && SMOKE_OUT="$2" sh docker/smoke-test.sh "$3"' sh "$DIR" "logs/$STAMP/docker-smoke" "$IMG"
     expect_rc docker-smoke 0
     docker tag "$IMG" sca-linux-test:latest > /dev/null 2>&1
     docker rmi "$IMG" > /dev/null 2>&1

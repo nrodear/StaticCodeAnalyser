@@ -9,10 +9,9 @@
 # Nicht ausgefuehrt werden:
 #   - Schritte mit 'if: failure()' - das sind die Erklaerungen bei Rot;
 #   - 'uses: actions/checkout' - der Arbeitsbaum IST der Checkout;
-#   - die Workflows in SKIP (unten), mit Grund: sie brauchen einen
-#     Docker-Daemon, docker-publish.yml zusaetzlich Registry-Login und
-#     Release-Tag. Ihre dockerfreien Teile lassen sich direkt aufrufen:
-#     'sh docker/fake/sca --version'.
+#   - die Workflows in SKIP (unten), mit Grund: docker-publish.yml braucht
+#     Docker, Registry-Login und einen Release-Tag. Das Image selbst prueft
+#     tools/linux/docker-release-image.sh auf einem Docker-Rechner.
 #
 # Selbsttest: was der Leser NICHT nachbilden kann (ein Schritt mit 'env:',
 # 'shell:' oder 'working-directory:', ein anderes 'if:' als failure(), ein
@@ -87,7 +86,6 @@ import re
 import sys
 
 SKIP = {
-    'docker.yml': 'braucht einen Docker-Daemon (docker build/run des Fake-Images)',
     'docker-publish.yml': 'braucht Docker, Registry-Login und einen Release-Tag',
 }
 TOP_OK = {'name', 'on', 'jobs', 'permissions', 'concurrency'}

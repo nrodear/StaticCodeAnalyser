@@ -8,26 +8,17 @@ called from CI pipelines.
 > How to verify it, put it into your registry and roll it out in your
 > pipelines: [docs/docker.md](../docs/docker.md) ([deutsch](../docs/docker_de.md)).
 
-Without the Linux64 build the image is built with a **FAKE** CLI
-(`docker/fake/sca`). It does not analyse anything: it accepts the same
-switches and returns the same exit codes as the real CLI, but reports three
-fixed dummy findings. `--version` prints `StaticCodeAnalyser v0.0.0-fake`,
-the SARIF driver is called `StaticCodeAnalyser (FAKE)`. Fake images are
-never published. For tests, `SCA_FAKE_LEVELS=error,warning,note` (any
-subset, or `none`) and `SCA_FAKE_READ_ERROR=1` make it return the other exit
-codes 0, 1, 2 and 4; `docker/smoke-test.sh` checks them (documented in the
-header of `docker/fake/sca`).
+The image contains the Delphi Linux64 build of `SCA.CLI`; that binary is
+not tracked in the repository.
 
 ## Build
 
-From the repository root:
+From the repository root, with the Linux64 build of SCA.CLI at
+`docker/bin/sca`:
 
 ```sh
-# fake (default)
-docker build -f docker/Dockerfile -t sca:fake .
-
-# real: put the Linux64 build of SCA.CLI at docker/bin/sca first
-docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca .
+docker build -f docker/Dockerfile -t sca .
+sh docker/smoke-test.sh sca
 ```
 
 The image contains `/opt/sca/sca`, the rule catalogue in `/opt/sca/rules/`,
@@ -78,16 +69,15 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
 
 | Workflow | When | What |
 |---|---|---|
-| `docker.yml` | push / pull request on main | builds the FAKE image, runs `docker/smoke-test.sh`, runs the action against it - never pushes |
-| `docker.yml` (cont.) | same | `tools/sarif_parity.py --selftest`, and the comparator against the fake CLI run natively and in the container (must refuse a fake run, and match with `--allow-fake`) |
-| `docker-publish.yml` | published release, or manually | jobs `windows` (Win64 ZIP of the release, scan of `examples/ShowcaseDemo` with `SCA.CLI.exe`), `linux` (asset `SCA.CLI-linux-x64`, image, version = tag and never fake, smoke test, same scan in the container), `parity` (`tools/sarif_parity.py`: same findings, else red), `publish` (only after parity: `ghcr.io/<owner>/static-code-analyser:<version>` and `:latest`) |
+| `docker.yml` | push / pull request on main | docker-free checks: `tools/sarif_parity.py --selftest`, shell syntax of the Docker scripts - the CI cannot build the Linux64 binary |
+| `docker-publish.yml` | published release, or manually | jobs `windows` (Win64 ZIP of the release, scan of `examples/ShowcaseDemo` with `SCA.CLI.exe`), `linux` (asset `SCA.CLI-linux-x64`, image, version = tag, smoke test, same scan in the container), `parity` (`tools/sarif_parity.py`: same findings, else red), `publish` (only after parity: `ghcr.io/<owner>/static-code-analyser:<version>` and `:latest`) |
 
-## Replacing the fake with the real CLI
+## Building a release image
 
 1. Build `SCA.CLI` for Linux64 (RAD Studio Enterprise/Architect, PAServer +
    Linux SDK).
-2. Locally: copy the ELF to `docker/bin/sca`, build with
-   `--build-arg SCA_BIN=docker/bin/sca`, run `sh docker/smoke-test.sh sca real`.
+2. Locally: copy the ELF to `docker/bin/sca`, build, run
+   `sh docker/smoke-test.sh sca`.
 3. For a release: `sh tools/linux/docker-release-image.sh <ELF> <version>`
    builds the image, checks it and writes
    `release-artifacts/static-code-analyser-<version>-docker.tar.gz` plus
@@ -98,6 +88,5 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
 ## Parity gate and versioning (stage 5)
 
 - **Linux = Windows.** Before a release image is pushed, `docker-publish.yml` scans the fixed folder `examples/ShowcaseDemo` twice - with `SCA.CLI.exe` from the Win64 ZIP of the same release, and with the Linux image - using `--full --profile strict --min-severity hint`. `tools/sarif_parity.py` compares the findings as a multiset: rule, severity, message, location (path separators, `file:///` prefix and base directory normalised) and fingerprints. Tool version, invocations and timestamps are ignored. Any difference fails the release; nothing is pushed.
-- **Never the fake.** The gate refuses a SARIF whose driver name or version contains `fake` (exit 3); only the repository's own test passes `--allow-fake`.
 - **Version = tag.** Both binaries must report `v<version>` of the release tag; the image is tagged `<version>` (tag without `v`) and `latest`.
-- **Locally:** `python tools/sarif_parity.py a.sarif b.sarif [--base-dir-a DIR] [--base-dir-b DIR]`, exit 0 equal, 1 different, 2 usage, 3 fake refused; `--selftest` runs the embedded cases.
+- **Locally:** `python tools/sarif_parity.py a.sarif b.sarif [--base-dir-a DIR] [--base-dir-b DIR]`, exit 0 equal, 1 different, 2 usage; `--selftest` runs the embedded cases.

@@ -270,5 +270,5 @@ sh tools/linux/docker-release-image.sh path/to/SCA.CLI 0.9.19.2
 The script refuses a binary whose `--version` is not the given version,
 builds the image from `docker/Dockerfile` in a clean context, runs
 `docker/smoke-test.sh` against it and writes the tar.gz and its `.sha256`
-to `release-artifacts/`. More about the image, the fake CLI and the parity
+to `release-artifacts/`. More about the image and the parity
 check Linux = Windows: [docker/README.md](../docker/README.md).
