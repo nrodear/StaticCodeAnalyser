@@ -74,6 +74,18 @@ type
     [Test] procedure NestedRoutineAssignsResult_OuterStillReported;
     [Test] procedure NestedRoutinePresent_OuterVarArgGate_NoFinding;
 
+    // ---- GitHub #6: bedingter Ausdruck (Delphi 13) auf der rechten Seite ----
+    [Test] procedure Issue6_CondExprInTry_NoFinding;
+    [Test] procedure Issue6_NestedCondExpr_NoFinding;
+    [Test] procedure Issue6_CondExprInInlineVar_NoFinding;
+    [Test] procedure Issue6_CondExprInThenBranch_ElseBranchKept;
+    // Gegenprobe: das else einer if-ANWEISUNG beendet die RHS weiter
+    [Test] procedure Issue6_StatementElse_StillEndsRhs;
+    // ---- GitHub #7: do einer anonymen Methode in der while-Bedingung --------
+    [Test] procedure Issue7_WhileCondAnonForDo_NoFinding;
+    [Test] procedure Issue7_WhileCondAnonNestedBlocks_NoFinding;
+    [Test] procedure Issue7_WhileCondAnon_ResultMissing_StillReported;
+
     // ---- Finding-Inhalt ----------------------------------------------------
     [Test] procedure Finding_KindAndSeverity;
 
@@ -707,6 +719,172 @@ begin
   F := TFindingHelper.FindingsOf(SRC);
   try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned),
     'nested routines werden nicht standalone analysiert; Outer ist sauber');
+  finally F.Free; end;
+end;
+
+// ---- GitHub #6 --------------------------------------------------------------
+// Die RHS endete am else des bedingten Ausdrucks; der Rest lief als
+// Anweisung weiter, die Result-Zuweisung fehlte im AST -> falsches SCA121.
+
+procedure TTestRoutineResultAssigned.Issue6_CondExprInTry_NoFinding;
+// Wortlaut aus dem Issue.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(L: Boolean): Double;'#13#10 +
+  'begin'#13#10 +
+  '  Lock;'#13#10 +
+  '  try'#13#10 +
+  '    Result := if L then 1.0 else -1.0;'#13#10 +
+  '  finally'#13#10 +
+  '    Lock;'#13#10 +
+  '  end;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+procedure TTestRoutineResultAssigned.Issue6_NestedCondExpr_NoFinding;
+// Zwei if, zwei else: jedes else gehoert seinem if, die RHS endet am ';'.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(A, B: Boolean): Integer;'#13#10 +
+  'begin'#13#10 +
+  '  Result := if A then if B then 1 else 2 else 3;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+procedure TTestRoutineResultAssigned.Issue6_CondExprInInlineVar_NoFinding;
+// Derselbe Scan steckt im Initializer einer Inline-Variablen.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(L: Boolean): Integer;'#13#10 +
+  'begin'#13#10 +
+  '  var X := if L then 1 else 2;'#13#10 +
+  '  Result := X;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+procedure TTestRoutineResultAssigned.Issue6_CondExprInThenBranch_ElseBranchKept;
+// Bedingter Ausdruck im THEN-Zweig einer if-Anweisung: sein else gehoert
+// ihm, das ZWEITE else der Anweisung. Result steht nur im else-Zweig - wird
+// der verschluckt, kommt SCA121.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(C, L: Boolean): Integer;'#13#10 +
+  'var X: Integer;'#13#10 +
+  'begin'#13#10 +
+  '  if C then X := if L then 1 else 2 else Result := 3;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+procedure TTestRoutineResultAssigned.Issue6_StatementElse_StillEndsRhs;
+// Ohne bedingten Ausdruck endet die RHS des THEN-Zweigs am else der
+// Anweisung wie bisher; Result im else-Zweig bleibt sichtbar.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(C: Boolean): Integer;'#13#10 +
+  'var X: Integer;'#13#10 +
+  'begin'#13#10 +
+  '  if C then X := 1 else Result := 3;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+// ---- GitHub #7 --------------------------------------------------------------
+// Die while-Bedingung endete am ersten 'do' - auch an dem einer Schleife im
+// Rumpf einer anonymen Methode. Der Rest lief aus dem Tritt, 'Result := 5'
+// fehlte im AST -> falsches SCA121.
+
+procedure TTestRoutineResultAssigned.Issue7_WhileCondAnonForDo_NoFinding;
+// Wortlaut aus dem Issue.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(L: Boolean): Integer;'#13#10 +
+  'begin'#13#10 +
+  '  while Go(procedure'#13#10 +
+  '           begin'#13#10 +
+  '             for var I := 0 to 1 do'#13#10 +
+  '               Hit;'#13#10 +
+  '           end) do'#13#10 +
+  '    Exit(7);'#13#10 +
+  '  Result := 5;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+procedure TTestRoutineResultAssigned.Issue7_WhileCondAnonNestedBlocks_NoFinding;
+// try/case/while mit eigenem 'do' im Rumpf - kein Exit, damit das
+// Ergebnis allein an 'Result := 5' haengt.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(L: Boolean): Integer;'#13#10 +
+  'begin'#13#10 +
+  '  while Go(function: Boolean'#13#10 +
+  '           begin'#13#10 +
+  '             try'#13#10 +
+  '               case K of'#13#10 +
+  '                 1: while L do Hit;'#13#10 +
+  '               end;'#13#10 +
+  '             finally'#13#10 +
+  '               with Obj do Hit;'#13#10 +
+  '             end;'#13#10 +
+  '             Result := L;'#13#10 +
+  '           end) do'#13#10 +
+  '    Hit;'#13#10 +
+  '  Result := 5;'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(0, TFindingHelper.Count(F, fkRoutineResultUnassigned));
+  finally F.Free; end;
+end;
+
+procedure TTestRoutineResultAssigned.Issue7_WhileCondAnon_ResultMissing_StillReported;
+// Gegenprobe: dieselbe Form OHNE Result-Zuweisung bleibt ein Fund - der Fix
+// darf den Rest der Routine nicht verschlucken.
+const SRC =
+  'unit t; implementation'#13#10 +
+  'function F(L: Boolean): Integer;'#13#10 +
+  'begin'#13#10 +
+  '  while Go(procedure'#13#10 +
+  '           begin'#13#10 +
+  '             for var I := 0 to 1 do'#13#10 +
+  '               Hit;'#13#10 +
+  '           end) do'#13#10 +
+  '    Hit;'#13#10 +
+  '  LogValue(L);'#13#10 +
+  'end;';
+var F: TObjectList<TLeakFinding>;
+begin
+  F := TFindingHelper.FindingsOf(SRC);
+  try Assert.AreEqual<Integer>(1, TFindingHelper.Count(F, fkRoutineResultUnassigned));
   finally F.Free; end;
 end;
 

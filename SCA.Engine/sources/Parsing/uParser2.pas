@@ -25,6 +25,9 @@ type
     KwPending : Boolean;     // das letzte Token war procedure/function
     KwPrev    : TTokenKind;  // das Token VOR diesem procedure/function
     KwDepth   : Integer;     // Tiefe an diesem procedure/function
+    // Offene bedingte Ausdruecke (Delphi 13: 'X := if C then A else B')
+    // auf Tiefe 0: jedes 'if' der RHS nimmt genau ein 'else' (GitHub #6).
+    CondIfs   : Integer;
   end;
 
   TParser2 = class
@@ -254,8 +257,10 @@ type
     // im Kopf). 'record' im Kopf erhoeht ANestDepth (sein 'end' senkt sie).
     procedure StepAnonHead(var AScan: TAnonHeadScan; var ANestDepth: Integer);
     // Abbruch der beiden RHS-Scanner auf Tiefe 0: ';' (nur ohne offenen
-    // Kopf einer anonymen Methode), else, until, except, finally, Dateiende.
-    function RhsStopsAt(ANestDepth: Integer; const AScan: TAnonHeadScan): Boolean;
+    // Kopf einer anonymen Methode), else (nur ohne offenen bedingten
+    // Ausdruck), until, except, finally, Dateiende. Zaehlt dabei die 'if'
+    // bedingter Ausdruecke und verbucht ihr 'else' (AScan.CondIfs).
+    function RhsStopsAt(ANestDepth: Integer; var AScan: TAnonHeadScan): Boolean;
   end;
 
 implementation
@@ -3306,8 +3311,9 @@ end;
 procedure TParser2.ParseWhileStmt(Parent: TAstNode);
 var
   T         : TToken;
-  WhileNode : TAstNode;
-  Cond      : string;
+  WhileNode  : TAstNode;
+  Cond       : string;
+  BlockDepth : Integer;
 begin
   T         := Next; // 'while'
   WhileNode := Parent.Add(nkWhileStmt, 'while', T.Line, T.Col);
@@ -3316,9 +3322,24 @@ begin
   // `while x <> nil do` nie finden. Jetzt joinen wir die Tokens zwischen
   // `while` und `do` in WhileNode.TypeRef - analog zur RHS-Behandlung
   // bei nkAssign (Z. 1611-1614).
+  // Nur ein 'do' AUSSERHALB eines begin..end-Blocks beendet die Bedingung:
+  // eine anonyme Methode im Argument ('while Go(procedure begin for .. do
+  // Hit; end) do') bringt eigene do mit. Bis GitHub #7 endete die Bedingung
+  // am inneren 'do', der Rest lief aus dem Tritt. Bloecke zaehlen wie in
+  // ArgScanContinues (begin/case/try/asm/record oeffnen, end schliesst).
   Cond := '';
-  while not (Tok.Kind in [tkKwDo, tkEof]) do
+  BlockDepth := 0;
+  while not ((Tok.Kind = tkEof) or
+             ((Tok.Kind = tkKwDo) and (BlockDepth = 0))) do
   begin
+    case Tok.Kind of
+      tkKwBegin, tkKwCase, tkKwTry, tkKwAsm, tkKwRecord:
+        Inc(BlockDepth);
+      tkKwEnd:
+        if BlockDepth > 0 then Dec(BlockDepth);
+    else
+      ;   // jedes andere Token gehoert zur Bedingung
+    end;
     JoinTokInto(Cond, TokSourceText(Tok));
     Next;
   end;
@@ -3669,19 +3690,33 @@ begin
 end;
 
 function TParser2.RhsStopsAt(ANestDepth: Integer;
-  const AScan: TAnonHeadScan): Boolean;
+  var AScan: TAnonHeadScan): Boolean;
 // Dieselben Abbruch-Token wie vor P2, nur ';' wartet auf das 'begin' eines
 // offenen Kopfs. Die Token aendern die Tiefe nicht - die Pruefung vor dem
 // case ist darum gleichwertig zur frueheren im case. Auf Tiefe 0 hat
 // StepAnonHead alle tieferen Koepfe schon verworfen: Count > 0 heisst
 // 'ein Kopf auf Tiefe 0 ist offen'.
+// Ein 'if' auf Tiefe 0 kann in einer RHS nur ein bedingter Ausdruck sein
+// (Delphi 13) - eine if-ANWEISUNG steht nie rechts von ':='. Sein 'else'
+// gehoert ihm und beendet die RHS nicht; erst ein 'else' ohne offenes 'if'
+// ist das der umgebenden if-Anweisung ('if C then X := 1 else ...').
+// Geschachtelt ('if A then if B then 1 else 2 else 3') nimmt jedes 'if' ein
+// 'else'. Bis GitHub #6 endete die RHS am ersten 'else', der Rest lief als
+// Anweisung aus dem Tritt und die Zuweisung fehlte im AST.
 begin
   Result := False;
   if ANestDepth > 0 then Exit;
   case Tok.Kind of
     tkSemicolon:
       Result := AScan.Count = 0;
-    tkKwElse, tkKwUntil, tkKwExcept, tkKwFinally, tkEof:
+    tkKwIf:
+      Inc(AScan.CondIfs);
+    tkKwElse:
+      if AScan.CondIfs > 0 then
+        Dec(AScan.CondIfs)
+      else
+        Result := True;
+    tkKwUntil, tkKwExcept, tkKwFinally, tkEof:
       Result := True;
   else
     ;   // jedes andere Token setzt den Scan fort
