@@ -202,9 +202,11 @@ try {
         $Code.S = '-'
         Add-Fail 'ssh nicht gefunden' 'OpenSSH-Client installieren: Einstellungen > System > Optionale Features > OpenSSH-Client.'
     } else {
-        $probe = Invoke-Remote 'uname -a; head -n 2 /etc/os-release; id; ulimit -Hs; command -v docker python3 tar; docker info > /dev/null 2>&1 && echo DOCKER_OK; ss -ltn 2> /dev/null | grep -q :64211 && echo PASERVER_OK'
+        $probe = Invoke-Remote 'uname -a; head -n 2 /etc/os-release; id; ulimit -Hs; command -v docker python3 tar; docker info > /dev/null 2>&1 && echo DOCKER_OK; ss -ltn 2> /dev/null | grep -q :64211 && echo PASERVER_OK; echo PROBE_DONE'
         Write-Log '00-env.txt' (@("--- ssh $Target (rc=$($script:NativeRc))") + $probe)
-        if ($script:NativeRc -eq 0) {
+        # Erfolg = die Gegenseite lief bis zum Ende; der Exit-Code des letzten
+        # Pruefbefehls sagt nichts ueber die Verbindung.
+        if ($probe -match 'PROBE_DONE') {
             $SshOk = $true
             $Code.S = '+'
             Add-Ok "ssh $Target erreichbar"
