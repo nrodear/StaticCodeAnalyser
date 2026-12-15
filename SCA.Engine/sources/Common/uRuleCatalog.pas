@@ -36,6 +36,9 @@
 interface
 
 uses
+  {$IFDEF POSIX}
+  Posix.Unistd,  // ZUERST: SysUtils.DeleteFile/RenameFile sind unter POSIX inline
+  {$ENDIF}            // (H2443); dahinter gewinnt z. B. SysUtils.Sleep gegen libc sleep
   System.SysUtils, System.Classes, System.Generics.Collections,
   uSCAConsts;
 

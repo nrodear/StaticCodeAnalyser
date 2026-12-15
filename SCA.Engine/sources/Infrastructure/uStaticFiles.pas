@@ -3,6 +3,9 @@
 interface
 
 uses
+  {$IFDEF POSIX}
+  Posix.Stdio, Posix.Unistd,  // ZUERST: SysUtils.DeleteFile/RenameFile sind unter POSIX inline
+  {$ENDIF}            // (H2443); dahinter gewinnt z. B. SysUtils.Sleep gegen libc sleep
   {$IFDEF MSWINDOWS}
   Winapi.Windows,  // ZUERST: SysUtils.RenameFile ist inline (H2443); dahinter gewinnt SysUtils.FindClose(TSearchRec)
   {$ENDIF}
