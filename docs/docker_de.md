@@ -12,10 +12,10 @@ English version: [docker.md](docker.md)
 
 | | |
 |---|---|
-| Release-Datei | `static-code-analyser-0.9.19.2-docker.tar.gz` (etwa 33 MB) und `.sha256` |
+| Release-Datei | `static-code-analyser-0.9.19.2-docker.tar.gz` (etwa 14 MB) und `.sha256` |
 | Image-Tags | `static-code-analyser:0.9.19.2` und `static-code-analyser:latest` |
-| Größe | etwa 90 MB entpackt, Basis `ubuntu:24.04` |
-| Inhalt | `/opt/sca/sca` (die Kommandozeile, zugleich Entrypoint), Regelkatalog in `/opt/sca/rules/`, Benutzer `sca` (uid 10001, kein root), `WORKDIR /src` |
+| Größe | etwa 40 MB entpackt, Basis `gcr.io/distroless/cc-debian12:debug-nonroot` (glibc und eine Busybox-Shell, kein Paketmanager) |
+| Inhalt | `/opt/sca/sca` (die Kommandozeile, zugleich Entrypoint), Regelkatalog in `/opt/sca/rules/`, uid 10001 (kein root), `WORKDIR /src` |
 | Plattform | `linux/amd64`; läuft unter Linux und über Docker Desktop unter Windows und macOS |
 
 Das Image liegt noch in keiner öffentlichen Registry. Bis dahin hängt es an

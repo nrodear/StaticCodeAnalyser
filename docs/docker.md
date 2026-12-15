@@ -12,10 +12,10 @@ German version: [docker_de.md](docker_de.md)
 
 | | |
 |---|---|
-| Release asset | `static-code-analyser-0.9.19.2-docker.tar.gz` (about 33 MB) and `.sha256` |
+| Release asset | `static-code-analyser-0.9.19.2-docker.tar.gz` (about 14 MB) and `.sha256` |
 | Image tags | `static-code-analyser:0.9.19.2` and `static-code-analyser:latest` |
-| Size | about 90 MB unpacked, based on `ubuntu:24.04` |
-| Inside | `/opt/sca/sca` (the CLI, also the entrypoint), rule catalogue in `/opt/sca/rules/`, user `sca` (uid 10001, no root), `WORKDIR /src` |
+| Size | about 40 MB unpacked, based on `gcr.io/distroless/cc-debian12:debug-nonroot` (glibc and a busybox shell, no package manager) |
+| Inside | `/opt/sca/sca` (the CLI, also the entrypoint), rule catalogue in `/opt/sca/rules/`, uid 10001 (no root), `WORKDIR /src` |
 | Platform | `linux/amd64`; runs on Linux, and on Windows and macOS through Docker Desktop |
 
 The image is not yet in a public registry. Until it is, every release
