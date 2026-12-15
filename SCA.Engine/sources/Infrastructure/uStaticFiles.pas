@@ -266,7 +266,11 @@ begin
   end;
 
   try
-    if FindFirst(IncludeTrailingPathDelimiter(Path) + '*.*', faAnyFile,
+    // '*' statt '*.*': unter POSIX passt '*.*' nur auf Namen MIT Punkt -
+    // Unterordner wie "Common" fielen weg (Linux-Lauf 2026-12-15: rc 4
+    // "Keine .pas-Dateien" bei jedem verschachtelten Baum). Unter Windows
+    // sind beide Masken gleich.
+    if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile,
                  SearchRec) <> 0 then
       Exit;
   except

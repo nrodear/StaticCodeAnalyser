@@ -129,6 +129,16 @@ expect_rc showcase-parallel 3
 A=$(count "$LOG/showcase.sarif"); B=$(count "$LOG/showcase-parallel.sarif")
 if [ "$A" = "$B" ]; then ok "parallel = seriell ($A)"; else bad "parallel $B != seriell $A"; fi
 
+# Rekursion: examples/ enthaelt die .pas nur in einem UNTERordner. Vor dem
+# Fix (FindFirst '*.*' passt unter POSIX nur auf Namen mit Punkt) kam hier
+# rc 4 "Keine .pas-Dateien" - Showcase und projectrefs liegen flach und
+# haben das nicht gezeigt.
+run nested "$BIN" --path "$DIR/examples" --base-dir "$DIR/examples" --full \
+  --profile strict --min-severity hint --quiet --report-sarif "$LOG/nested.sarif"
+expect_rc nested 3
+N=$(count "$LOG/nested.sarif")
+if [ "${N:-0}" -gt 0 ] 2> /dev/null; then ok "Unterordner gefunden ($N Funde)"; else bad "Unterordner nicht durchsucht ($N Funde)"; fi
+
 if [ -f "$XDG_CONFIG_HOME/StaticCodeAnalyser/analyser.ini" ]; then
   ok "analyser.ini unter XDG_CONFIG_HOME angelegt"
 else
