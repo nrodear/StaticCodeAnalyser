@@ -1,4 +1,4 @@
-# StaticCodeAnalyser in Docker - Anleitung für Entwicklerteams
+﻿# StaticCodeAnalyser in Docker - Anleitung für Entwicklerteams
 
 Diese Anleitung führt ein Team vom Download am Release bis zum Prüftor für
 Merge-Requests in der eigenen Git-Pipeline. Das Image enthält den Linux-Bau

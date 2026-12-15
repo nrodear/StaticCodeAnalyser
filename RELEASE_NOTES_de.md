@@ -1,4 +1,38 @@
-﻿# Release 0.9.19 — Fixes direkt am Fund, Lazarus im Scan, und eine Baseline, die zählt
+﻿# Release 0.9.19.2 — Projektdateien, die übereinstimmen, Filter-Injection und eine Kommandozeile für Linux
+
+🇬🇧 [English version](RELEASE_NOTES.md) · 🇫🇷 [Version française](RELEASE_NOTES_fr.md)
+
+Vollständige Release-Notes: [docs/releases/v0.9.19.2_de.md](docs/releases/v0.9.19.2_de.md)
+([english](docs/releases/v0.9.19.2.md)).
+
+- **Projektdateien, die übereinstimmen.** Acht neue Regeln, SCA209-SCA217,
+  prüfen, dass `.dpr`, `.dproj` und Formulardateien dieselben Formulare,
+  Frames, Vorfahren und Units nennen und dass eine Formular-Unit ihr
+  `{$R *.dfm}` hat. Die meisten laufen nur in Projekt- und
+  Projektgruppen-Scans; SCA213 läuft in jedem Scan.
+- **SCA218 DataSetFilterInjection.** Ein `TDataSet.Filter`, der aus
+  unmaskierter Eingabe gebaut wird, wird gemeldet, mit reDelphix-Hilfen:
+  mit `QuotedStr` maskieren, eine Zahl erzwingen oder eine Vorlage in die
+  Zwischenablage kopieren.
+- **`SCA.CLI.exe`:** die Kommandozeile als Konsolenprogramm ohne VCL, für
+  Win32 und Win64, im Release-Archiv neben der Standalone-EXE.
+- **Linux im Container.** Die Kommandozeile baut jetzt für Linux x64 und
+  kommt als Docker-Image im Release-Asset
+  `static-code-analyser-0.9.19.2-docker.tar.gz` (`docker load`). Ein
+  Image in einer Registry folgt.
+- **Weniger Speicher, ehrliche Abbrüche.** Große Ordner-Scans brauchen
+  viel weniger Speicher. Ein Scan, dem er ausgeht, endet mit Exit 99 und
+  ohne Bericht statt mit einem Teilergebnis.
+- **In der IDE:** unscharfe Suche und bleibende Spaltenbreiten in der
+  Hauptliste, ein Datei-Fund-Panel, das zu ihr passt, DFM-Funde, die die
+  DFM öffnen, und Umlaute, die in jedem Suchfeld wieder falten.
+- **0.9.19.1 erschien ohne Notes:** SCA206 und SCA207, SCA193 nur noch für
+  Doppelgänger-Buchstaben und Profile, die mit dem Projekt kommen. Siehe
+  die vollständigen Release-Notes.
+
+---
+
+# Vorher — Release 0.9.19 — Fixes direkt am Fund, Lazarus im Scan, und eine Baseline, die zählt
 
 🇬🇧 [English version](RELEASE_NOTES.md) · 🇫🇷 [Version française](RELEASE_NOTES_fr.md)
 
