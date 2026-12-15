@@ -3,15 +3,20 @@
 Stages 2-4 of the Docker concept: the command line in a Linux container,
 called from CI pipelines.
 
-> **Preview:** until the Delphi Linux64 build of `SCA.CLI` exists, the image
-> is built with a **FAKE** CLI (`docker/fake/sca`). It does not analyse
-> anything: it accepts the same switches and returns the same exit codes as
-> the real CLI, but reports three fixed dummy findings. `--version` prints
-> `StaticCodeAnalyser v0.0.0-fake`, the SARIF driver is called
-> `StaticCodeAnalyser (FAKE)`. Fake images are never published.
-> For tests, `SCA_FAKE_LEVELS=error,warning,note` (any subset, or `none`)
-> and `SCA_FAKE_READ_ERROR=1` make it return the other exit codes 0, 1, 2
-> and 4; `docker/smoke-test.sh` checks them (documented in the header of `docker/fake/sca`).
+> **For teams:** the release image is attached to every GitHub release as
+> `static-code-analyser-<version>-docker.tar.gz` (load it with `docker load`).
+> How to verify it, put it into your registry and roll it out in your
+> pipelines: [docs/docker.md](../docs/docker.md) ([deutsch](../docs/docker_de.md)).
+
+Without the Linux64 build the image is built with a **FAKE** CLI
+(`docker/fake/sca`). It does not analyse anything: it accepts the same
+switches and returns the same exit codes as the real CLI, but reports three
+fixed dummy findings. `--version` prints `StaticCodeAnalyser v0.0.0-fake`,
+the SARIF driver is called `StaticCodeAnalyser (FAKE)`. Fake images are
+never published. For tests, `SCA_FAKE_LEVELS=error,warning,note` (any
+subset, or `none`) and `SCA_FAKE_READ_ERROR=1` make it return the other exit
+codes 0, 1, 2 and 4; `docker/smoke-test.sh` checks them (documented in the
+header of `docker/fake/sca`).
 
 ## Build
 
@@ -83,8 +88,12 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
    Linux SDK).
 2. Locally: copy the ELF to `docker/bin/sca`, build with
    `--build-arg SCA_BIN=docker/bin/sca`, run `sh docker/smoke-test.sh sca real`.
-3. For a release: attach the ELF as asset `SCA.CLI-linux-x64` to the GitHub
-   release - `docker-publish.yml` builds and publishes the image.
+3. For a release: `sh tools/linux/docker-release-image.sh <ELF> <version>`
+   builds the image, checks it and writes
+   `release-artifacts/static-code-analyser-<version>-docker.tar.gz` plus
+   `.sha256` - attach both to the GitHub release. Later, with a registry:
+   attach the ELF as asset `SCA.CLI-linux-x64`, `docker-publish.yml` builds
+   and publishes the image.
 
 ## Parity gate and versioning (stage 5)
 
