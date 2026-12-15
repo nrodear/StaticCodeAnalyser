@@ -6,24 +6,28 @@
 #
 # Put the Delphi Linux64 build of SCA.CLI at docker/bin/sca first (not
 # tracked). SCA_BIN can point elsewhere inside the build context.
-FROM ubuntu:24.04
+#
+# Base: distroless/cc-debian12 - glibc, libm, libgcc_s and the glibc gconv
+# modules, which is all the ELF needs (without gconv it crashes on start).
+# The debug variant adds a busybox shell under /busybox: the GitLab
+# template needs it, because GitLab runs 'script:' through sh.
+# Measured 2026-12-15 on jvcl/run: same 66812 findings as on ubuntu:24.04,
+# image 41 MB instead of 94 MB.
+FROM gcr.io/distroless/cc-debian12:debug-nonroot
 
 ARG SCA_BIN=docker/bin/sca
-
-RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin sca \
- && mkdir -p /home/sca/.config \
- && chmod 0755 /home/sca && chmod 1777 /home/sca/.config
 
 COPY --chmod=0755 ${SCA_BIN} /opt/sca/sca
 COPY rules/*.json /opt/sca/rules/
 
 # The CLI creates analyser.ini on first use - the config dir must be
-# writable. /home/sca/.config is world-writable (sticky), so it also works
-# with --user <host uid>; XDG_CONFIG_HOME can still be overridden.
-ENV XDG_CONFIG_HOME=/home/sca/.config \
-    PATH=/opt/sca:$PATH
+# writable for any --user: /tmp is world-writable (sticky).
+# XDG_CONFIG_HOME can still be overridden.
+ENV XDG_CONFIG_HOME=/tmp/.config \
+    PATH=/opt/sca:/busybox:/usr/local/bin:/usr/bin:/bin
 
-USER sca
+# uid 10001 without root rights (no passwd entry needed by the CLI).
+USER 10001:10001
 WORKDIR /src
 ENTRYPOINT ["/opt/sca/sca"]
 CMD ["--help"]

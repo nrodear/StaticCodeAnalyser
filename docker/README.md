@@ -22,7 +22,68 @@ sh docker/smoke-test.sh sca
 ```
 
 The image contains `/opt/sca/sca`, the rule catalogue in `/opt/sca/rules/`,
-a user `sca` without root rights and `WORKDIR /src`.
+runs as uid 10001 without root rights, `WORKDIR /src`.
+
+## Base image
+
+The Linux64 build of `SCA.CLI` is a dynamically linked ELF (about 16 MB). At
+runtime it needs only glibc 2.34 or newer (`libc`, `libm`, the loader),
+`libgcc_s` and the glibc **gconv modules** (character set conversion). Without
+the gconv modules the CLI crashes on start (exit 139) - that is why
+`busybox:glibc` does not work. A full distribution is not needed.
+
+Measured on 2026-12-15 with `jvcl/run` (66812 findings, 1595 source files that
+are not UTF-8), `--full --profile strict --min-severity hint`:
+
+| Base | Image | Shell | Findings vs. `ubuntu:24.04` |
+|---|---|---|---|
+| `gcr.io/distroless/cc-debian12:debug-nonroot` (**recommended, used**) | 41 MB | busybox `sh` | identical |
+| `gcr.io/distroless/cc-debian12:nonroot` | 40 MB | none | identical |
+| `scratch` + libraries from `debian:12-slim` | 28 MB | none | identical |
+| `ubuntu:24.04` (until 0.9.19.1 development) | 94 MB | bash, apt | reference |
+| `busybox:glibc` | - | - | crashes (no gconv) |
+
+**Why distroless debug:**
+
+- **GitLab needs a shell.** The GitLab docker executor always runs `script:`
+  through `sh`; with an image without a shell the job fails with
+  `exec: "sh": executable file not found`. The debug variant brings a busybox
+  shell under `/busybox` and nothing else - so the template
+  `docker/gitlab-ci-sca.yml` works.
+- **Security updates without our own library list.** Google rebuilds the
+  distroless images when Debian ships glibc fixes; a rebuild of our image
+  picks them up. With `scratch` we would copy glibc ourselves and have to
+  track its updates.
+- **Small enough.** 41 MB instead of 94 MB, the release archive shrinks from
+  33 MB to 14 MB. `scratch` saves another 13 MB, which does not outweigh the
+  two points above.
+
+**`scratch` + libraries also works** - for teams that only use `docker run`
+or the GitHub Action (no GitLab) and want the smallest image. The library
+paths are the ones of Debian 12; the gconv modules are mandatory:
+
+```dockerfile
+FROM debian:12-slim AS libs
+RUN mkdir -p /out/tmp && chmod 1777 /out/tmp
+
+FROM scratch
+COPY --from=libs /lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 /lib/x86_64-linux-gnu/
+COPY --from=libs /lib64/ld-linux-x86-64.so.2 /lib64/
+COPY --from=libs /lib/x86_64-linux-gnu/libc.so.6 /lib/x86_64-linux-gnu/
+COPY --from=libs /lib/x86_64-linux-gnu/libm.so.6 /lib/x86_64-linux-gnu/
+COPY --from=libs /lib/x86_64-linux-gnu/libgcc_s.so.1 /lib/x86_64-linux-gnu/
+COPY --from=libs /usr/lib/x86_64-linux-gnu/gconv /usr/lib/x86_64-linux-gnu/gconv
+COPY --from=libs /out/tmp /tmp
+COPY --chmod=0755 docker/bin/sca /opt/sca/sca
+COPY rules/*.json /opt/sca/rules/
+ENV XDG_CONFIG_HOME=/tmp/.config
+USER 10001:10001
+WORKDIR /src
+ENTRYPOINT ["/opt/sca/sca"]
+```
+
+Check such an image with `sh docker/smoke-test.sh <image>` and compare its
+findings with the release image (`tools/sarif_parity.py`) before you use it.
 
 ## Run
 
