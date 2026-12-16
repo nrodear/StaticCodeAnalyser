@@ -314,7 +314,9 @@ uses
   uTestHintTextLayout in 'uTestHintTextLayout.pas',
   uTestHitCacheRepair in 'uTestHitCacheRepair.pas',
   uTestIniComments in 'uTestIniComments.pas',
-  uTestPreIndexSinglePass in 'uTestPreIndexSinglePass.pas';
+  uTestPreIndexSinglePass in 'uTestPreIndexSinglePass.pas',
+  uTestCompilerMessageParse in 'uTestCompilerMessageParse.pas',
+  uTestCompilerMessageStore in 'uTestCompilerMessageStore.pas';
 
 { keep comment here to protect the following conditional from being removed by the IDE when adding a unit }
 {$IFNDEF TESTINSIGHT}
