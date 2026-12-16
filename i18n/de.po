@@ -7516,3 +7516,8 @@ msgstr "Der Speicher der IDE kann beschädigt sein - Arbeit sichern und die IDE 
 
 msgid "The memory of the program may be damaged - restart the analyser and report the problem."
 msgstr "Der Speicher des Programms kann beschädigt sein - den Analyser neu starten und das Problem melden."
+
+# --- 2026-12-16: SCA218 server - QuotedStr hinter OnFilterRecord ---
+
+msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
+msgstr "Live Data Window: der Filter kann ins SQL-WHERE gelangen - QuotedStr verdoppelt nur Apostrophe; ein Server, der den Backslash als Escape-Zeichen behandelt (z. B. MySQL), braucht mehr - besser OnFilterRecord"

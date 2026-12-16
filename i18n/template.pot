@@ -1036,7 +1036,7 @@ msgstr ""
 msgid "%s.Resume is the body of a loop or with statement (\"%s\" before it)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:944
+#: reDelphix/source/uRdxActionCore.pas:1005
 msgid "%s: no fixMode in the rule catalog"
 msgstr ""
 
@@ -1492,8 +1492,8 @@ msgstr ""
 msgid "Bugs"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:521
-#: reDelphix/source/uRdxActionCore.pas:538
+#: reDelphix/source/uRdxActionCore.pas:535
+#: reDelphix/source/uRdxActionCore.pas:552
 #: reDelphix/source/uRdxFixTable.pas:3653
 msgid "Build Format() from concatenation"
 msgstr ""
@@ -1781,18 +1781,18 @@ msgstr ""
 msgid "Copy Jira issue"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:792
+#: reDelphix/source/uRdxActionCore.pas:850
 msgid "Copy Locate call to clipboard"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:787
-#: reDelphix/source/uRdxActionCore.pas:789
+#: reDelphix/source/uRdxActionCore.pas:839
+#: reDelphix/source/uRdxActionCore.pas:841
 msgid "Copy OnFilterRecord template to clipboard"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:554
-#: reDelphix/source/uRdxActionCore.pas:560
-#: reDelphix/source/uRdxActionCore.pas:566
+#: reDelphix/source/uRdxActionCore.pas:568
+#: reDelphix/source/uRdxActionCore.pas:574
+#: reDelphix/source/uRdxActionCore.pas:580
 msgid "Copy parameterized template to clipboard"
 msgstr ""
 
@@ -2761,7 +2761,7 @@ msgstr ""
 msgid "Line"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:502
+#: reDelphix/source/uRdxActionCore.pas:516
 msgid "Line %d:%d to %d:%d"
 msgstr ""
 
@@ -2771,6 +2771,12 @@ msgstr ""
 
 #: reDelphix/source/uRdxText.pas:843
 msgid "Line too long for the editor selection (the editor reaches at most column %d)"
+msgstr ""
+
+#: reDelphix/source/uRdxActionCore.pas:816
+#: reDelphix/source/uRdxActionCore.pas:845
+#: reDelphix/source/uRdxActionCore.pas:854
+msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEWatchMode.pas:726
@@ -3426,8 +3432,8 @@ msgstr ""
 msgid "Remove bidi control characters (as #$ code in strings)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:840
-#: reDelphix/source/uRdxActionCore.pas:843
+#: reDelphix/source/uRdxActionCore.pas:901
+#: reDelphix/source/uRdxActionCore.pas:904
 msgid "Remove ineffective suppression marker"
 msgstr ""
 
@@ -3725,7 +3731,7 @@ msgstr ""
 msgid "Scanning... %d found"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:575
+#: reDelphix/source/uRdxActionCore.pas:589
 msgid "Scope table not loaded (unitscopes.txt)"
 msgstr ""
 
@@ -3830,8 +3836,8 @@ msgstr ""
 msgid "Show annotation overlay on hover (otherwise click marked line)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:493
-#: reDelphix/source/uRdxActionCore.pas:502
+#: reDelphix/source/uRdxActionCore.pas:507
+#: reDelphix/source/uRdxActionCore.pas:516
 msgid "Show location"
 msgstr ""
 
@@ -3974,11 +3980,11 @@ msgstr ""
 msgid "Suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:811
+#: reDelphix/source/uRdxActionCore.pas:872
 msgid "Suppress here"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:816
+#: reDelphix/source/uRdxActionCore.pas:877
 msgid "Suppress in this file"
 msgstr ""
 
@@ -5492,7 +5498,7 @@ msgstr ""
 msgid "file not found: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:879
+#: reDelphix/source/uRdxActionCore.pas:940
 #: reDelphix/source/uRdxProvider.pas:494
 msgid "file not readable"
 msgstr ""
@@ -5501,7 +5507,7 @@ msgstr ""
 msgid "file uses VCL and FMX: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:580
+#: reDelphix/source/uRdxActionCore.pas:594
 msgid "file with an FPC switch or FPC mode - FPC 3.2 knows no unit scopes"
 msgstr ""
 
@@ -5513,11 +5519,11 @@ msgstr ""
 msgid "finally and end are not alone on their lines (code or comment beside them)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:954
+#: reDelphix/source/uRdxActionCore.pas:1015
 msgid "finding without file name"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:956
+#: reDelphix/source/uRdxActionCore.pas:1017
 msgid "finding without line"
 msgstr ""
 
@@ -6736,8 +6742,8 @@ msgstr ""
 msgid "nothing precedes the range, and it reaches the end of the file - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:947
-#: reDelphix/source/uRdxActionCore.pas:958
+#: reDelphix/source/uRdxActionCore.pas:1008
+#: reDelphix/source/uRdxActionCore.pas:1019
 msgid "nothing to offer"
 msgstr ""
 
@@ -7025,7 +7031,7 @@ msgstr ""
 msgid "own constructor %s.Create - not provable that True still means CreateSuspended"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:599
+#: reDelphix/source/uRdxActionCore.pas:613
 msgid "own unit %s in the project"
 msgstr ""
 
@@ -7915,8 +7921,8 @@ msgstr ""
 msgid "the class name \"%s\" contains characters outside A-Z, a-z, 0-9 and \"_\" - the help cannot find every spelling of it"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:602
-#: reDelphix/source/uRdxActionCore.pas:673
+#: reDelphix/source/uRdxActionCore.pas:616
+#: reDelphix/source/uRdxActionCore.pas:687
 msgid "the clause would no longer be sorted (new SCA142)"
 msgstr ""
 
@@ -9784,7 +9790,7 @@ msgstr ""
 msgid "untyped \"out\" parameter - \"var\" would mean something else"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:577
+#: reDelphix/source/uRdxActionCore.pas:591
 #: reDelphix/source/uRdxPlacesRunner.pas:1042
 msgid "uses clause contains compiler directives (line %d)"
 msgstr ""
@@ -9798,16 +9804,16 @@ msgstr ""
 msgid "uses entry in line %d not readable"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:668
+#: reDelphix/source/uRdxActionCore.pas:682
 msgid "uses: qualify %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:672
-#: reDelphix/source/uRdxActionCore.pas:680
+#: reDelphix/source/uRdxActionCore.pas:686
+#: reDelphix/source/uRdxActionCore.pas:694
 msgid "uses: qualify all %d entries"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:653
+#: reDelphix/source/uRdxActionCore.pas:667
 msgid "uses: qualify entries"
 msgstr ""
 
