@@ -1079,7 +1079,7 @@ begin
   Src := Wrap(['  FDTable1.Filter := ''Name = '''''' + Edit1.Text + '''''''';']);
   for V in VARIANTS do
   begin
-    F := TLeakFinding.New('t.pas', 'Foo', BODY + 1, 'filter',
+    F := TLeakFinding.New('t.pas', 'Foo', BODY, 'filter',
       fkDataSetFilterInjection);
     try
       F.FixArgs.Put(FA_NAME, 'FDTable1');
