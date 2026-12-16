@@ -172,8 +172,34 @@ type
 ///   eines Parallel-Workers lief der Lauf mit Exit 4 und einem
 ///   Lesefehler-Fund weiter statt mit Exit 99 abzubrechen (E4-Messung:
 ///   Win32, 28 Worker x 32 MB Stapel-Reserve).
+///   Seit S2 (Nico-Entscheid E2, 2026-12-16) zusaetzlich jede Ausnahme, die
+///   auf beschaedigten Speicher deutet (IsMemoryCorruptionFault): ein Lauf,
+///   der danach weiterrechnet, rechnet auf unbekanntem Speicherzustand.
 /// </remarks>
 function IsFatalScanException(E: TObject): Boolean;
+
+/// <summary>
+///   S2 (2026-12-16): True fuer Ausnahmen, die auf beschaedigten Speicher
+///   deuten - EInvalidPointer (Freigabe eines ungueltigen oder schon
+///   freigegebenen Zeigers), EPrivilege (privilegierter Befehl: der
+///   Befehlszeiger lief in Daten) und eine EAccessViolation, deren
+///   ZIELadresse bei oder ueber 64 KB ($10000) liegt.
+/// </summary>
+/// <remarks>
+///   Zugriffe UNTER 64 KB sind nil-Dereferenzen (nil bzw. nil + Feld-
+///   Offset): ein gewoehnlicher Programmfehler, der Speicher ist heil - sie
+///   bleiben ein Detektorfehler der Datei wie bisher. Eine AV auf einer
+///   hohen Adresse dagegen liest oder schreibt durch einen Zeiger, der auf
+///   freigegebenen oder ueberschriebenen Speicher zeigt (Anlass: Win64-
+///   Dumps 2026-12-16, AV in System.SysGetMem auf schon kaputtem Heap).
+///   Zieladresse unter Windows aus ExceptionRecord^.ExceptionInformation[1]
+///   (nur mit ExceptionRecord und mindestens zwei Parametern), unter POSIX
+///   aus EExternal.AccessAddress (die RTL fuehrt es als LongWord - auf
+///   Linux64 sind das die unteren 32 Bit; eine hohe Adresse mit kleinem
+///   Rest faellt dann konservativ durch). Ist die Adresse nicht
+///   ermittelbar (selbst erzeugte EAccessViolation ohne Satz): False.
+/// </remarks>
+function IsMemoryCorruptionFault(E: TObject): Boolean;
 
 /// <summary>
 ///   E4c (Nico-Entscheid 2026-11-14): True fuer die EThread, die
@@ -320,6 +346,115 @@ function CrashStackFault(E: Exception): Pointer;
 ///   werfend, threadsicher. Im except-Block aufrufen (ExceptAddr).
 /// </summary>
 procedure CrashStackReport(const AWhere, AFileName: string; E: Exception);
+
+// ---------------------------------------------------------------------------
+// FailFast bei Heap-Korruption (S1, 2026-12-16)
+// ---------------------------------------------------------------------------
+// ANLASS: Win64-Dumps eines sporadischen CLI-Absturzes. Der Heap war schon
+// kaputt; ein Detektor warf eine AV, RunAllDetectors fing sie, und
+// DescribeException brauchte Speicher -> AV in System.SysGetMem+$5E. Jede
+// neue Ausnahme braucht wieder Heap (Exception-Objekt, Meldetext): 6130
+// verschachtelte Ausnahmen bis zum Stapelende, am Ende ein nichtssagendes
+// $C0000005 - der Dump zeigte den LETZTEN Fehler, nicht den ersten.
+//
+// Abhilfe: ein IMMER installierter Vectored Exception Handler (getrennt vom
+// Diagnose-Stapel oben, beide arbeiten nebeneinander), der den Prozess beim
+// ERSTEN Anzeichen beendet - eine Zeile auf stderr, dann
+// RaiseFailFastException: Windows Error Reporting schreibt den Dump genau
+// dieses Fehlers (LocalDumps), kein Handler des Programms laeuft mehr.
+// Ausloeser:
+//   1. eine Hardware-Ausnahme (NT-Status mit Schwere 'Fehler') IN der
+//      Speicherverwaltung selbst (GetMem/FreeMem/ReallocMem/AllocMem des
+//      installierten Speichermanagers bzw. System.Sys*) - dort gibt es
+//      keinen harmlosen Fall, der Heap ist kaputt (IsHeapManagerFault);
+//   2. eine Lawine: mehr als FAILFAST_AVALANCHE_LIMIT Hardware-Ausnahmen
+//      auf EINEM Thread innerhalb von FAILFAST_AVALANCHE_WINDOW_MS
+//      (FailFastAvalancheStep) - die Verschachtelung oben, auch wenn ihr
+//      Ort nicht in der Speicherverwaltung liegt.
+// Nie: Stapelueberlauf ($C00000FD - s. Diagnose-Stapel), Delphi-raise
+// ($0EEDFADE, Schwere 0), Software-Codes mit Kunden-Bit (C++ $E06D7363).
+//
+// Nur SCA.CLI.exe und StaticCodeAnalyser.d12.exe installieren ihn (Nico-
+// Entscheid E1), NICHT das IDE-Plugin: in bds.exe gehoert der Prozess der
+// IDE. Abschaltbar fuer Notfaelle mit SCA_NO_FAILFAST=1. Der Handler
+// benutzt KEINEN Delphi-Heap (kein string, kein Format, kein Exception-
+// Objekt): die Zeile entsteht in einem Puffer auf dem Stapel.
+
+const
+  /// Umgebungsvariable, die den FailFast-Handler abschaltet (1/on/true/ja).
+  FAILFAST_DISABLE_ENV         = 'SCA_NO_FAILFAST';
+  FAILFAST_AVALANCHE_LIMIT     = 50;     // Ausnahmen je Thread ...
+  FAILFAST_AVALANCHE_WINDOW_MS = 1000;   // ... innerhalb dieses Fensters
+  FAILFAST_REASON_HEAP         = 1;      // Ausloeser 1 (Speicherverwaltung)
+  FAILFAST_REASON_AVALANCHE    = 2;      // Ausloeser 2 (Lawine)
+  FAILFAST_LINE_MAX            = 512;
+
+type
+  /// Zaehlerstand der Lawinen-Erkennung (je Thread eine Instanz).
+  TFailFastAvalanche = record
+    WindowStart : UInt64;    // Zeit (ms) der ersten Ausnahme im Fenster
+    Count       : Integer;   // Ausnahmen seit WindowStart
+  end;
+
+  /// Zeilenpuffer des Handlers (ASCII, ohne Heap).
+  TFailFastLine = array[0..FAILFAST_LINE_MAX - 1] of AnsiChar;
+
+/// <summary>
+///   True fuer NT-Statuscodes, die der FailFast-Handler zaehlt bzw.
+///   prueft: Schwere 'Fehler' ($C...) ohne Kunden-Bit, ausser
+///   STATUS_STACK_OVERFLOW. Rein.
+/// </summary>
+function FailFastCountsCode(ACode: Cardinal): Boolean;
+
+/// <summary>
+///   Ein Schritt der Lawinen-Erkennung zur Zeit ANowMs (Millisekunden,
+///   monoton - im Handler GetTickCount64, in Tests frei gewaehlt). Liegt
+///   ANowMs nicht mehr im Fenster der ersten gezaehlten Ausnahme, beginnt
+///   ein neues. True, sobald es mehr als FAILFAST_AVALANCHE_LIMIT
+///   Ausnahmen enthaelt. Rein, ohne Heap.
+/// </summary>
+function FailFastAvalancheStep(var AState: TFailFastAvalanche;
+  ANowMs: UInt64): Boolean;
+
+/// <summary>
+///   True, wenn AAddr (Adresse des fehlerhaften Befehls) in einer Routine
+///   der Speicherverwaltung liegt: GetMem/FreeMem/ReallocMem/AllocMem des
+///   installierten Speichermanagers und System.SysGetMem/SysFreeMem/
+///   SysReallocMem/SysAllocMem. Win64 genau ueber die Unwind-Tabelle
+///   (RtlLookupFunctionEntry: Beginn der Routine, die AAddr enthaelt), Win32
+///   genaehert (Fenster von $400 Byte ab dem Einsprung, s. Rumpf). POSIX:
+///   immer False. Ohne Heap.
+/// </summary>
+function IsHeapManagerFault(AAddr: Pointer): Boolean;
+
+/// <summary>
+///   True, wenn ein Wert von SCA_NO_FAILFAST den Handler abschaltet ('1',
+///   'on', 'true', 'ja'; Gross/Klein egal). Rein.
+/// </summary>
+function FailFastDisabledBy(const AEnvValue: string): Boolean;
+
+/// <summary>
+///   Baut die stderr-Zeile des Handlers in ALine (ASCII, mit CRLF) und
+///   liefert ihre Laenge. AModuleName: Dateiname des Moduls (nil = '?'),
+///   Nicht-ASCII-Zeichen werden '?'. Rein, ohne Heap.
+/// </summary>
+function FailFastBuildLine(AReason: Integer; ACode: Cardinal;
+  AModuleName: PWideChar; ARva: UIntPtr; var ALine: TFailFastLine): Integer;
+
+/// <summary>
+///   Installiert den FailFast-Handler (nur Windows; idempotent).
+/// </summary>
+procedure FailFastInstall;
+
+/// <summary>
+///   Installiert den Handler, ausser SCA_NO_FAILFAST schaltet ihn ab.
+///   True = installiert. POSIX: False.
+/// </summary>
+function FailFastInstallFromEnv: Boolean;
+
+procedure FailFastUninstall;
+
+function FailFastActive: Boolean;
 
 implementation
 
@@ -612,7 +747,51 @@ function IsFatalScanException(E: TObject): Boolean;
 begin
   // Beide Klassen stammen von Exception ab; 'is' ist nil-sicher (nil -> False).
   Result := (E is EStackExhausted) or (E is EOutOfMemory)
-    or IsThreadCreationFailure(E);   // E4c
+    or IsThreadCreationFailure(E)    // E4c
+    or IsMemoryCorruptionFault(E);   // S2
+end;
+
+const
+  // Unterste 64 KB: unter Windows nie gemappt (Null-Seiten-Schutz), unter
+  // Linux per vm.mmap_min_addr ebenso. Ein Zugriff darunter ist nil bzw.
+  // nil + Feld-Offset, kein Zeiger in beschaedigten Speicher.
+  AV_NULL_REGION_END = UIntPtr($10000);
+
+// Zieladresse einer Zugriffsverletzung (gelesen/geschrieben/ausgefuehrt);
+// False, wenn sie sich nicht ermitteln laesst.
+function AccessViolationTarget(E: TObject; out AAddr: UIntPtr): Boolean;
+begin
+  Result := False;
+  AAddr := 0;
+  if not (E is EAccessViolation) then Exit;
+  {$IFDEF MSWINDOWS}
+  {$WARN SYMBOL_PLATFORM OFF}
+  // ExceptionInformation[0] = Zugriffsart, [1] = Zieladresse (AV und
+  // In-Page-Fehler gleich). Eine im Code erzeugte EAccessViolation hat
+  // keinen Satz.
+  if not Assigned(EExternal(E).ExceptionRecord) then Exit;
+  if EExternal(E).ExceptionRecord^.NumberParameters < 2 then Exit;
+  AAddr := UIntPtr(EExternal(E).ExceptionRecord^.ExceptionInformation[1]);
+  Result := True;
+  {$WARN SYMBOL_PLATFORM ON}
+  {$ELSE}
+  {$IF defined(LINUX) or defined(MACOS) or defined(ANDROID)}
+  {$WARN SYMBOL_PLATFORM OFF}
+  AAddr := UIntPtr(EExternal(E).AccessAddress);
+  Result := True;
+  {$WARN SYMBOL_PLATFORM ON}
+  {$IFEND}
+  {$ENDIF}
+end;
+
+function IsMemoryCorruptionFault(E: TObject): Boolean;
+var
+  Target : UIntPtr;
+begin
+  if (E is EInvalidPointer) or (E is EPrivilege) then
+    Exit(True);
+  Result := AccessViolationTarget(E, Target)
+    and (Target >= AV_NULL_REGION_END);
 end;
 
 function IsThreadCreationFailure(E: TObject): Boolean;
@@ -749,18 +928,174 @@ threadvar
   GCsLastRaise: TCrashStackInfo;
 {$ENDIF}
 
+// Schalterwerte der Umgebungsvariablen (SCA_CRASH_STACK, SCA_NO_FAILFAST);
+// V ist bereits getrimmt.
+function EnvSwitchOff(const V: string): Boolean;
+begin
+  Result := (V = '') or (V = '0') or SameText(V, 'off')
+    or SameText(V, 'false') or SameText(V, 'nein');
+end;
+
+function EnvSwitchOn(const V: string): Boolean;
+begin
+  Result := (V = '1') or SameText(V, 'on') or SameText(V, 'true')
+    or SameText(V, 'ja');
+end;
+
 function CrashStackLogPathFor(const AEnvValue, AExeName: string): string;
 var
   V : string;
 begin
   V := Trim(AEnvValue);
-  if (V = '') or (V = '0') or SameText(V, 'off') or SameText(V, 'false')
-     or SameText(V, 'nein') then
+  if EnvSwitchOff(V) then
     Exit('');
-  if (V = '1') or SameText(V, 'on') or SameText(V, 'true')
-     or SameText(V, 'ja') then
+  if EnvSwitchOn(V) then
     Exit(ChangeFileExt(AExeName, '.crashstack.log'));
   Result := V;
+end;
+
+// ===========================================================================
+// FailFast (S1) - reine Entscheidungslogik, plattformunabhaengig testbar.
+// Begruendung im Interface-Abschnitt. Nichts hier darf Heap anfassen: die
+// Funktionen laufen im Vectored Exception Handler auf kaputtem Heap.
+// ===========================================================================
+
+const
+  FF_SEVERITY_MASK   = Cardinal($E0000000);   // Schwere (2 Bit) + Kunden-Bit
+  FF_SEVERITY_ERROR  = Cardinal($C0000000);   // Schwere 'Fehler', System-Code
+  FF_STACK_OVERFLOW  = Cardinal($C00000FD);   // STATUS_STACK_OVERFLOW
+
+function FailFastCountsCode(ACode: Cardinal): Boolean;
+begin
+  // Kunden-Bit (Bit 29) aus: C++-Ausnahmen ($E06D7363) tragen ebenfalls
+  // Schwere 'Fehler', sind aber geworfene Software-Ausnahmen. Delphi-raise
+  // ($0EEDFADE) und Informations-Codes (OutputDebugString, Threadnamen)
+  // haben Schwere 0 bzw. 1 und fallen ohnehin heraus. Stapelueberlauf nie:
+  // dort fehlt der Stapel fuer jede weitere Arbeit, der Schutzmechanismus
+  // der RTL (EStackExhausted) behandelt ihn.
+  Result := ((ACode and FF_SEVERITY_MASK) = FF_SEVERITY_ERROR)
+    and (ACode <> FF_STACK_OVERFLOW);
+end;
+
+function FailFastAvalancheStep(var AState: TFailFastAvalanche;
+  ANowMs: UInt64): Boolean;
+begin
+  // Festes Fenster ab der ersten gezaehlten Ausnahme. ANowMs < WindowStart
+  // (darf mit GetTickCount64 nicht vorkommen) ergibt durch die
+  // vorzeichenlose Subtraktion einen grossen Abstand -> neues Fenster.
+  if (AState.Count = 0)
+     or (ANowMs - AState.WindowStart >= FAILFAST_AVALANCHE_WINDOW_MS) then
+  begin
+    AState.WindowStart := ANowMs;
+    AState.Count := 0;
+  end;
+  Inc(AState.Count);
+  Result := AState.Count > FAILFAST_AVALANCHE_LIMIT;
+end;
+
+function FailFastDisabledBy(const AEnvValue: string): Boolean;
+begin
+  Result := EnvSwitchOn(Trim(AEnvValue));
+end;
+
+// Zeilenbau ohne Heap: Text, Hex- und Dezimalzahlen direkt in den Puffer.
+// Laeuft der Puffer voll, wird still abgeschnitten (Platz fuer CRLF bleibt).
+
+procedure FfPutText(var ALine: TFailFastLine; var N: Integer; AText: PAnsiChar);
+begin
+  if not Assigned(AText) then Exit;
+  while (AText^ <> #0) and (N < FAILFAST_LINE_MAX - 2) do
+  begin
+    ALine[N] := AText^;
+    Inc(N);
+    Inc(AText);
+  end;
+end;
+
+procedure FfPutHex(var ALine: TFailFastLine; var N: Integer; AValue: UInt64;
+  ADigits: Integer);
+const
+  HEX_DIGITS : array[0..15] of AnsiChar = '0123456789ABCDEF';
+var
+  I : Integer;
+begin
+  for I := ADigits - 1 downto 0 do
+    if N < FAILFAST_LINE_MAX - 2 then
+    begin
+      ALine[N] := HEX_DIGITS[Integer((AValue shr (I * 4)) and $F)];
+      Inc(N);
+    end;
+end;
+
+procedure FfPutDec(var ALine: TFailFastLine; var N: Integer; AValue: Cardinal);
+var
+  Digits : array[0..9] of AnsiChar;
+  Count  : Integer;
+begin
+  Count := 0;
+  repeat
+    Digits[Count] := AnsiChar(Ord('0') + AValue mod 10);
+    AValue := AValue div 10;
+    Inc(Count);
+  until AValue = 0;
+  while (Count > 0) and (N < FAILFAST_LINE_MAX - 2) do
+  begin
+    Dec(Count);
+    ALine[N] := Digits[Count];
+    Inc(N);
+  end;
+end;
+
+procedure FfPutWide(var ALine: TFailFastLine; var N: Integer; AText: PWideChar);
+begin
+  if not Assigned(AText) or (AText^ = #0) then
+  begin
+    if N < FAILFAST_LINE_MAX - 2 then
+    begin
+      ALine[N] := '?';
+      Inc(N);
+    end;
+    Exit;
+  end;
+  while (AText^ <> #0) and (N < FAILFAST_LINE_MAX - 2) do
+  begin
+    if Ord(AText^) < $80 then
+      ALine[N] := AnsiChar(Ord(AText^))
+    else
+      ALine[N] := '?';
+    Inc(N);
+    Inc(AText);
+  end;
+end;
+
+function FailFastBuildLine(AReason: Integer; ACode: Cardinal;
+  AModuleName: PWideChar; ARva: UIntPtr; var ALine: TFailFastLine): Integer;
+var
+  N : Integer;
+begin
+  N := 0;
+  FfPutText(ALine, N, 'SCA fail-fast: ');
+  if AReason = FAILFAST_REASON_HEAP then
+    FfPutText(ALine, N, 'hardware exception inside the memory manager')
+  else
+  begin
+    FfPutText(ALine, N, 'more than ');
+    FfPutDec(ALine, N, FAILFAST_AVALANCHE_LIMIT);
+    FfPutText(ALine, N, ' hardware exceptions within ');
+    FfPutDec(ALine, N, FAILFAST_AVALANCHE_WINDOW_MS);
+    FfPutText(ALine, N, ' ms on one thread');
+  end;
+  FfPutText(ALine, N, ' (NT status $');
+  FfPutHex(ALine, N, ACode, 8);
+  FfPutText(ALine, N, ' at ');
+  FfPutWide(ALine, N, AModuleName);
+  FfPutText(ALine, N, '+$');
+  FfPutHex(ALine, N, UInt64(ARva), SizeOf(Pointer) * 2);
+  FfPutText(ALine, N, '). Memory is corrupted; the process ends now and ' +
+    'Windows Error Reporting writes the crash dump. Please report it.');
+  ALine[N] := #13;
+  ALine[N + 1] := #10;
+  Result := N + 2;
 end;
 
 function FormatStackFrame(const ALabel: string; AAddr: UIntPtr;
@@ -1087,6 +1422,249 @@ begin
   end;
 end;
 
+// ===========================================================================
+// FailFast (S1) - Handler und Installation (Windows). Begruendung im
+// Interface-Abschnitt. Alles ab FfVectoredHandler laeuft auf moeglicherweise
+// kaputtem Delphi-Heap: kein string, kein Format, kein Exception-Objekt,
+// keine dynamischen Arrays - nur Stapelpuffer, globale Felder und API.
+// ===========================================================================
+
+const
+  FF_MAX_HEAP_ENTRIES = 8;
+  // Win32 hat keine Unwind-Tabelle (.pdata), aus der sich der Beginn der
+  // Routine zu einer Adresse ablesen liesse. Naeherung: ein Fenster ab dem
+  // Einsprung. $400 Byte decken GetMem/FreeMem/ReallocMem der RTL-
+  // Speicherverwaltung ab (die Dumps zeigen Fehler bei +$5E); was im
+  // Fenster hinter einer kurzen Routine folgt, gehoert in System meist
+  // ebenfalls zur Speicherverwaltung (getmem.inc). Ein Fehlgriff kostet hoechstens
+  // einen FailFast statt eines Lesefehler-Fundes auf ohnehin beschaedigtem
+  // Speicher.
+  FF_WIN32_WINDOW     = UIntPtr($400);
+
+type
+  TFfModulePath = array[0..MAX_PATH] of WideChar;
+  TFfRaiseFailFast = procedure(AExceptionRecord: System.PExceptionRecord;
+    AContextRecord: Pointer; AFlags: DWORD); stdcall;
+
+{$IFDEF CPUX64}
+  PFfRuntimeFunction = ^TFfRuntimeFunction;
+  TFfRuntimeFunction = record
+    BeginAddress : DWORD;   // RVA des Routinenbeginns
+    EndAddress   : DWORD;
+    UnwindData   : DWORD;
+  end;
+
+// Nicht in Winapi.Windows (D12 nachgesehen). Sucht in der Unwind-Tabelle
+// des Moduls, ohne Speicher anzufordern.
+function FfRtlLookupFunctionEntry(ControlPc: UInt64; var ImageBase: UInt64;
+  HistoryTable: Pointer): PFfRuntimeFunction; stdcall;
+  external 'ntdll.dll' name 'RtlLookupFunctionEntry';
+{$ENDIF}
+
+var
+  GFfVeh           : Pointer = nil;
+  GFfFired         : Integer = 0;   // 1 = ein Thread beendet bereits
+  GFfRaiseFailFast : TFfRaiseFailFast = nil;
+  GFfHeapEntries   : array[0..FF_MAX_HEAP_ENTRIES - 1] of Pointer;
+  GFfHeapCount     : Integer = 0;
+
+threadvar
+  // Lawinen-Zaehler je Thread. In der Exe (ohne Laufzeitpakete) liegt er im
+  // statischen TLS-Block - der Zugriff fordert keinen Speicher an.
+  GFfAvalanche : TFailFastAvalanche;
+
+// Mit Laufzeitpaketen zeigt @Routine auf einen Sprungstub ('jmp [Import]',
+// FF 25) des importierenden Moduls - die Fehleradresse liegt aber in der
+// Routine selbst. Den Stub einmal aufloesen.
+function FfFollowJump(P: PByte): Pointer;
+begin
+  Result := P;
+  if not Assigned(P) or (P[0] <> $FF) or (P[1] <> $25) then Exit;
+  {$IFDEF CPUX64}
+  Result := PPointer(P + 6 + PInteger(P + 2)^)^;   // RIP-relativ
+  {$ELSE}
+  Result := PPointer(PCardinal(P + 2)^)^;          // absolut
+  {$ENDIF}
+end;
+
+procedure FfAddHeapEntry(P: Pointer);
+var
+  I : Integer;
+begin
+  P := FfFollowJump(P);
+  if not Assigned(P) or (GFfHeapCount >= FF_MAX_HEAP_ENTRIES) then Exit;
+  for I := 0 to GFfHeapCount - 1 do
+    if GFfHeapEntries[I] = P then Exit;
+  GFfHeapEntries[GFfHeapCount] := P;
+  Inc(GFfHeapCount);
+end;
+
+// Einsprungadressen der Speicherverwaltung: die des INSTALLIERTEN Managers
+// (Standard: System.Sys*; im Diagnosebau FastMM4) und die der RTL-eigenen.
+// Zur Installation und - fuer Tests - beim ersten IsHeapManagerFault.
+procedure FfCollectHeapEntries;
+var
+  MM : TMemoryManagerEx;
+begin
+  GFfHeapCount := 0;
+  GetMemoryManager(MM);
+  FfAddHeapEntry(@MM.GetMem);
+  FfAddHeapEntry(@MM.FreeMem);
+  FfAddHeapEntry(@MM.ReallocMem);
+  FfAddHeapEntry(@MM.AllocMem);
+  FfAddHeapEntry(@System.SysGetMem);
+  FfAddHeapEntry(@System.SysFreeMem);
+  FfAddHeapEntry(@System.SysReallocMem);
+  FfAddHeapEntry(@System.SysAllocMem);
+end;
+
+function IsHeapManagerFault(AAddr: Pointer): Boolean;
+var
+  A     : UIntPtr;
+  I     : Integer;
+  {$IFDEF CPUX64}
+  Fn    : PFfRuntimeFunction;
+  Base  : UInt64;
+  Start : UIntPtr;
+  {$ENDIF}
+begin
+  Result := False;
+  if not Assigned(AAddr) then Exit;
+  if GFfHeapCount = 0 then
+    FfCollectHeapEntries;
+  A := UIntPtr(AAddr);
+  {$IFDEF CPUX64}
+  // Genau: Beginn der Routine, die A enthaelt, gegen die Einspruenge.
+  Base := 0;
+  Fn := FfRtlLookupFunctionEntry(UInt64(A), Base, nil);
+  if Assigned(Fn) then
+  begin
+    Start := UIntPtr(Base + Fn^.BeginAddress);
+    for I := 0 to GFfHeapCount - 1 do
+      if UIntPtr(GFfHeapEntries[I]) = Start then
+        Exit(True);
+    Exit;
+  end;
+  // Ohne Tabelleneintrag (Code ausserhalb eines Moduls): Naeherung wie Win32.
+  {$ENDIF}
+  for I := 0 to GFfHeapCount - 1 do
+    if (A >= UIntPtr(GFfHeapEntries[I]))
+       and (A - UIntPtr(GFfHeapEntries[I]) < FF_WIN32_WINDOW) then
+      Exit(True);
+end;
+
+// Dateiname (ohne Ordner) des Moduls, das AAddr enthaelt, in APath, und
+// die modulrelative Adresse. Ohne Modul: ANameOut = nil, ARva = AAddr.
+procedure FfModuleOf(AAddr: UIntPtr; var APath: TFfModulePath;
+  out ANameOut: PWideChar; out ARva: UIntPtr);
+var
+  Module : HMODULE;
+  P      : PWideChar;
+begin
+  ANameOut := nil;
+  ARva := AAddr;
+  Module := 0;
+  if not GetModuleHandleExW(CS_MODULE_FROM_ADDRESS or CS_MODULE_UNCHANGED_REF,
+                            Pointer(AAddr), Module) or (Module = 0) then
+    Exit;
+  ARva := AAddr - UIntPtr(Module);
+  if GetModuleFileNameW(Module, @APath[0], Length(APath)) = 0 then Exit;
+  APath[High(APath)] := #0;
+  ANameOut := @APath[0];
+  P := ANameOut;
+  while P^ <> #0 do
+  begin
+    if (P^ = '\') or (P^ = '/') then
+      ANameOut := P + 1;
+    Inc(P);
+  end;
+end;
+
+// Zeile auf stderr, dann RaiseFailFastException: WER schreibt den Dump
+// dieses (ersten) Fehlers. Kehrt nicht zurueck.
+procedure FfTerminate(AInfo: PCsExceptionPointers; AReason: Integer);
+var
+  Line    : TFailFastLine;
+  Len     : Integer;
+  Err     : THandle;
+  Written : DWORD;
+  Path    : TFfModulePath;
+  Name    : PWideChar;
+  Rva     : UIntPtr;
+  Code    : Cardinal;
+begin
+  // Nur der erste Thread schreibt und beendet; ein zweiter wartet darauf,
+  // statt auf demselben kaputten Heap weiterzurechnen.
+  if AtomicCmpExchange(GFfFired, 1, 0) <> 0 then
+  begin
+    Sleep(INFINITE);
+    Exit;
+  end;
+  Code := AInfo^.ExceptionRecord^.ExceptionCode;
+  FfModuleOf(UIntPtr(AInfo^.ExceptionRecord^.ExceptionAddress), Path, Name, Rva);
+  Len := FailFastBuildLine(AReason, Code, Name, Rva, Line);
+  Err := GetStdHandle(STD_ERROR_HANDLE);
+  if (Err <> 0) and (Err <> INVALID_HANDLE_VALUE) then
+    WriteFile(Err, Line[0], DWORD(Len), Written, nil);
+  if Assigned(GFfRaiseFailFast) then
+    GFfRaiseFailFast(AInfo^.ExceptionRecord, AInfo^.ContextRecord, 0);
+  // RaiseFailFastException kehrt nicht zurueck; fehlt es (vor Windows 7):
+  TerminateProcess(GetCurrentProcess, Code);
+end;
+
+function FfVectoredHandler(AInfo: PCsExceptionPointers): Integer; stdcall;
+var
+  Slot : ^TFailFastAvalanche;
+begin
+  Result := CS_EXCEPTION_CONTINUE_SEARCH;
+  if not Assigned(AInfo) or not Assigned(AInfo^.ExceptionRecord) then Exit;
+  if not FailFastCountsCode(AInfo^.ExceptionRecord^.ExceptionCode) then Exit;
+  if IsHeapManagerFault(AInfo^.ExceptionRecord^.ExceptionAddress) then
+    FfTerminate(AInfo, FAILFAST_REASON_HEAP);
+  // Ueber die Adresse: @threadvar liefert die Instanz dieses Threads.
+  Slot := @GFfAvalanche;
+  if FailFastAvalancheStep(Slot^, GetTickCount64) then
+    FfTerminate(AInfo, FAILFAST_REASON_AVALANCHE);
+end;
+
+procedure FailFastInstall;
+var
+  Kernel : HMODULE;
+begin
+  if Assigned(GFfVeh) then Exit;
+  FfCollectHeapEntries;
+  // Dynamisch: RaiseFailFastException gibt es erst ab Windows 7.
+  Kernel := GetModuleHandle(kernel32);
+  if Kernel <> 0 then
+    @GFfRaiseFailFast := GetProcAddress(Kernel, 'RaiseFailFastException');
+  // First = 1: vor dem Diagnose-Stapel (CsVectoredHandler, First = 0) und
+  // vor allem, was den Heap noch einmal anfasst. Beide bleiben aktiv; die
+  // Reihenfolge ihrer Installation ist gleichgueltig.
+  GFfVeh := AddVectoredExceptionHandler(1, FfVectoredHandler);
+end;
+
+function FailFastInstallFromEnv: Boolean;
+begin
+  // Qualifiziert wie in CrashStackInstallFromEnv (Winapi-Fassung verdeckt).
+  if FailFastDisabledBy(
+       System.SysUtils.GetEnvironmentVariable(FAILFAST_DISABLE_ENV)) then
+    Exit(False);
+  FailFastInstall;
+  Result := Assigned(GFfVeh);
+end;
+
+procedure FailFastUninstall;
+begin
+  if not Assigned(GFfVeh) then Exit;
+  RemoveVectoredExceptionHandler(GFfVeh);
+  GFfVeh := nil;
+end;
+
+function FailFastActive: Boolean;
+begin
+  Result := Assigned(GFfVeh);
+end;
+
 {$ELSE}
 // POSIX (Linux-CLI, 2026-11-29): kein Vektor-Handler und kein
 // RtlCaptureStackBackTrace - der Diagnose-Stapel ist dort aus,
@@ -1122,6 +1700,30 @@ end;
 procedure CrashStackReport(const AWhere, AFileName: string; E: Exception);
 begin
 end;
+
+// FailFast (S1) ist Windows-only (Vectored Exception Handler, WER).
+function IsHeapManagerFault(AAddr: Pointer): Boolean;
+begin
+  Result := False;
+end;
+
+procedure FailFastInstall;
+begin
+end;
+
+function FailFastInstallFromEnv: Boolean;
+begin
+  Result := False;
+end;
+
+procedure FailFastUninstall;
+begin
+end;
+
+function FailFastActive: Boolean;
+begin
+  Result := False;
+end;
 {$ENDIF}
 
 initialization
@@ -1134,6 +1736,7 @@ initialization
 
 finalization
   {$IFDEF MSWINDOWS}
+  FailFastUninstall;
   CrashStackUninstall;
   // Liegt die Unit in einem Paket (Engine-BPL), waeren die Haken nach dem
   // Entladen tote Zeiger. Noch lebende Bloecke bleiben dann liegen - beim

@@ -7504,3 +7504,11 @@ msgstr "tout le filtre vient de la saisie - il n'y a rien à comparer"
 
 msgid "two values stand between one pair of quotes"
 msgstr "deux valeurs se trouvent entre une même paire d'apostrophes"
+
+# --- 2026-12-16: S2 - Abbruch bei beschaedigtem Speicher ---
+
+msgid "The memory of the IDE may be damaged - save your work and restart the IDE."
+msgstr "La mémoire de l'IDE peut être endommagée - enregistrez votre travail et redémarrez l'IDE."
+
+msgid "The memory of the program may be damaged - restart the analyser and report the problem."
+msgstr "La mémoire du programme peut être endommagée - redémarrez l'analyseur et signalez le problème."

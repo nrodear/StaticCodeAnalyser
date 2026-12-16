@@ -11,7 +11,9 @@ program SCA.CLI;
 //   * Exit-Code = TConsoleRunner.RunFromCmdLine (0/1/2/3/4/99),
 //   * jede Ausnahme, die bis hierher durchkommt -> 99 + 'Fatal: ...'
 //     auf stderr, der Exit-Code hat Vorrang vor der Meldung,
-//   * SCA_CRASH_STACK wie dort (CrashStackInstallFromEnv).
+//   * SCA_CRASH_STACK wie dort (CrashStackInstallFromEnv),
+//   * FailFast bei Heap-Korruption wie dort (FailFastInstallFromEnv, S1;
+//     SCA_NO_FAILFAST=1 schaltet ihn ab).
 // Unterschied: KEIN GUI-Modus. Ohne Argumente gilt, was der Runner fuer
 // eine leere Argumentliste tut.
 //
@@ -52,6 +54,10 @@ var
 
 begin
   CrashStackInstallFromEnv;
+  // S1 (2026-12-16): Hardware-Ausnahme in der Speicherverwaltung oder eine
+  // Ausnahme-Lawine beendet den Prozess sofort per RaiseFailFastException -
+  // WER schreibt den Dump des ERSTEN Fehlers. Begruendung: uCrashDiag.
+  FailFastInstallFromEnv;
   // Vor der ersten Ausgabe - danach waere gepufferter Text verloren.
   SetTextBuf(Output, GStdOutTextBuf, SizeOf(GStdOutTextBuf));
   try

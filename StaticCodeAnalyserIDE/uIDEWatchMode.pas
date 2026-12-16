@@ -397,6 +397,9 @@ type
     // m9) - statt DeliverResults meldet DeliverFatal den Abbruch.
     FFatal        : Boolean;
     FFatalMsg     : string;
+    // S2 (2026-12-16): der Abbruch deutet auf beschaedigten Speicher
+    // (uCrashDiag.IsMemoryCorruptionFault) - die Meldung raet zum Neustart.
+    FFatalCorruption : Boolean;
     procedure DeliverResults;
     procedure DeliverFatal;
   protected
@@ -611,6 +614,7 @@ begin
       begin
         FFatal := True;
         FFatalMsg := (ExceptObject as Exception).Message;
+        FFatalCorruption := IsMemoryCorruptionFault(ExceptObject);   // S2
         FreeAndNil(FResults);
       end
       else
@@ -721,6 +725,9 @@ begin
   try
     Msg := Format(_('Live analysis of %s aborted (%s) - previous findings ' +
       'kept.'), [ExtractFileName(FFileName), FFatalMsg]);
+    if FFatalCorruption then
+      Msg := Msg + ' ' + _('The memory of the IDE may be damaged - save ' +
+        'your work and restart the IDE.');
   except
     on EStackExhausted do raise;
   else

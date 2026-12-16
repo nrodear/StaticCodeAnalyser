@@ -250,6 +250,13 @@ begin
   // Rahmen gehen in die eigene Datei, nie in SCA006-Meldetexte; aufloesen
   // mit tools\map_resolve.py gegen die Detailed-Map. Begruendung: uCrashDiag.
   CrashStackInstallFromEnv;
+  // S1 (2026-12-16, Nico-Entscheid E1: CLI-Modus UND Formular): eine
+  // Hardware-Ausnahme in der Speicherverwaltung oder eine Ausnahme-Lawine
+  // beendet den Prozess sofort per RaiseFailFastException, eine Zeile auf
+  // stderr vorweg - WER schreibt den Dump des ERSTEN Fehlers, statt dass
+  // tausende Folge-Ausnahmen ihn ueberdecken. Abschaltbar mit
+  // SCA_NO_FAILFAST=1. Begruendung: uCrashDiag. Bewusst NICHT im IDE-Plugin.
+  FailFastInstallFromEnv;
   if IsCliMode then
   begin
     // Headless-Pfad - keine VCL-Form, exit code via Halt.
