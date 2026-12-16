@@ -219,11 +219,19 @@ type
     // - eine weitere Regel braucht hier kein Rezept.
     procedure AddSimpleFix(var AList: TArray<TRdxActionEntry>;
       const ACtx: TRdxRecipeContext);
+    // Die Eintraege der Tabelle zu einem Fund (FixFor, AlternativeFixFor)
+    // unter dem Rezeptnamen RECIPE_SIMPLE_FIX. AExtraHint ('' = keiner)
+    // haengt am Hinweis des ersten Eintrags (SCA218 server).
+    procedure AddTableFixes(var AList: TArray<TRdxActionEntry>;
+      const ACtx: TRdxRecipeContext; const AExtraHint: string);
     // SCA218 (Konzept_FilterInjection 5.2-5.4): die Vorlagen fuer die
     // Zwischenablage hinter den schreibenden Hilfen der Tabelle -
     // OnFilterRecord, Locate (uRdxFilterTemplate). Eine Vorlage 'Bedingung
     // ins SQL mit Parameter' gibt es seit dem Review 2026-12-16 nicht mehr:
-    // ein Filter kennt keine Parameter.
+    // ein Filter kennt keine Parameter. Server-Variante (TFDTable, Live
+    // Data Window; Nico 2026-12-16): die Eintraege der Tabelle (QuotedStr,
+    // Zahl erzwingen) stehen HINTER der OnFilterRecord-Vorlage, der
+    // QuotedStr-Hinweis nennt die Backslash-Grenze.
     procedure AddFilterTemplates(var AList: TArray<TRdxActionEntry>;
       const ACtx: TRdxRecipeContext);
     // Text-Rezepte (Editorhilfen Stufe 1)
@@ -321,6 +329,12 @@ const
   // SCA218 (AddFilterTemplates).
   CAP_FILTER_RECORD = 'Copy OnFilterRecord template to clipboard';
   CAP_FILTER_LOCATE = 'Copy Locate call to clipboard';
+  // SCA218 server (Nico 2026-12-16): Zusatz am Hinweis von QuotedStr. Die
+  // Variante setzt uDataSetFilterInjection (LeakVariant).
+  H_FILTER_SERVER_ESCAPE = 'Live Data Window: the filter can reach the SQL '
+    + 'WHERE - QuotedStr only doubles quotes; a server that treats a '
+    + 'backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord';
+  VARIANT_FILTER_SERVER = 'server';
   CAP_USES_ALL = 'uses: qualify all %d entries';
   CAP_USES     = 'uses: qualify entries';
   // fixMode einer Regel, ausdruecklich abgeschaltet (Minor 5).
@@ -700,16 +714,39 @@ begin
     Result := fakFix;
 end;
 
+// SCA218 mit der Server-Variante: der Filter kann ins SQL WHERE gehen.
+function IsServerFilter(const ACtx: TRdxRecipeContext): Boolean;
+begin
+  Result := (ACtx.Finding.Kind = fkDataSetFilterInjection)
+    and (ACtx.FixMode = 'assisted')
+    and (ACtx.Finding.LeakVariant = VARIANT_FILTER_SERVER);
+end;
+
 procedure TRdxActionCore.AddSimpleFix(var AList: TArray<TRdxActionEntry>;
   const ACtx: TRdxRecipeContext);
+begin
+  // Nur Pascal-Quelltext kommt bis hierher (FindingDiagnosis) - die
+  // Gates IsPascalSource in den Rezepten waren seit R1-04 unerreichbar
+  // (Wochen-Review 2026-10-21).
+  if not TRdxFixTable.Handles(ACtx.Finding.Kind)
+     or (ACtx.FixMode = FIX_NONE) then Exit;
+  // SCA218 server: die Eintraege kommen hinter der OnFilterRecord-Vorlage
+  // (AddFilterTemplates).
+  if IsServerFilter(ACtx) then Exit;
+  AddTableFixes(AList, ACtx, '');
+end;
+
+procedure TRdxActionCore.AddTableFixes(var AList: TArray<TRdxActionEntry>;
+  const ACtx: TRdxRecipeContext; const AExtraHint: string);
 
   // Ein Eintrag zu AOutcome: mit seinen Ersetzungen oder gesperrt mit Grund.
   // Menuetext, Variante und Kennzeichnung (E2) kommen aus der Tabelle;
   // ohne Menuetext kein Eintrag - bis Charge R8 stand dann der interne
   // Name der Art im Menue (uTestRdxFixTable pinnt jede Zeile).
-  procedure AddOutcome(const AOutcome: TRdxFixOutcome);
+  procedure AddOutcome(const AOutcome: TRdxFixOutcome; const AExtra: string);
   var
     Caption : string;
+    Hint    : string;
     Act     : TRdxActionData;
   begin
     Caption := TRdxFixTable.CaptionFor(ACtx.Finding.Kind, AOutcome);
@@ -722,7 +759,10 @@ procedure TRdxActionCore.AddSimpleFix(var AList: TArray<TRdxActionEntry>;
       Act.Kind     := akReplace;
       Act.FileName := ACtx.FileName;
       Act.Edits    := AOutcome.Edits;
-      Add(AList, Caption, AOutcome.Hint, True, @Act);
+      Hint := AOutcome.Hint;
+      if AExtra <> '' then
+        Hint := Hint + ' - ' + AExtra;
+      Add(AList, Caption, Hint, True, @Act);
     end;
     // E2: Ctrl+Alt+F fuehrt eine solche Hilfe nicht ungesehen aus.
     AList[High(AList)].ChangesBehavior := AOutcome.ChangesBehavior;
@@ -732,20 +772,25 @@ procedure TRdxActionCore.AddSimpleFix(var AList: TArray<TRdxActionEntry>;
   end;
 
 var
-  Alt : TRdxFixOutcome;
+  Alt   : TRdxFixOutcome;
+  Saved : string;
 begin
-  // Nur Pascal-Quelltext kommt bis hierher (FindingDiagnosis) - die
-  // Gates IsPascalSource in den Rezepten waren seit R1-04 unerreichbar
-  // (Wochen-Review 2026-10-21).
-  if not TRdxFixTable.Handles(ACtx.Finding.Kind)
-     or (ACtx.FixMode = FIX_NONE) then Exit;
-  AddOutcome(TRdxFixTable.FixFor(FSource.Places, ACtx.Lines, ACtx.Finding,
-    FUsesNames));
-  // Zweiter Eintrag derselben Regel (SCA168, SCA020: jeweils mit raise).
-  Alt := TRdxFixTable.AlternativeFixFor(FSource.Places, ACtx.Lines,
-    ACtx.Finding, FUsesNames);
-  if Alt.Variant > 0 then
-    AddOutcome(Alt);
+  // Unter dem eigenen Rezeptnamen, auch aus AddFilterTemplates gerufen
+  // (TRdxActionEntry.Recipe: Tests und Gluehbirne erkennen den Eintrag
+  // der Tabelle daran).
+  Saved := FRecipe;
+  FRecipe := RECIPE_SIMPLE_FIX;
+  try
+    AddOutcome(TRdxFixTable.FixFor(FSource.Places, ACtx.Lines, ACtx.Finding,
+      FUsesNames), AExtraHint);
+    // Zweiter Eintrag derselben Regel (SCA168, SCA020: jeweils mit raise).
+    Alt := TRdxFixTable.AlternativeFixFor(FSource.Places, ACtx.Lines,
+      ACtx.Finding, FUsesNames);
+    if Alt.Variant > 0 then
+      AddOutcome(Alt, '');
+  finally
+    FRecipe := Saved;
+  end;
 end;
 
 procedure TRdxActionCore.AddFilterTemplates(
@@ -756,6 +801,7 @@ var
   O      : TRdxFilterOffer;
   Act    : TRdxActionData;
   Map    : TRdxCodeMap;
+  Table  : Boolean;   // Eintraege der Tabelle noch offen (Server-Variante)
 begin
   if ACtx.FixMode <> 'assisted' then Exit;
   // Ein Rezept auf fixMode 'assisted' bindet fuer tools/gen-quickfix-doc.py
@@ -763,7 +809,13 @@ begin
   // Vorlage (AddSqlTemplate) und steht darum ausdruecklich aus.
   if ACtx.Finding.Kind = fkSQLInjection then Exit;
   if ACtx.Finding.Kind <> fkDataSetFilterInjection then Exit;
-  if ACtx.Lines = nil then Exit;
+  Table := IsServerFilter(ACtx);
+  if ACtx.Lines = nil then
+  begin
+    if Table then
+      AddTableFixes(AList, ACtx, _(H_FILTER_SERVER_ESCAPE));
+    Exit;
+  end;
   Req := Default(TRdxFilterRequest);
   Req.Line := ACtx.Line;
   Req.Args := ACtx.Finding.FixArgs;
@@ -787,10 +839,19 @@ begin
         Add(AList, _(CAP_FILTER_RECORD), O.Hint, True, @Act)
       else
         Add(AList, _(CAP_FILTER_RECORD), O.Reason, False, nil);
+      // Server-Variante: QuotedStr und Zahl erzwingen direkt dahinter.
+      if Table then
+      begin
+        AddTableFixes(AList, ACtx, _(H_FILTER_SERVER_ESCAPE));
+        Table := False;
+      end;
     end
     else if O.Ok then
       Add(AList, _(CAP_FILTER_LOCATE), O.Hint, True, @Act);
   end;
+  // Ohne OnFilterRecord-Eintrag fehlen sie sonst ganz.
+  if Table then
+    AddTableFixes(AList, ACtx, _(H_FILTER_SERVER_ESCAPE));
 end;
 
 procedure TRdxActionCore.AddSuppress(var AList: TArray<TRdxActionEntry>;

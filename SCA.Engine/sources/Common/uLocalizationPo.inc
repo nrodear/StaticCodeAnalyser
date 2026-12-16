@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7518 Zeilen, 362656 Bytes
-  CPoLines_de: array[0..7517] of string = (
+  // i18n\de.po - 7523 Zeilen, 363129 Bytes
+  CPoLines_de: array[0..7522] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7532,7 +7532,12 @@ const
     'msgstr "Der Speicher der IDE kann besch'#$00E4'digt sein - Arbeit sichern und die IDE neu starten."',
     '',
     'msgid "The memory of the program may be damaged - restart the analyser and report the problem."',
-    'msgstr "Der Speicher des Programms kann besch'#$00E4'digt sein - den Analyser neu starten und das Problem melden."'
+    'msgstr "Der Speicher des Programms kann besch'#$00E4'digt sein - den Analyser neu starten und das Problem melden."',
+    '',
+    '# --- 2026-12-16: SCA218 server - QuotedStr hinter OnFilterRecord ---',
+    '',
+    'msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"',
+    'msgstr "Live Data Window: der Filter kann ins SQL-WHERE gelangen - QuotedStr verdoppelt nur Apostrophe; ein Server, der den Backslash als Escape-Zeichen behandelt (z. B. MySQL), braucht mehr - besser OnFilterRecord"'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -7807,8 +7812,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7514 Zeilen, 377018 Bytes
-  CPoLines_fr: array[0..7513] of string = (
+  // i18n\fr.po - 7519 Zeilen, 377529 Bytes
+  CPoLines_fr: array[0..7518] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15322,7 +15327,12 @@ const
     'msgstr "La m'#$00E9'moire de l''IDE peut '#$00EA'tre endommag'#$00E9'e - enregistrez votre travail et red'#$00E9'marrez l''IDE."',
     '',
     'msgid "The memory of the program may be damaged - restart the analyser and report the problem."',
-    'msgstr "La m'#$00E9'moire du programme peut '#$00EA'tre endommag'#$00E9'e - red'#$00E9'marrez l''analyseur et signalez le probl'#$00E8'me."'
+    'msgstr "La m'#$00E9'moire du programme peut '#$00EA'tre endommag'#$00E9'e - red'#$00E9'marrez l''analyseur et signalez le probl'#$00E8'me."',
+    '',
+    '# --- 2026-12-16: SCA218 server - QuotedStr hinter OnFilterRecord ---',
+    '',
+    'msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"',
+    'msgstr "Live Data Window : le filtre peut atteindre le WHERE SQL - QuotedStr ne fait que doubler les apostrophes ; un serveur qui traite la barre oblique inverse comme caract'#$00E8're d'''#$00E9'chappement (p. ex. MySQL) exige davantage - pr'#$00E9'f'#$00E9'rer OnFilterRecord"'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

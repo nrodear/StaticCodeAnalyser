@@ -71,6 +71,10 @@ type
     // 5 nach rwE33 nur noch ohne Zwillingszweig; mit ihm nennt er den
     // Bezeichner ohne Herkunft.
     [Test] procedure Sca007_IncludeBranch_BranchHint;
+    // SCA218 (Nico 2026-12-16): bei der Server-Variante (TFDTable, Live
+    // Data Window) steht QuotedStr HINTER der OnFilterRecord-Vorlage und
+    // nennt im Hinweis die Backslash-Grenze; beim Client wie bisher davor.
+    [Test] procedure Sca218_Server_QuotedStrBehindFilterRecord;
   end;
 
 implementation
@@ -1047,6 +1051,65 @@ begin
   Assert.IsTrue(E.Enabled and E.HasAction, E.Hint);
   Assert.IsTrue(E.Kind = fakRefactor, 'nur im Menue: ' + E.Hint);
   Assert.IsTrue(Pos('TChromium', E.Hint) > 0, E.Hint);
+end;
+
+// Der erste Eintrag des Rezepts ARecipe; -1 ohne.
+function FirstOf(const AEntries: TArray<TRdxActionEntry>;
+  const ARecipe: string): Integer;
+var
+  i : Integer;
+begin
+  for i := 0 to High(AEntries) do
+    if AEntries[i].Recipe = ARecipe then
+      Exit(i);
+  Result := -1;
+end;
+
+procedure TTestRdxActionCore.Sca218_Server_QuotedStrBehindFilterRecord;
+const
+  VARIANTS : array[0..1] of string = ('client', 'server');
+var
+  Src     : string;
+  V       : string;
+  F       : TLeakFinding;
+  Entries : TArray<TRdxActionEntry>;
+  IFix    : Integer;
+  ITpl    : Integer;
+begin
+  Src := Wrap(['  FDTable1.Filter := ''Name = '''''' + Edit1.Text + '''''''';']);
+  for V in VARIANTS do
+  begin
+    F := TLeakFinding.New('t.pas', 'Foo', BODY + 1, 'filter',
+      fkDataSetFilterInjection);
+    try
+      F.FixArgs.Put(FA_NAME, 'FDTable1');
+      F.FixArgs.Put(FA_TYPE, 'TFDTable');
+      F.FixArgs.Put(FA_EXPR, 'Edit1.Text');
+      F.FixArgs.Put(FA_OP, '=');
+      F.FixArgs.Put(FA_FORM, 'quoted');
+      F.LeakVariant := V;
+      Entries := DescribeIn(Src, F);
+    finally
+      F.Free;
+    end;
+    IFix := FirstOf(Entries, RECIPE_SIMPLE_FIX);
+    ITpl := FirstOf(Entries, RECIPE_FILTER_TEMPLATES);
+    Assert.IsTrue(IFix >= 0, V + ': QuotedStr-Eintrag');
+    Assert.IsTrue(ITpl >= 0, V + ': OnFilterRecord-Vorlage');
+    Assert.IsTrue(Entries[IFix].Enabled, V + ': ' + Entries[IFix].Hint);
+    if V = 'server' then
+    begin
+      Assert.IsTrue(IFix > ITpl, 'server: QuotedStr hinter der Vorlage');
+      Assert.IsTrue(Pos('OnFilterRecord', Entries[IFix].Hint) > 0,
+        'server: Backslash-Hinweis: ' + Entries[IFix].Hint);
+    end
+    else
+    begin
+      Assert.IsTrue(IFix < ITpl, 'client: QuotedStr vor der Vorlage');
+      Assert.AreEqual(0, Pos('OnFilterRecord', Entries[IFix].Hint),
+        'client: ohne Zusatz: ' + Entries[IFix].Hint);
+    end;
+  end;
 end;
 
 initialization
