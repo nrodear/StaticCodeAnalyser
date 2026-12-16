@@ -3126,10 +3126,11 @@ const
       Name     : 'Datenmengen-Filter aus unmaskierter Eingabe gebaut';
       ShortDesc: 'TDataSet.Filter wird per Verkettung oder Format mit einem nicht maskierten Operanden gebaut (Injection in den Filterausdruck)';
       FullDesc : 'Ein Datenmengen-Filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable u. a.) ist ein Ausdruck, den der Client auswertet: FireDAC-Expression-Engine, Data.DBCommon-TExprParser oder die ADO-Cursor-Engine. Ein Apostroph in der Eingabe sprengt ' +
-        'den Ausdruck (EDatabaseError, EOleException), und eine Eingabe wie x'' OR Name<>'' weitet die Bedingung aus und zeigt Zeilen, die der Filter verbergen soll (CWE-943). Parametrisierte Filter gibt es nicht. Sichere Wege: QuotedStr um den Wert (das verdop' +
-        'pelte Apostroph ist in allen drei Parsern die g' + #$00FC +
-        'ltige Maskierung), OnFilterRecord mit typisiertem Feldvergleich, Locate oder SetRange, oder die Bedingung mit Parameter im SQL-WHERE. Variante server: Bei einer TFDTable im Live-Data-Window-Modus setzt FireDAC den Filter in das WHERE des erzeugten SE' +
-        'LECT, die Eingabe kann also das SQL erreichen. Beweis, dass der Empf' + #$00E4 +
+        'den Ausdruck (EDatabaseError, EOleException), und eine Eingabe wie x'' OR Name<>'' weitet die Bedingung aus und zeigt Zeilen, die der Filter verbergen soll (CWE-943). Parametrisierte Filter gibt es nicht: TDataSet.Filter ist ein einfacher String ohne P' +
+        'arameterkanal. Sichere Wege: QuotedStr um den Wert (das verdoppelte Apostroph ist in allen drei Parsern die g' +
+        #$00FC +
+        'ltige Maskierung) oder OnFilterRecord mit typisiertem Feldvergleich; Locate sucht einen Datensatz, statt zu filtern. Variante server: Bei einer TFDTable im Live-Data-Window-Modus setzt FireDAC den Filter in das WHERE des erzeugten SELECT, die Eingabe' +
+        ' kann also das SQL erreichen. Beweis, dass der Empf' + #$00E4 +
         'nger eine Datenmenge ist: Deklaration in der Unit (Feld, lokale Variable, Parameter, eigener Nachfahre; Confidence hoch mit einem Eingabe-Token wie Edit1.Text, sonst mittel), Filtered/FilterOptions/OnFilterRecord am selben Empf' +
         #$00E4 +
         'nger (mittel) oder nur Filter-Grammatik im Literal (niedrig, im Standard ausgeblendet). FilterSQL (Devart) und ServerFilter (FPC SQLDB) sind SQL und werden von SCA003 gemeldet.'
@@ -7305,11 +7306,12 @@ const
         'e par le client : moteur d''expressions FireDAC, TExprParser de Data.DBCommon ou moteur de curseur ADO. Une apostrophe dans la saisie casse l''expression (EDatabaseError, EOleException), et une saisie comme x'' OR Name<>'' ' +
         #$00E9 +
         'largit la condition et affiche des lignes que le filtre devait masquer (CWE-943). Il n''existe pas de filtres param' +
-        #$00E9 + 'tr' + #$00E9 + 's. Solutions s' + #$00FB +
+        #$00E9 + 'tr' + #$00E9 + 's : TDataSet.Filter est une simple cha' + #$00EE +
+        'ne sans canal de param' + #$00E8 + 'tres. Solutions s' + #$00FB +
         'res : QuotedStr autour de la valeur (doubler l''apostrophe est l''' + #$00E9 +
-        'chappement valide dans les trois analyseurs), OnFilterRecord avec une comparaison typ' +
-        #$00E9 + 'e du champ, Locate ou SetRange, ou la condition avec un param' + #$00E8 +
-        'tre dans le WHERE SQL. Variante server : pour un TFDTable en mode Live Data Window, FireDAC place le filtre dans le WHERE du SELECT g' +
+        'chappement valide dans les trois analyseurs) ou OnFilterRecord avec une comparaison typ' +
+        #$00E9 +
+        'e du champ ; Locate trouve un enregistrement au lieu de filtrer. Variante server : pour un TFDTable en mode Live Data Window, FireDAC place le filtre dans le WHERE du SELECT g' +
         #$00E9 + 'n' + #$00E9 + 'r' + #$00E9 +
         ', la saisie peut donc atteindre le SQL. Preuve que le destinataire est un jeu de donn' +
         #$00E9 + 'es : d' + #$00E9 + 'claration dans l''unit' + #$00E9 +

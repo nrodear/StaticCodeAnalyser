@@ -7365,11 +7365,14 @@ msgstr "Textbetrachter: %s  Zeile: %d"
 msgid "Text viewer"
 msgstr "Textbetrachter"
 
+msgid "the value goes into the filter as a quoted text value - for a number field force a number instead"
+msgstr "der Wert steht danach als Text in Apostrophen im Filter - bei einem Zahlenfeld stattdessen eine Zahl erzwingen"
+
+msgid "%s takes a WHERE condition as plain text - the template cannot bind a parameter there; mask the value with QuotedStr or put the condition into the SQL text of the query"
+msgstr "%s nimmt eine WHERE-Bedingung als reinen Text - die Vorlage kann dort keinen Parameter binden; den Wert mit QuotedStr maskieren oder die Bedingung in den SQL-Text der Abfrage legen"
+
 msgid "%s is a number already"
 msgstr "%s ist schon eine Zahl"
-
-msgid "%s is a table component - this needs a query component"
-msgstr "%s ist eine Tabellen-Komponente - das braucht eine Query-Komponente"
 
 msgid "%s stands at a field name position, not at a value"
 msgstr "%s steht an der Stelle eines Feldnamens, nicht eines Werts"
@@ -7377,20 +7380,11 @@ msgstr "%s steht an der Stelle eines Feldnamens, nicht eines Werts"
 msgid "%s stands in quotes - masking with QuotedStr fits"
 msgstr "%s steht in Apostrophen - dafür passt das Maskieren mit QuotedStr"
 
-msgid "%s stands without quotes in the filter - for a number use the second entry"
-msgstr "%s steht ohne Apostrophe im Filter - für eine Zahl den zweiten Eintrag nehmen"
-
-msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
-msgstr "An das SELECT von %s anhängen (AND statt WHERE, wenn es schon ein WHERE hat) und die Filter-Zeile entfernen:"
-
 msgid "Copy Locate call to clipboard"
 msgstr "Locate-Aufruf in die Zwischenablage kopieren"
 
 msgid "Copy OnFilterRecord template to clipboard"
 msgstr "OnFilterRecord-Vorlage in die Zwischenablage kopieren"
-
-msgid "Copy SQL condition with parameter to clipboard"
-msgstr "SQL-Bedingung mit Parameter in die Zwischenablage kopieren"
 
 msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
 msgstr "Ereignis - im Objektinspektor %s.OnFilterRecord zuweisen:"
@@ -7442,9 +7436,6 @@ msgstr "mehr als eine Zuweisung \".Filter :=\" auf der gemeldeten Zeile"
 
 msgid "no assignment \".Filter :=\" on the reported line"
 msgstr "keine Zuweisung \".Filter :=\" auf der gemeldeten Zeile"
-
-msgid "or Refresh, if it is open already"
-msgstr "oder Refresh, wenn es schon offen ist"
 
 msgid "or with an index and a range:"
 msgstr "oder mit Index und Bereich:"

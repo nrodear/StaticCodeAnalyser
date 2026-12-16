@@ -148,6 +148,18 @@ begin
   Assert.IsTrue(TFilterExprFacts.IsFilterDataSetClass('FireDAC.Comp.Client.TFDQuery'), 'qualifiziert');
   Assert.IsTrue(TFilterExprFacts.IsFilterDataSetClass('ttable'), 'BDE, Gross/klein egal');
   Assert.IsFalse(TFilterExprFacts.IsFilterDataSetClass('TFDCommand'), 'Command hat keinen Filter');
+  // Review 2026-12-16: dbExpress ist unidirektional (Filter := wirft),
+  // FPC-TMemDataset verwirft den Filtertext - keine Filter-Datasets.
+  Assert.IsFalse(TFilterExprFacts.IsFilterDataSetClass('TSQLDataSet'), 'dbExpress TSQLDataSet');
+  Assert.IsFalse(TFilterExprFacts.IsFilterDataSetClass('TSQLTable'), 'dbExpress TSQLTable');
+  Assert.IsFalse(TFilterExprFacts.IsFilterDataSetClass('TCustomSQLDataSet'), 'dbExpress Basis');
+  Assert.IsFalse(TFilterExprFacts.IsFilterDataSetClass('TMemDataset'), 'FPC TMemDataset');
+  Assert.IsTrue(TFilterExprFacts.IsNoFilterClass('Data.SqlExpr.TSQLDataSet'), 'kein Filter, qualifiziert');
+  Assert.IsTrue(TFilterExprFacts.IsNoFilterClass('tmemdataset'), 'kein Filter, Gross/klein egal');
+  Assert.IsFalse(TFilterExprFacts.IsNoFilterClass('TFDQuery'), 'TFDQuery hat einen Filter');
+  Assert.IsFalse(TFilterExprFacts.IsNoFilterClass('TSQLQuery'), 'TSQLQuery bleibt (FPC SQLDB filtert lokal)');
+  Assert.IsTrue(TFilterExprFacts.IsFilterDataSetClass('TSQLQuery'), 'TSQLQuery bleibt Filter-Dataset');
+  Assert.IsTrue(TFilterExprFacts.IsFilterDataSetClass('TBufDataset'), 'FPC TBufDataset');
   Assert.IsTrue(TFilterExprFacts.IsServerFilterClass('TFDTable'), 'TFDTable = server');
   Assert.IsFalse(TFilterExprFacts.IsServerFilterClass('TIBTable'), 'TIBTable unbelegt -> client (E9)');
   Assert.IsTrue(TFilterExprFacts.IsDialogFilterClass('TOpenDialog'), 'Dialog');

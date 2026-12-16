@@ -5,9 +5,9 @@ Video-Skript für das Projekt `examples/ShowcaseDemo` (englischer Überblick:
 Datei für Datei die Funde und die Code-Aktionen von reDelphix. Alle 108
 Code-Aktionen zu einem Fund (die 94 Quick-Fixes der Tabelle, ihre 8 zweiten
 Einträge, 6 Aktionen des Anbieters) haben mindestens eine Stelle – Anhang A
-nennt sie –, dazu die 10 Code-Aktionen ohne Fund (Szene 8). Die fünf
+nennt sie –, dazu die 10 Code-Aktionen ohne Fund (Szene 8). Die vier
 Hilfen zu SCA218 (Dezember 2026, Szene 7 #1 und #2) kommen dazu, mit
-`RdxActionProbe.exe` geprobt (Anhang A Nr. 109–113). Für jede Regel,
+`RdxActionProbe.exe` geprobt (Anhang A Nr. 109–112). Für jede Regel,
 die sich mit Delphi-Code zeigen lässt, steht mindestens ein Fund im Projekt
 (Anhang B); es fehlt nur SCA175.
 
@@ -303,9 +303,10 @@ Parameter kennt – `O'Brien` im Suchfeld bricht den Filter, `x' OR
 customer <> '` zeigt alle Zeilen. Beide Einträge sind „(ändert
 Verhalten)“: nach #1 löst eine Eingabe, die keine Zahl ist,
 `EConvertError` aus; nach #2 bleiben `%` und `*` in der Eingabe
-Platzhalter (Suchsemantik, keine Injection). Im selben Menü stehen drei
+Platzhalter (Suchsemantik, keine Injection). Im selben Menü stehen zwei
 Vorlagen für die Zwischenablage, die nichts schreiben: OnFilterRecord-
-Ereignis, SQL-Bedingung mit Parameter, Locate-Aufruf. `FilterOrders`
+Ereignis und Locate-Aufruf – eine Vorlage mit Parametern gibt es nicht,
+weil ein Filter keine kennt. `FilterOrders`
 und `FilterOrderNo` ruft niemand auf, dazu meldet SCA164 je einen Fund –
 stehen lassen wie `OpenInExcel` in Szene 3.
 
@@ -512,13 +513,16 @@ ohne neuen Fehler, außer Delphi-eigener Syntax (Inline-`var`/`const`,
 | 109 | SCA218 | 1 | Search.Text mit QuotedStr maskieren (ä. V.) | uOrderForm.pas:215 | ja | 0 / 1 |
 | 110 | SCA218 | 2 | Zahl erzwingen: IntToStr(StrToInt(Search.Text)) (ä. V.) | uOrderForm.pas:224 | ja | 0 / 0 |
 | 111 | Anbieter | - | OnFilterRecord-Vorlage in die Zwischenablage kopieren | uOrderForm.pas:215 | ja | 1 / 0 |
-| 112 | Anbieter | - | SQL-Bedingung mit Parameter in die Zwischenablage kopieren | uOrderForm.pas:215 | ja | 1 / 0 |
-| 113 | Anbieter | - | Locate-Aufruf in die Zwischenablage kopieren | uOrderForm.pas:224 | ja | 0 / 0 |
+| 112 | Anbieter | - | Locate-Aufruf in die Zwischenablage kopieren | uOrderForm.pas:224 | ja | 0 / 0 |
 
-Nr. 109–113 (SCA218) kamen nach der Probe dazu und sind 2026-12-11 mit
-`RdxActionProbe.exe` (Win64) geprobt. QuotedStr lehnt bei `:224` begründet
-ab (Wert ohne Apostrophe – dort gilt der zweite Eintrag); den
-Locate-Aufruf gibt es nur für `=`, darum `:224` und nicht `:215` (`LIKE`).
+Nr. 109–112 (SCA218) kamen nach der Probe dazu und sind 2026-12-11 mit
+`RdxActionProbe.exe` (Win64) geprobt. Den Locate-Aufruf gibt es nur für
+`=`, darum `:224` und nicht `:215` (`LIKE`). Stand 2026-12-16 (nach dem
+Review, noch NICHT neu geprobt): die Vorlage „SQL-Bedingung mit Parameter“
+(bisher Nr. 112) ist entfallen – ein Filter kennt keine Parameter; und
+QuotedStr wird jetzt auch bei `:224` angeboten (Wert ohne Apostrophe:
+`'order_no = ' + QuotedStr(Search.Text)`), daneben bleibt der zweite
+Eintrag für die Zahl.
 
 ## Anhang B: Regeln, die nur mit ihrem Fund gezeigt werden
 

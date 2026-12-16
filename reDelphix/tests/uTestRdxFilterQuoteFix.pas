@@ -3,7 +3,9 @@ unit uTestRdxFilterQuoteFix;
 // Editorhilfe SCA218 DataSetFilterInjection, schreibender Teil
 // (uRdxFilterQuoteFix, Konzept_FilterInjection Kapitel 5.1 und 6.2):
 //   Fixture 1 (Text, ohne Parser und Detektor): Form A/B/Format/mehrzeilig
-//   mit exaktem Ersatztext; Rang 1b IntToStr(StrToInt(..)); Ablehnungen
+//   mit exaktem Ersatztext; der Wert ohne Filter-Quotes (Obj.ToString,
+//   Funktionsaufruf, Format-Argument) bekommt ebenfalls QuotedStr (Review
+//   2026-12-16); Rang 1b IntToStr(StrToInt(..)); Ablehnungen
 //   schon maskiert, zwei Werte in einem Quote-Paar, Feldnamen-Position,
 //   unausgeglichen, #39/Chr(39) (E7), Variable, ganzer Filter, Kommentar,
 //   zwei %s in Quotes.
@@ -36,7 +38,10 @@ type
     [Test] procedure Refused_FieldNamePosition;
     [Test] procedure Refused_Unbalanced;
     [Test] procedure Refused_CharQuote;
-    [Test] procedure Refused_Bare;
+    [Test] procedure Bare_ObjToString_Quoted;
+    [Test] procedure Bare_CallAndTextAfter_Quoted;
+    [Test] procedure Bare_Format_Quoted;
+    [Test] procedure Bare_Refused_NumberAndFieldName;
     [Test] procedure Refused_VarAndWhole;
     [Test] procedure Refused_Comment;
     [Test] procedure Refused_FormatTwoQuoted;
@@ -51,6 +56,7 @@ type
     [Test] procedure Table_SysUtilsPresent_NoUsesEdit;
     [Test] procedure Table_Alt_ForceNumber;
     [Test] procedure Table_Alt_OnlyForBare;
+    [Test] procedure Table_Bare_ObjToString_QuotedStr;
     [Test] procedure Adapter_Without_Lines_NoHelp;
   end;
 {$ENDIF}
@@ -291,11 +297,70 @@ begin
     'quoted', _(R_FQ_CHAR_QUOTE));
 end;
 
-procedure TTestRdxFilterQuoteFix.Refused_Bare;
+procedure TTestRdxFilterQuoteFix.Bare_ObjToString_Quoted;
+var
+  R, H : string;
 begin
-  // Ohne Quotes ist QuotedStr nicht die Hilfe - der Grund nennt den Wert.
-  AssertRefused(['  Q.Filter := ''ID = '' + Edit1.Text;'], 'Edit1.Text',
-    'bare', _(R_FQ_BARE, ['Edit1.Text']));
+  // Review 2026-12-16: der Wert steht OHNE Filter-Quotes hinter dem
+  // Vergleich (ein Objekt mit .ToString) - QuotedStr wird angeboten.
+  AssertFix('  Q.Filter := ''Name = '' + Obj.ToString;', 'Obj.ToString',
+    '  Q.Filter := ''Name = '' + QuotedStr(Obj.ToString);', False, 'bare');
+  AssertFix('  Q.Filter := ''Name = '' + Obj.ToString();', 'Obj.ToString()',
+    '  Q.Filter := ''Name = '' + QuotedStr(Obj.ToString());', False, 'bare');
+  AssertFix('  FDQuery1.Filter := ''ID = '' + Edit1.Text;', 'Edit1.Text',
+    '  FDQuery1.Filter := ''ID = '' + QuotedStr(Edit1.Text);', False, 'bare');
+  // Der Hinweis sagt, dass ein Text-Wert entsteht (Zahl: zweiter Eintrag).
+  Fix(InProcBody(['  Q.Filter := ''Name = '' + Obj.ToString;']), 'Filter',
+    Msg('Obj.ToString', 'bare'), False, R, H);
+  Assert.AreEqual(_(H_FQ_BARE), H);
+end;
+
+procedure TTestRdxFilterQuoteFix.Bare_CallAndTextAfter_Quoted;
+begin
+  AssertFix('  Q.Filter := ''Name = '' + VarToStr(V) + '' AND Active = 1'';',
+    'VarToStr(V)',
+    '  Q.Filter := ''Name = '' + QuotedStr(VarToStr(V)) + '' AND Active = 1'';',
+    False, 'bare');
+  AssertFix('  Q.Filter := ''Name LIKE '' + NameOf(A, B);', 'NameOf(A, B)',
+    '  Q.Filter := ''Name LIKE '' + QuotedStr(NameOf(A, B));', False, 'bare');
+  // Ein Wert in Quotes davor bleibt, der nackte gemeldete wird maskiert.
+  AssertFix('  Q.Filter := ''A = '' + QuotedStr(X) + '' AND B <> '' + Obj.ToString;',
+    'Obj.ToString',
+    '  Q.Filter := ''A = '' + QuotedStr(X) + '' AND B <> '' + QuotedStr(Obj.ToString);',
+    False, 'bare');
+end;
+
+procedure TTestRdxFilterQuoteFix.Bare_Format_Quoted;
+begin
+  AssertFix('  Q.Filter := Format(''Name = %s'', [Obj.ToString]);',
+    'Obj.ToString',
+    '  Q.Filter := Format(''Name = %s'', [QuotedStr(Obj.ToString)]);',
+    False, 'format');
+  // Ein anderer Platzhalter steht in Quotes: gemeldet ist der nackte.
+  AssertFix('  Q.Filter := Format(''A = ''''%s'''' AND B = %s'', [QuotedStr(X), Obj.ToString]);',
+    'Obj.ToString',
+    '  Q.Filter := Format(''A = ''''%s'''' AND B = %s'', [QuotedStr(X), QuotedStr(Obj.ToString)]);',
+    False, 'format');
+  // %d ist eine Zahl, ein Platzhalter mit Index ist nicht sicher zuzuordnen.
+  AssertRefused(['  Q.Filter := Format(''ID = %d'', [N]);'], 'N', 'format',
+    _(R_FQ_NUMBER, ['N']));
+  AssertRefused(['  Q.Filter := Format(''Name = %0:s'', [X]);'], 'X', 'format',
+    _(R_FQ_FORMAT_SPEC));
+  AssertRefused(['  Q.Filter := Format(''%s = 1'', [X]);'], 'X', 'format',
+    _(R_FQ_IDENT, ['X']));
+end;
+
+procedure TTestRdxFilterQuoteFix.Bare_Refused_NumberAndFieldName;
+begin
+  // Schon eine Zahl, Feldnamen-Position, am Bezeichner klebend.
+  AssertRefused(['  Q.Filter := ''ID = '' + IntToStr(N);'], 'IntToStr(N)',
+    'bare', _(R_FQ_NUMBER, ['IntToStr(N)']));
+  AssertRefused(['  Q.Filter := X + '' = 1'';'], 'X', 'bare',
+    _(R_FQ_IDENT, ['X']));
+  AssertRefused(['  Q.Filter := ''Col_'' + X + '' = 1'';'], 'X', 'bare',
+    _(R_FQ_IDENT, ['X']));
+  AssertRefused(['  Q.Filter := ''Name = '' + X + ''_suffix'';'], 'X', 'bare',
+    _(R_FQ_IDENT, ['X']));
 end;
 
 procedure TTestRdxFilterQuoteFix.Refused_VarAndWhole;
@@ -411,11 +476,14 @@ begin
   Assert.IsTrue(O.ChangesBehavior, 'EConvertError: aendert Verhalten');
   Assert.IsTrue(Pos('''ID = '' + IntToStr(StrToInt(Edit1.Text));',
     Apply(Src, O.Edits)) > 0, Apply(Src, O.Edits));
-  // Die Haupthilfe ist dort gesperrt und nennt den Grund.
+  // Die Haupthilfe gibt es dort auch (Review 2026-12-16): der Wert wird
+  // ein Text-Literal.
   O := PlanFixIn(Src, 't.pas', fkDataSetFilterInjection,
     Seen(Src, 'Edit1.Text', 'bare'));
-  Assert.IsFalse(O.Enabled);
-  Assert.IsTrue(Pos('Edit1.Text', O.Reason) > 0, O.Reason);
+  Assert.IsTrue(O.Enabled, O.Reason);
+  Assert.IsTrue(O.ChangesBehavior, 'Kennzeichnung (aendert Verhalten)');
+  Assert.IsTrue(Pos('''ID = '' + QuotedStr(Edit1.Text);',
+    Apply(Src, O.Edits)) > 0, Apply(Src, O.Edits));
 end;
 
 procedure TTestRdxFilterQuoteFixTable.Table_Alt_OnlyForBare;
@@ -429,6 +497,25 @@ begin
   O := PlanAltFixIn(Src, 't.pas', fkDataSetFilterInjection,
     Seen(Src, 'Edit1.Text', 'quoted'));
   Assert.AreEqual<Integer>(0, O.Variant);
+end;
+
+procedure TTestRdxFilterQuoteFixTable.Table_Bare_ObjToString_QuotedStr;
+var
+  Src : string;
+  O   : TRdxFixOutcome;
+begin
+  // Der Weg ueber die Tabelle fuer den Fall aus dem Review 2026-12-16:
+  // ein Objekt mit .ToString ohne Filter-Quotes; System.SysUtils kommt mit.
+  Src := UnitWith('System.Classes', ['  FDQuery1.Filter := ''Name = '' + Obj.ToString;']);
+  O := PlanFixIn(Src, 't.pas', fkDataSetFilterInjection,
+    Seen(Src, 'Obj.ToString', 'bare'));
+  Assert.IsTrue(O.Enabled, O.Reason);
+  Assert.AreEqual('Obj.ToString', O.Name);
+  Assert.AreEqual<Integer>(2, Length(O.Edits), 'ein Schnitt + uses');
+  Assert.IsTrue(Pos('''Name = '' + QuotedStr(Obj.ToString);',
+    Apply(Src, O.Edits)) > 0, Apply(Src, O.Edits));
+  Assert.IsTrue(Pos('System.SysUtils', Apply(Src, O.Edits)) > 0,
+    Apply(Src, O.Edits));
 end;
 
 procedure TTestRdxFilterQuoteFixTable.Adapter_Without_Lines_NoHelp;

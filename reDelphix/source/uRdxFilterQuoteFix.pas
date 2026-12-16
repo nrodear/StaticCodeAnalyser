@@ -4,8 +4,8 @@ unit uRdxFilterQuoteFix;
 // (Konzept_FilterInjection_2026-12-11, Kapitel 5.1, Entscheide E6/E7),
 // OHNE ToolsAPI und ohne Parser (laeuft im FPC-Pruefstand). Den Adapter
 // (Map, SysUtils-Einfuegung) traegt uRdxFixTable; die Vorlagen der Rang 2-4
-// (OnFilterRecord, SQL mit Parameter, Locate) baut uRdxFilterTemplate auf
-// demselben Leser (ReadStatement).
+// (OnFilterRecord, Locate) baut uRdxFilterTemplate auf demselben Leser
+// (ReadStatement).
 //
 // WARUM ES KEINEN PARAMETER GIBT: TDataSet.Filter ist ein Ausdruck in der
 // Filter-Grammatik des DataSets (FireDAC, ADO, TClientDataSet), kein SQL
@@ -23,6 +23,12 @@ unit uRdxFilterQuoteFix;
 //             Entscheid E6)
 //   Format    Format('Name = ''%s''', [X])     -> Format('Name = %s', [QuotedStr(X)])
 //             nur wenn genau EIN %s zwischen ''...'' steht
+//   Nackt     'Name = ' + X                   -> 'Name = ' + QuotedStr(X)
+//             Format('Name = %s', [X])         -> Format('Name = %s', [QuotedStr(X)])
+//             (Review 2026-12-16: der Wert steht OHNE Filter-Quotes an
+//             einer Wert-Position, z. B. Obj.ToString, VarToStr(V), ein
+//             Funktionsaufruf - im Filter steht danach ein Text-Literal.
+//             Fuer ein Zahlenfeld ist der zweite Eintrag gedacht.)
 //   Rang 1b   'ID = ' + X                     -> 'ID = ' + IntToStr(StrToInt(X))
 //             (zweiter Eintrag; EConvertError bei einer Nicht-Zahl)
 // Die Ersetzungen schneiden nur die Quotes aus den Literalen und legen den
@@ -68,8 +74,6 @@ const
   R_FQ_CHAR_QUOTE = 'the quotes are written as #39 or Chr(39) - the rewrite '
     + 'only handles the '''' spelling';
   R_FQ_IDENT = '%s stands at a field name position, not at a value';
-  R_FQ_BARE = '%s stands without quotes in the filter - for a number use '
-    + 'the second entry';
   R_FQ_LITERAL = 'the text literal next to %s has a form the rewrite does '
     + 'not handle';
   R_FQ_QUOTE_NEAR = 'a quote stands next to %s inside the quotes';
@@ -84,6 +88,8 @@ const
     + 'in the input no longer ends the string';
   H_FQ_WILDCARD = 'the value goes into the filter as quoted text; '
     + 'wildcards % and * in the input stay active';
+  H_FQ_BARE = 'the value goes into the filter as a quoted text value - for '
+    + 'a number field force a number instead';
   H_FQ_NUMBER = 'StrToInt raises EConvertError for an input that is not a '
     + 'number';
 
@@ -800,7 +806,56 @@ begin
   Result := True;
 end;
 
+// Ist der Operand schon eine Zahl-Umwandlung (IntToStr(..) ...) oder nach
+// seiner Form kein String? Dann maskiert und wandelt ihn keine Hilfe.
+function IsNumberOperand(const AText: string): Boolean;
+var
+  H, Low : string;
+begin
+  Low := Squeezed(AText);
+  for H in NUMBER_HEADS do
+    if StartsWithText(Low, H) then Exit(True);
+  Result := TRdxRecipes.JudgeOperand(TRdxRecipes.MakePart(ROLE_OPERAND,
+    AText)) = ovNonString;
+end;
+
+// Klebt der Text hinter einem Format-Platzhalter an ihm (Bezeichner,
+// Quote, der naechste Platzhalter)?
+function GluedAfterSpec(const ATail: string): Boolean;
+begin
+  Result := (ATail <> '') and (IsIdentChar(ATail[1])
+    or CharInSet(ATail[1], ['.', '[', '"', '''', '%']));
+end;
+
 { ---- Rang 1: QuotedStr ---- }
+
+// Die '+'-Kette: der Wert AK steht OHNE Filter-Quotes an einer Wert-
+// Position ('Name = ' + Obj.ToString) - er bekommt QuotedStr(..) und steht
+// danach als Text-Literal im Filter. ABefore = der Filtertext davor.
+function QuoteBare(AMap: TRdxCodeMap; const AStmt: TRdxFilterStmt;
+  AK: Integer; const ABefore: string; var APlan: TRdxFilterQuotePlan;
+  out AReason: string): Boolean;
+var
+  Op : TRdxFilterTerm;
+begin
+  Result := False;
+  Op := AStmt.Terms[AK];
+  if not AtValuePosition(ABefore) or GluedAfter(AStmt.Terms, AK) then
+  begin
+    AReason := _(R_FQ_IDENT, [Op.Text]);
+    Exit;
+  end;
+  if IsNumberOperand(Op.Text) then
+  begin
+    AReason := _(R_FQ_NUMBER, [Op.Text]);
+    Exit;
+  end;
+  SetLength(APlan.Edits, 1);
+  APlan.Edits[0] := EditOf(AMap, Op.FromLine, Op.FromCol, Op.ToLine, Op.ToCol,
+    'QuotedStr(' + Op.Text + ')');
+  APlan.Hint := _(H_FQ_BARE);
+  Result := True;
+end;
 
 // Die '+'-Kette: der Wert AK zwischen Filter-Quotes.
 function QuoteConcat(AMap: TRdxCodeMap; const AStmt: TRdxFilterStmt;
@@ -837,10 +892,7 @@ begin
     Exit;
   end;
   if State = fsOut then
-  begin
-    AReason := _(R_FQ_BARE, [X]);
-    Exit;
-  end;
+    Exit(QuoteBare(AMap, AStmt, AK, F, APlan, AReason));
   // fsQuote: das oeffnende Quote muss im Literal direkt davor stehen.
   if (AK = 0) or (Owners[Open - 1] <> AK - 1) or not Terms[AK - 1].IsLiteral then
   begin
@@ -930,8 +982,73 @@ begin
   Result := True;
 end;
 
+// Format('Name = %s', [.., X, ..]): der Platzhalter des Arguments AK steht
+// OHNE Filter-Quotes an einer Wert-Position - das Argument bekommt
+// QuotedStr, das Muster bleibt. Nur mit schlichten Platzhaltern (ohne
+// Index), sonst ist die Zuordnung Platzhalter -> Argument nicht sicher.
+function QuoteFormatBare(AMap: TRdxCodeMap; const AStmt: TRdxFilterStmt;
+  const ASpecs: TRdxFormatSpecs; AK: Integer; var APlan: TRdxFilterQuotePlan;
+  out AReason: string): Boolean;
+var
+  Pv, Before : string;
+  Arg        : TRdxFilterTerm;
+  Open       : Integer;
+begin
+  Result := False;
+  Pv := AStmt.Pattern.Value;
+  Arg := AStmt.Args[AK];
+  APlan.Name := Arg.Text;
+  if ASpecs[AK].Kind <> 's' then
+  begin
+    AReason := _(R_FQ_NUMBER, [Arg.Text]);
+    Exit;
+  end;
+  if TRdxFilterQuoteFix.IsMasked(Arg.Text) then
+  begin
+    AReason := _(R_FQ_MASKED, [Arg.Text]);
+    Exit;
+  end;
+  if IsNumberOperand(Arg.Text) then
+  begin
+    AReason := _(R_FQ_NUMBER, [Arg.Text]);
+    Exit;
+  end;
+  Before := Copy(Pv, 1, ASpecs[AK].Start - 1);
+  if (StateAtEnd(Before, Open) <> fsOut) or not AtValuePosition(Before)
+     or GluedAfterSpec(Copy(Pv, ASpecs[AK].Start + ASpecs[AK].Len, MaxInt)) then
+  begin
+    AReason := _(R_FQ_IDENT, [Arg.Text]);
+    Exit;
+  end;
+  SetLength(APlan.Edits, 1);
+  APlan.Edits[0] := EditOf(AMap, Arg.FromLine, Arg.FromCol, Arg.ToLine,
+    Arg.ToCol, 'QuotedStr(' + Arg.Text + ')');
+  APlan.Hint := _(H_FQ_BARE);
+  Result := True;
+end;
+
+// Der gemeldete Wert AExpr als Argument von Format, dessen Platzhalter
+// nicht in Filter-Quotes steht: sein Index, sonst -1 (auch wenn ein
+// Platzhalter einen Index traegt).
+function BareFormatArg(const AStmt: TRdxFilterStmt;
+  const ASpecs: TRdxFormatSpecs; const AExpr: string): Integer;
+var
+  i, Open : Integer;
+begin
+  Result := -1;
+  if AExpr = '' then Exit;
+  for i := 0 to High(ASpecs) do
+    if not ASpecs[i].Plain then Exit;
+  i := TRdxFilterQuoteFix.OperandIndex(AStmt.Args, AExpr);
+  if (i < 0) or (i > High(ASpecs)) then Exit;
+  if StateAtEnd(Copy(AStmt.Pattern.Value, 1, ASpecs[i].Start - 1),
+    Open) = fsQuote then Exit;
+  Result := i;
+end;
+
 // Format('..''%s''..', [.., X, ..]): genau ein schlichtes %s zwischen
-// Quotes; es verliert die Quotes, sein Argument bekommt QuotedStr.
+// Quotes; es verliert die Quotes, sein Argument bekommt QuotedStr. Steht
+// der Platzhalter des gemeldeten Werts ohne Quotes: QuoteFormatBare.
 function QuoteFormat(AMap: TRdxCodeMap; const AStmt: TRdxFilterStmt;
   const AExpr: string; var APlan: TRdxFilterQuotePlan;
   out AReason: string): Boolean;
@@ -958,6 +1075,9 @@ begin
     AReason := _(R_FQ_FORMAT_SPEC);
     Exit;
   end;
+  Hit := BareFormatArg(AStmt, Specs, AExpr);
+  if Hit >= 0 then
+    Exit(QuoteFormatBare(AMap, AStmt, Specs, Hit, APlan, AReason));
   // Je Platzhalter der Zustand des Filter-Lexers davor; gesucht: genau
   // einer in Quotes.
   Hit := -1;
@@ -977,11 +1097,7 @@ begin
   end;
   if Hit < 0 then
   begin
-    if (AExpr <> '') and (TRdxFilterQuoteFix.OperandIndex(AStmt.Args,
-      AExpr) >= 0) then
-      AReason := _(R_FQ_BARE, [AExpr])
-    else
-      AReason := _(R_FQ_FORMAT_SPEC);
+    AReason := _(R_FQ_FORMAT_SPEC);
     Exit;
   end;
   Spec := Specs[Hit];
@@ -1114,7 +1230,7 @@ var
   Stmt   : TRdxFilterStmt;
   Expr   : string;
   K, Opn : Integer;
-  F, H   : string;
+  F      : string;
   Owners : TArray<Integer>;
   Op     : TRdxFilterTerm;
   State  : TFqState;
@@ -1142,14 +1258,7 @@ begin
     AReason := _(R_FQ_MASKED, [Op.Text]);
     Exit;
   end;
-  for H in NUMBER_HEADS do
-    if StartsWithText(Squeezed(Op.Text), H) then
-    begin
-      AReason := _(R_FQ_NUMBER, [Op.Text]);
-      Exit;
-    end;
-  if TRdxRecipes.JudgeOperand(TRdxRecipes.MakePart(ROLE_OPERAND,
-    Op.Text)) = ovNonString then
+  if IsNumberOperand(Op.Text) then
   begin
     AReason := _(R_FQ_NUMBER, [Op.Text]);
     Exit;

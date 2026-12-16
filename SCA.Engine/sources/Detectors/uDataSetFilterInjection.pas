@@ -6,8 +6,12 @@ unit uDataSetFilterInjection;
 // den der Client auswertet (FireDAC-Expression-Engine, Data.DBCommon-
 // TExprParser, ADO-Cursor-Engine) - ein Apostroph in der Eingabe sprengt den
 // Ausdruck, '' OR Name<>'' hebelt ihn aus (CWE-943). Parametrisierte Filter
-// gibt es in keinem Framework; sicher sind QuotedStr, OnFilterRecord,
-// Locate/SetRange oder die Bedingung als Parameter ins SQL.
+// gibt es nicht: TDataSet.Filter ist ein Text (Data.DB: 'property Filter:
+// string'), kein Objekt mit Parametern. Sicher sind QuotedStr um den Wert
+// und OnFilterRecord; Locate sucht einen Datensatz statt zu filtern.
+// Meldetext und Editorhilfen nennen deshalb KEINE Parameter-Loesung
+// (Review 2026-12-16, Nico) - eine Abfrage mit ParamByName ist ein Umbau
+// der Abfrage, keine Umstellung des Filters.
 //
 // Senke: nkAssign mit LHS '<Empfaenger>.Filter'. Bares 'Filter :=' (with-
 // Block) meldet bewusst nicht (Empfaenger unbekannt, Konzept 3.5).
@@ -25,8 +29,9 @@ unit uDataSetFilterInjection;
 //      OnFilterRecord zugewiesen -> fcMedium (Datenmodul in anderer Unit).
 //   3. Nur Filter-Grammatik im Literal (Vergleichsoperator) -> fcLow, im
 //      Standard unsichtbar.
-//   Negativ: Dialog-/Dateifilter-Klasse, Literal mit '|' oder '*.', oder
-//   eine Deklaration mit einer Nicht-DataSet-Klasse ohne Indiz 2.
+//   Negativ: Dialog-/Dateifilter-Klasse, ein Dataset ohne Filter
+//   (dbExpress, FPC-TMemDataset - IsNoFilterClass), Literal mit '|' oder
+//   '*.', oder eine Deklaration mit einer Nicht-DataSet-Klasse ohne Indiz 2.
 //
 // Unsicherer Wert: jeder Term, den weder die Literal-Dekodierung (inkl. #39,
 // Chr(39) - E7) noch die Filter-Erzeugerliste (IntToStr, FloatToStr,
@@ -38,9 +43,13 @@ unit uDataSetFilterInjection;
 //
 // Variante (SARIF properties.variant, LeakVariant): 'server' fuer TFDTable
 // (Live Data Window: FireDAC setzt den Filter in das WHERE des generierten
-// SELECT - laut Doku "as is"; noch nicht im Browser gegengelesen, E9, daher
-// vorsichtiger Meldetext "can reach"), sonst 'client'. Unbelegte Faelle
-// (TIBTable, BDE auf SQL-Tabellen) bleiben konservativ 'client' (E9).
+// SELECT - FireDAC.Phys.SQLGenerator, GenerateSelectTable: 'if FFiltered
+// then AddWhere(BuildFilter(FFilter))'; BuildFilter gibt den Text ohne
+// FFilterTable unveraendert zurueck, sonst schreibt der Ausdrucks-Parser
+// ihn neu. Wer FFilterTable setzt, steht in FireDAC.Comp.Client - Quelle
+// liegt lokal nicht vor, daher vorsichtiger Meldetext "can reach"), sonst
+// 'client'. Unbelegte Faelle (TIBTable, BDE auf SQL-Tabellen) bleiben
+// konservativ 'client' (E9).
 //
 // FixArgs (Vertrag mit reDelphiX): FA_NAME Empfaenger, FA_TYPE bewiesene
 // Klasse oder '', FA_EXPR erster unsicherer Operand (Form var: der
@@ -513,6 +522,8 @@ begin
   if TypeName <> '' then
   begin
     if TFilterExprFacts.IsDialogFilterClass(TypeName) then Exit;
+    // Unidirektional bzw. ohne Filter-Implementierung: kein Filterausdruck.
+    if TFilterExprFacts.IsNoFilterClass(TypeName) then Exit;
     if Facts.IsDataSetType(TypeName) then
     begin
       Result.Proof := rpDeclared;
@@ -565,10 +576,12 @@ begin
   Shown := E.Expr;
   if E.Form = 'var' then
     Shown := E.Expr2 + ' (via ' + E.Expr + ')';
+  // Keine Parameter-Empfehlung: an einer TFDTable gibt es weder ein SQL
+  // noch Parameter fuer den Filter (Review 2026-12-16).
   if Site.Server then
     Result := Format('%s.Filter built from %s - a TFDTable filter can ' +
-      'reach the SQL WHERE (Live Data Window); use a parameterized query',
-      [Site.Recv, Shown])
+      'reach the SQL WHERE (Live Data Window); filter in OnFilterRecord ' +
+      'or escape with QuotedStr', [Site.Recv, Shown])
   else
     Result := Format('%s.Filter built from %s - escape with QuotedStr ' +
       'or filter in OnFilterRecord', [Site.Recv, Shown]);

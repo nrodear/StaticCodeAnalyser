@@ -127,7 +127,7 @@ reDelphix hängt an Funde des SCA-Plugins Code-Aktionen. Hier steht jede: 103 Qu
 | SCA044 ConcatToFormat | `Format() aus Verkettung bilden` | Quick-Fix | nein | [Details](#rezept-formatcall) |
 | SCA003 SQLInjection | `Parametrisierte Vorlage in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-sqltemplate) |
 | jeder Fund auf einer Zeile einer uses-Klausel (auch der Programm-Klausel einer .dpr/.lpr), etwa SCA142 UnsortedUses oder SCA007 UnusedUses | `uses: %s -> %s` *(fester Text)* / `uses: alle %d Einträge qualifizieren` | Refactoring | nein | [Details](#rezept-usesactions) |
-| SCA218 DataSetFilterInjection | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` / `SQL-Bedingung mit Parameter in die Zwischenablage kopieren` / `Locate-Aufruf in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-filtertemplates) |
+| SCA218 DataSetFilterInjection | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` / `Locate-Aufruf in die Zwischenablage kopieren` | Quick-Fix | nein | [Details](#rezept-filtertemplates) |
 | SCA165 UnusedSuppression | `Wirkungslosen Unterdrückungs-Marker entfernen` | Quick-Fix | nein | [Details](#rezept-removemarker) |
 | alle außer SCA165 | `Hier unterdrücken` / `In dieser Datei unterdrücken` | Unterdrücken | nein | [Details](#rezept-suppress) |
 
@@ -5034,9 +5034,9 @@ const Table: array[0..3] of Integer = (
 
 **Platzhalter:** `%s` = der Wert aus der Meldung (`Edit1.Text`); der zweite Eintrag nennt ihn ebenso.
 
-**Wirkung (Eintrag 1):** Schreibt den gemeldeten Wert der `Filter`-Zuweisung als `QuotedStr(<Wert>)` und nimmt die von Hand gesetzten Apostrophe aus den Nachbarliteralen; Zeilenumbrüche und der Rest des Filters bleiben. Bei `Format` wird `''%s''` im Muster zu `%s` und das Argument zu `QuotedStr(<Wert>)`. Ein Apostroph in der Eingabe beendet den Text danach nicht mehr; fehlt `SysUtils`, kommt es in uses.
+**Wirkung (Eintrag 1):** Schreibt den gemeldeten Wert der `Filter`-Zuweisung als `QuotedStr(<Wert>)` und nimmt die von Hand gesetzten Apostrophe aus den Nachbarliteralen; Zeilenumbrüche und der Rest des Filters bleiben. Bei `Format` wird `''%s''` im Muster zu `%s` und das Argument zu `QuotedStr(<Wert>)`. Steht der Wert ohne Apostrophe hinter einem Vergleich (`'Name = ' + Obj.ToString`, `Format('Name = %s', [Obj.ToString])` – ein Objekt mit `.ToString`, ein Funktionsaufruf, ein Variant), bekommt er ebenfalls `QuotedStr(<Wert>)` und steht danach als Text im Filter. Ein Apostroph in der Eingabe beendet den Text danach nicht mehr; fehlt `SysUtils`, kommt es in uses. Eine Lösung mit Parametern bietet die Hilfe nicht an: `TDataSet.Filter` ist ein String ohne Parameterkanal.
 
-**Wirkung (Eintrag 2):** Nur für einen Wert ohne Apostrophe an einer Wert-Position (`'ID = ' + Edit1.Text`): schreibt `IntToStr(StrToInt(<Wert>))` – der Filter erhält nur noch eine Zahl; fehlt `SysUtils`, kommt es in uses.
+**Wirkung (Eintrag 2):** Nur für einen Wert ohne Apostrophe an einer Wert-Position (`'ID = ' + Edit1.Text`): schreibt `IntToStr(StrToInt(<Wert>))` – der Filter erhält nur noch eine Zahl; fehlt `SysUtils`, kommt es in uses. Der erste Eintrag steht dort ebenfalls zur Wahl: er macht aus dem Wert einen Text (`QuotedStr`), dieser eine Zahl.
 
 **Nicht angeboten**
 
@@ -5045,8 +5045,8 @@ const Table: array[0..3] of Integer = (
 - der Wert ist schon maskiert (`QuotedStr`, `StringReplace(x, '''', '''''', [rfReplaceAll])`), eine Zahl (`IntToStr(N)`) oder steht an einer Feldnamen-Position (`'[' + X + '] = 1'`)
 - die Apostrophe stehen als `#39` oder `Chr(39)` – umgeschrieben wird nur die Schreibweise `''`
 - zwei Werte zwischen einem Apostroph-Paar, unausgeglichene Apostrophe, ein Apostroph direkt neben dem Wert im Text
-- `Format` mit mehr als einem `''%s''` oder einem anderen Platzhalter zwischen Apostrophen
-- Eintrag 2: der Wert steht in Apostrophen (dann passt der erste Eintrag), ist schon eine Zahl oder ein Argument von `Format`
+- `Format` mit mehr als einem `''%s''` oder einem anderen Platzhalter zwischen Apostrophen; bei einem Wert ohne Apostrophe ein Platzhalter mit Index (`%0:s`)
+- Eintrag 2: der Wert steht in Apostrophen (dann passt nur der erste Eintrag), ist schon eine Zahl oder ein Argument von `Format`
 - Eintrag 2: der Wert klebt an einem Bezeichner oder steht an einer Feldnamen-Position
 
 **Beispiel (Eintrag 1)**
@@ -5056,6 +5056,7 @@ Vorher:
 ```pascal
   FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
   Q.Filter := Format('Name = ''%s''', [Edit1.Text]);
+  Q.Filter := 'Name = ' + Obj.ToString;
 ```
 
 Nachher:
@@ -5063,6 +5064,7 @@ Nachher:
 ```pascal
   FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);
   Q.Filter := Format('Name = %s', [QuotedStr(Edit1.Text)]);
+  Q.Filter := 'Name = ' + QuotedStr(Obj.ToString);
 ```
 
 **Beispiel (Eintrag 2)**
@@ -5079,7 +5081,7 @@ Nachher:
   FDQuery1.Filter := 'ID = ' + IntToStr(StrToInt(Edit1.Text));
 ```
 
-**Hinweis.** In einem `LIKE`-Muster maskiert `QuotedStr` den ganzen Text samt `%`: Platzhalter `%` und `*` in der Eingabe bleiben wirksam – das sagt der Hinweis im Menü. Ohne Umschreiben des Filters helfen die Vorlagen (OnFilterRecord, SQL mit Parameter, Locate).
+**Hinweis.** In einem `LIKE`-Muster maskiert `QuotedStr` den ganzen Text samt `%`: Platzhalter `%` und `*` in der Eingabe bleiben wirksam – das sagt der Hinweis im Menü. Bei einem Wert ohne Apostrophe sagt der Hinweis, dass er danach als Text im Filter steht – für ein Zahlenfeld ist der zweite Eintrag gedacht. Ohne Umschreiben des Filters helfen die Vorlagen (OnFilterRecord, Locate).
 
 ## Weitere Code-Aktionen
 
@@ -5243,7 +5245,7 @@ uses Winapi.Windows, System.Classes, Foo;
 
 <a id="rezept-filtertemplates"></a>
 
-### Vorlagen statt Filtertext (OnFilterRecord, SQL mit Parameter, Locate)
+### Vorlagen statt Filtertext (OnFilterRecord, Locate)
 
 - **Regel:** SCA218 `DataSetFilterInjection` – Dataset filter built from unescaped input (Katalog: fixMode `assisted`)
 - **Art:** Quick-Fix
@@ -5252,15 +5254,14 @@ uses Winapi.Windows, System.Classes, Foo;
 | Eintrag | en | de | fr |
 |---|---|---|---|
 | 1 | `Copy OnFilterRecord template to clipboard` | `OnFilterRecord-Vorlage in die Zwischenablage kopieren` | `Copier le modèle OnFilterRecord dans le presse-papiers` |
-| 2 | `Copy SQL condition with parameter to clipboard` | `SQL-Bedingung mit Parameter in die Zwischenablage kopieren` | `Copier la condition SQL avec paramètre dans le presse-papiers` |
-| 3 | `Copy Locate call to clipboard` | `Locate-Aufruf in die Zwischenablage kopieren` | `Copier l'appel Locate dans le presse-papiers` |
+| 2 | `Copy Locate call to clipboard` | `Locate-Aufruf in die Zwischenablage kopieren` | `Copier l'appel Locate dans le presse-papiers` |
 
-**Wirkung:** Bis zu drei Einträge, die eine Vorlage in die Zwischenablage legen – nie in den Editor: ein `OnFilterRecord`-Ereignis, das die Bedingung mit `DataSet.FieldByName(..)` gegen ein Feld der Klasse vergleicht (`LIKE 'x%'` → `StartsText`, `'%x%'` → `ContainsText`, `AND`/`OR`/`NOT`, `IS NULL`; `IntToStr`/`FloatToStr`/`DateToStr` → `AsInteger`/`AsFloat`/`AsDateTime`); für Query-Komponenten die Bedingung als `WHERE` mit Parameter im SQL; bei genau einem Vergleich auf Gleichheit `Locate` oder `SetRange`. Bei der Server-Variante (Tabelle, Live Data Window) steht SQL vor OnFilterRecord, weil OnFilterRecord nur lokal filtert.
+**Wirkung:** Bis zu zwei Einträge, die eine Vorlage in die Zwischenablage legen – nie in den Editor: ein `OnFilterRecord`-Ereignis, das die Bedingung mit `DataSet.FieldByName(..)` gegen ein Feld der Klasse vergleicht (`LIKE 'x%'` → `StartsText`, `'%x%'` → `ContainsText`, `AND`/`OR`/`NOT`, `IS NULL`; `IntToStr`/`FloatToStr`/`DateToStr` → `AsInteger`/`AsFloat`/`AsDateTime`); bei genau einem Vergleich auf Gleichheit ein `Locate`-Aufruf, dazu als Kommentar `IndexFieldNames` + `SetRange`, wenn die Klasse des Empfängers es hat (FireDAC, `TClientDataSet` – nicht ADO, nicht bei unbekannter Klasse). Bei der Server-Variante (`TFDTable`, Live Data Window) sagt die Vorlage, dass OnFilterRecord nur lokal filtert. Eine Vorlage mit SQL-Parameter gibt es nicht: ein Filter ist ein String ohne Parameterkanal, eine Tabellen-Komponente hat kein SQL, und die Bedingung in die Abfrage zu legen ist ein Umbau der Abfrage, keine Umstellung des Filters.
 
 **Nicht angeboten**
 
 - der Filtertext kommt aus einer Variablen oder ganz aus der Eingabe, enthält eine Funktion, eine `IN`-Liste, einen Platzhalter im `LIKE`-Muster oder Text, den die Vorlage nicht versteht – die Einträge stehen dann grau mit Grund
-- SQL nur für Query-Komponenten (nicht für `TFDMemTable`, `TClientDataSet`); Locate nur bei genau einem Vergleich auf Gleichheit
+- Locate nur bei genau einem Vergleich auf Gleichheit; die `SetRange`-Zeilen nur für eine Klasse, die `SetRange` hat
 
 **Beispiel**
 
@@ -5285,23 +5286,6 @@ end;
   FDQuery1.Filter := '';
   FDQuery1.Filtered := False;
   FDQuery1.Filtered := True;   // erneutes Einschalten wertet den Filter aus
-```
-
-**Beispiel: SQL-Bedingung mit Parameter**
-
-Vorher:
-
-```pascal
-  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';
-```
-
-Nachher:
-
-```pascal
-  FDQuery1.SQL.Add('WHERE Name = :Edit1Text');
-  FDQuery1.ParamByName('Edit1Text').Value := Edit1.Text;
-  FDQuery1.Filtered := False;
-  FDQuery1.Open;
 ```
 
 **Beispiel: Locate-Aufruf**

@@ -7367,32 +7367,26 @@ msgstr "Copier l'appel Locate dans le presse-papiers"
 msgid "Copy OnFilterRecord template to clipboard"
 msgstr "Copier le modèle OnFilterRecord dans le presse-papiers"
 
-msgid "Copy SQL condition with parameter to clipboard"
-msgstr "Copier la condition SQL avec paramètre dans le presse-papiers"
-
 msgid "Force a number: IntToStr(StrToInt(%s))"
 msgstr "Forcer un nombre : IntToStr(StrToInt(%s))"
 
 msgid "Mask %s with QuotedStr"
 msgstr "Masquer %s avec QuotedStr"
 
+msgid "the value goes into the filter as a quoted text value - for a number field force a number instead"
+msgstr "la valeur figure ensuite comme texte entre apostrophes dans le filtre - pour un champ numérique, forcer plutôt un nombre"
+
+msgid "%s takes a WHERE condition as plain text - the template cannot bind a parameter there; mask the value with QuotedStr or put the condition into the SQL text of the query"
+msgstr "%s prend une condition WHERE sous forme de texte brut - le modèle ne peut pas y lier de paramètre ; masquer la valeur avec QuotedStr ou placer la condition dans le texte SQL de la requête"
+
 msgid "%s is a number already"
 msgstr "%s est déjà un nombre"
-
-msgid "%s is a table component - this needs a query component"
-msgstr "%s est un composant table - il faut un composant requête"
 
 msgid "%s stands at a field name position, not at a value"
 msgstr "%s est à la place d'un nom de champ, pas d'une valeur"
 
 msgid "%s stands in quotes - masking with QuotedStr fits"
 msgstr "%s est entre apostrophes - le masquage avec QuotedStr convient"
-
-msgid "%s stands without quotes in the filter - for a number use the second entry"
-msgstr "%s est sans apostrophes dans le filtre - pour un nombre, utiliser la deuxième entrée"
-
-msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
-msgstr "Ajouter au SELECT de %s (AND au lieu de WHERE s'il a déjà un WHERE) et supprimer la ligne Filter :"
 
 msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
 msgstr "Événement - à affecter à %s.OnFilterRecord dans l'inspecteur d'objets :"
@@ -7438,9 +7432,6 @@ msgstr "plus d'une affectation \".Filter :=\" sur la ligne signalée"
 
 msgid "no assignment \".Filter :=\" on the reported line"
 msgstr "aucune affectation \".Filter :=\" sur la ligne signalée"
-
-msgid "or Refresh, if it is open already"
-msgstr "ou Refresh, s'il est déjà ouvert"
 
 msgid "or with an index and a range:"
 msgstr "ou avec un index et une plage :"

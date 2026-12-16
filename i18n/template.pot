@@ -431,11 +431,11 @@ msgstr ""
 msgid "%d of %d rules shown, %d selected"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2222
+#: reDelphix/source/uRdxSqlTemplate.pas:2255
 msgid "%d parameter(s), %d constant(s) read as well, nothing is written"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2225
+#: reDelphix/source/uRdxSqlTemplate.pas:2258
 msgid "%d parameter(s), nothing is written"
 msgstr ""
 
@@ -669,17 +669,15 @@ msgstr ""
 msgid "%s is a member of %s - the method can implement it"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1148
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1154
+#: reDelphix/source/uRdxFilterQuoteFix.pas:850
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1003
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1013
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1263
 msgid "%s is a number already"
 msgstr ""
 
 #: reDelphix/source/uRdxHomoglyphFix.pas:601
 msgid "%s is a reserved word"
-msgstr ""
-
-#: reDelphix/source/uRdxFilterTemplate.pas:1102
-msgid "%s is a table component - this needs a query component"
 msgstr ""
 
 #: reDelphix/source/uRdxFixRunner.pas:1008
@@ -925,9 +923,11 @@ msgstr ""
 msgid "%s on the reported line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:836
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1172
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1177
+#: reDelphix/source/uRdxFilterQuoteFix.pas:845
+#: reDelphix/source/uRdxFilterQuoteFix.pas:891
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1020
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1281
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1286
 msgid "%s stands at a field name position, not at a value"
 msgstr ""
 
@@ -951,8 +951,8 @@ msgstr ""
 msgid "%s stands in code, not in a string or comment - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1160
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1167
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1269
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1276
 msgid "%s stands in quotes - masking with QuotedStr fits"
 msgstr ""
 
@@ -964,9 +964,8 @@ msgstr ""
 msgid "%s stands without an argument list - no call"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:841
-#: reDelphix/source/uRdxFilterQuoteFix.pas:982
-msgid "%s stands without quotes in the filter - for a number use the second entry"
+#: reDelphix/source/uRdxSqlTemplate.pas:2225
+msgid "%s takes a WHERE condition as plain text - the template cannot bind a parameter there; mask the value with QuotedStr or put the condition into the SQL text of the query"
 msgstr ""
 
 #: reDelphix/source/uRdxInheritedFixes.pas:237
@@ -977,7 +976,7 @@ msgstr ""
 msgid "%s(%s) in line %d changes the pointer - FreeMem in the finally would free a different one"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2164
+#: reDelphix/source/uRdxSqlTemplate.pas:2170
 msgid "%s() binds no parameters (no FireDAC connection proven) - use a query object with ParamByName"
 msgstr ""
 
@@ -1037,7 +1036,7 @@ msgstr ""
 msgid "%s.Resume is the body of a loop or with statement (\"%s\" before it)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:954
+#: reDelphix/source/uRdxActionCore.pas:944
 msgid "%s: no fixMode in the rule catalog"
 msgstr ""
 
@@ -1093,7 +1092,7 @@ msgstr ""
 msgid "// NOSONAR suppression marker found - audit it"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2162
+#: reDelphix/source/uRdxSqlTemplate.pas:2168
 msgid "// bind parameters: "
 msgstr ""
 
@@ -1318,10 +1317,6 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1100
-msgid "Append to the SELECT of %s (AND instead of WHERE if it has a WHERE already) and remove the Filter line:"
-msgstr ""
-
 #: StaticCodeAnalyserIDE/uIDESCAOptions.pas:573
 msgid "Applies to the plugin user interface only - detector messages, findings and exports are never translated. The list holds the built-in translations plus every i18n\\<code>.po file placed next to the plugin BPL. Captions already on screen switch after an IDE restart."
 msgstr ""
@@ -1498,8 +1493,8 @@ msgstr ""
 msgid "Bugs"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:520
-#: reDelphix/source/uRdxActionCore.pas:537
+#: reDelphix/source/uRdxActionCore.pas:521
+#: reDelphix/source/uRdxActionCore.pas:538
 #: reDelphix/source/uRdxFixTable.pas:3653
 msgid "Build Format() from concatenation"
 msgstr ""
@@ -1787,23 +1782,18 @@ msgstr ""
 msgid "Copy Jira issue"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:802
+#: reDelphix/source/uRdxActionCore.pas:792
 msgid "Copy Locate call to clipboard"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:790
-#: reDelphix/source/uRdxActionCore.pas:792
+#: reDelphix/source/uRdxActionCore.pas:787
+#: reDelphix/source/uRdxActionCore.pas:789
 msgid "Copy OnFilterRecord template to clipboard"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:797
-#: reDelphix/source/uRdxActionCore.pas:799
-msgid "Copy SQL condition with parameter to clipboard"
-msgstr ""
-
-#: reDelphix/source/uRdxActionCore.pas:553
-#: reDelphix/source/uRdxActionCore.pas:559
-#: reDelphix/source/uRdxActionCore.pas:565
+#: reDelphix/source/uRdxActionCore.pas:554
+#: reDelphix/source/uRdxActionCore.pas:560
+#: reDelphix/source/uRdxActionCore.pas:566
 msgid "Copy parameterized template to clipboard"
 msgstr ""
 
@@ -1882,7 +1872,7 @@ msgstr ""
 msgid "DB-control class does not fit the field data type"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1364
+#: reDelphix/source/uRdxSqlTemplate.pas:1370
 msgid "DDL/DCL (%s ...): %s"
 msgstr ""
 
@@ -2177,7 +2167,7 @@ msgstr ""
 msgid "Evaluate the condition outside Assert"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:924
+#: reDelphix/source/uRdxFilterTemplate.pas:930
 msgid "Event - assign it to %s.OnFilterRecord in the Object Inspector:"
 msgstr ""
 
@@ -2239,7 +2229,7 @@ msgstr ""
 msgid "FieldByName in loop - cache the TField reference outside"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:921
+#: reDelphix/source/uRdxFilterTemplate.pas:927
 msgid "Fields in the class:"
 msgstr ""
 
@@ -2603,7 +2593,7 @@ msgstr ""
 msgid "Insert suppression marker"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:934
+#: reDelphix/source/uRdxFilterTemplate.pas:940
 msgid "Instead of the Filter line:"
 msgstr ""
 
@@ -2772,7 +2762,7 @@ msgstr ""
 msgid "Line"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:501
+#: reDelphix/source/uRdxActionCore.pas:502
 msgid "Line %d:%d to %d:%d"
 msgstr ""
 
@@ -3091,7 +3081,7 @@ msgstr ""
 msgid "Object created but never freed (memory leak)"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:920
+#: reDelphix/source/uRdxFilterTemplate.pas:926
 msgid "OnFilterRecord works only locally - %s fetches all rows first"
 msgstr ""
 
@@ -3099,7 +3089,7 @@ msgstr ""
 msgid "One line below (default)"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1126
+#: reDelphix/source/uRdxFilterTemplate.pas:973
 msgid "One record instead of a filtered set - only if that is what the code needs:"
 msgstr ""
 
@@ -3437,8 +3427,8 @@ msgstr ""
 msgid "Remove bidi control characters (as #$ code in strings)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:850
-#: reDelphix/source/uRdxActionCore.pas:853
+#: reDelphix/source/uRdxActionCore.pas:840
+#: reDelphix/source/uRdxActionCore.pas:843
 msgid "Remove ineffective suppression marker"
 msgstr ""
 
@@ -3693,7 +3683,7 @@ msgstr ""
 msgid "SQL query is built from a UI input field - parameterize instead of concatenating"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2063
+#: reDelphix/source/uRdxSqlTemplate.pas:2069
 msgid "SQL string around '%s' does not close - no template"
 msgstr ""
 
@@ -3736,7 +3726,7 @@ msgstr ""
 msgid "Scanning... %d found"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:574
+#: reDelphix/source/uRdxActionCore.pas:575
 msgid "Scope table not loaded (unitscopes.txt)"
 msgstr ""
 
@@ -3841,8 +3831,8 @@ msgstr ""
 msgid "Show annotation overlay on hover (otherwise click marked line)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:492
-#: reDelphix/source/uRdxActionCore.pas:501
+#: reDelphix/source/uRdxActionCore.pas:493
+#: reDelphix/source/uRdxActionCore.pas:502
 msgid "Show location"
 msgstr ""
 
@@ -3953,7 +3943,7 @@ msgstr ""
 msgid "Static Code Analysis Tool for Delphi"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1183
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1292
 msgid "StrToInt raises EConvertError for an input that is not a number"
 msgstr ""
 
@@ -3981,11 +3971,11 @@ msgstr ""
 msgid "Suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:821
+#: reDelphix/source/uRdxActionCore.pas:811
 msgid "Suppress here"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:826
+#: reDelphix/source/uRdxActionCore.pas:816
 msgid "Suppress in this file"
 msgstr ""
 
@@ -4470,7 +4460,7 @@ msgstr ""
 msgid "a comment or directive stands between \"%s\" and \":=\""
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:352
+#: reDelphix/source/uRdxFilterQuoteFix.pas:358
 msgid "a comment or directive stands inside the filter expression"
 msgstr ""
 
@@ -4579,7 +4569,7 @@ msgstr ""
 msgid "a new GUID - only for your own interfaces, never for COM imports"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1436
+#: reDelphix/source/uRdxSqlTemplate.pas:1442
 msgid "a number"
 msgstr ""
 
@@ -4587,12 +4577,12 @@ msgstr ""
 msgid "a path is on the left - its type cannot be proven here"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1440
+#: reDelphix/source/uRdxSqlTemplate.pas:1446
 msgid "a placeholder"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:853
-#: reDelphix/source/uRdxFilterQuoteFix.pas:879
+#: reDelphix/source/uRdxFilterQuoteFix.pas:905
+#: reDelphix/source/uRdxFilterQuoteFix.pas:931
 msgid "a quote stands next to %s inside the quotes"
 msgstr ""
 
@@ -4622,15 +4612,15 @@ msgstr ""
 msgid "a string literal names %s (line %d) - a lookup by name (RTTI, scripts) could change"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:946
+#: reDelphix/source/uRdxFilterTemplate.pas:952
 msgid "a template in the clipboard - OnFilterRecord works only locally, all rows are fetched"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:948
+#: reDelphix/source/uRdxFilterTemplate.pas:954
 msgid "a template in the clipboard - nothing is written"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:661
+#: reDelphix/source/uRdxFilterTemplate.pas:667
 msgid "a wildcard stands inside the LIKE pattern"
 msgstr ""
 
@@ -4674,7 +4664,7 @@ msgstr ""
 msgid "an IP address rarely has a matching certificate"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1438
+#: reDelphix/source/uRdxSqlTemplate.pas:1444
 msgid "an SQL string"
 msgstr ""
 
@@ -4686,7 +4676,7 @@ msgstr ""
 msgid "an exception swallowed so far now propagates outward - the caller must handle it; if the swallowing was intended, this is an intervention"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1442
+#: reDelphix/source/uRdxSqlTemplate.pas:1448
 msgid "an expression of an earlier line"
 msgstr ""
 
@@ -4741,7 +4731,7 @@ msgstr ""
 msgid "another declaration stands between 'public' and this member - move this one by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1134
+#: reDelphix/source/uRdxFilterTemplate.pas:984
 msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
 msgstr ""
 
@@ -4853,7 +4843,7 @@ msgstr ""
 msgid "call %s in line %d - maybe another constructor of the class (delegation) that already initializes the parent class; inherited before it would run twice; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1196
+#: reDelphix/source/uRdxSqlTemplate.pas:1202
 msgid "call with several arguments - no template"
 msgstr ""
 
@@ -5144,7 +5134,7 @@ msgstr ""
 msgid "comment, string or directive on the line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:931
+#: reDelphix/source/uRdxFilterTemplate.pas:937
 msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
 msgstr ""
 
@@ -5415,7 +5405,7 @@ msgstr ""
 msgid "documentation comment (leading \"*\" or <PRE> in line %d) - its sample code stays"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:913
+#: reDelphix/source/uRdxSqlTemplate.pas:919
 msgid "doubled apostrophes"
 msgstr ""
 
@@ -5490,7 +5480,7 @@ msgstr ""
 msgid "file not found: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:889
+#: reDelphix/source/uRdxActionCore.pas:879
 #: reDelphix/source/uRdxProvider.pas:494
 msgid "file not readable"
 msgstr ""
@@ -5499,7 +5489,7 @@ msgstr ""
 msgid "file uses VCL and FMX: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:579
+#: reDelphix/source/uRdxActionCore.pas:580
 msgid "file with an FPC switch or FPC mode - FPC 3.2 knows no unit scopes"
 msgstr ""
 
@@ -5511,11 +5501,11 @@ msgstr ""
 msgid "finally and end are not alone on their lines (code or comment beside them)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:964
+#: reDelphix/source/uRdxActionCore.pas:954
 msgid "finding without file name"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:966
+#: reDelphix/source/uRdxActionCore.pas:956
 msgid "finding without line"
 msgstr ""
 
@@ -5861,7 +5851,7 @@ msgstr ""
 msgid "literal not readable: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:915
+#: reDelphix/source/uRdxSqlTemplate.pas:921
 msgid "literal with an apostrophe"
 msgstr ""
 
@@ -5909,7 +5899,7 @@ msgstr ""
 msgid "more code follows the attribute on the line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:322
+#: reDelphix/source/uRdxFilterQuoteFix.pas:328
 msgid "more than one assignment \".Filter :=\" on the reported line"
 msgstr ""
 
@@ -6122,7 +6112,7 @@ msgstr ""
 msgid "no Result on the reported line"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1246
+#: reDelphix/source/uRdxSqlTemplate.pas:1252
 msgid "no SQL text in the chain - the statement is built elsewhere (Format, function, editor content), no template"
 msgstr ""
 
@@ -6138,8 +6128,8 @@ msgstr ""
 msgid "no assignment \"%s :=\" at the start of a statement on the reported line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:288
-#: reDelphix/source/uRdxFilterQuoteFix.pas:320
+#: reDelphix/source/uRdxFilterQuoteFix.pas:294
+#: reDelphix/source/uRdxFilterQuoteFix.pas:326
 msgid "no assignment \".Filter :=\" on the reported line"
 msgstr ""
 
@@ -6734,8 +6724,8 @@ msgstr ""
 msgid "nothing precedes the range, and it reaches the end of the file - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:957
-#: reDelphix/source/uRdxActionCore.pas:968
+#: reDelphix/source/uRdxActionCore.pas:947
+#: reDelphix/source/uRdxActionCore.pas:958
 msgid "nothing to offer"
 msgstr ""
 
@@ -6825,7 +6815,7 @@ msgstr ""
 msgid "only a marker with blanks inside can be corrected - where a missing {(*} or {*)} belongs, only the author knows"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1244
+#: reDelphix/source/uRdxSqlTemplate.pas:1250
 msgid "only constants - no injection risk"
 msgstr ""
 
@@ -6878,56 +6868,56 @@ msgstr ""
 msgid "only the warning W1010 goes away - the method still hides the inherited ones"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1638
-#: reDelphix/source/uRdxSqlTemplate.pas:1943
+#: reDelphix/source/uRdxSqlTemplate.pas:1644
+#: reDelphix/source/uRdxSqlTemplate.pas:1949
 msgid "operand '%s' after %s is text - MySQL inserts it as a string ('10' instead of 10, syntax error); only IntToStr(x) binds a number"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1461
+#: reDelphix/source/uRdxSqlTemplate.pas:1467
 msgid "operand '%s' directly follows %s - it is not visible whether a value belongs there"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1463
+#: reDelphix/source/uRdxSqlTemplate.pas:1469
 msgid "operand '%s' is after %s - SQL expects no value there. %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1425
-#: reDelphix/source/uRdxSqlTemplate.pas:1977
+#: reDelphix/source/uRdxSqlTemplate.pas:1431
+#: reDelphix/source/uRdxSqlTemplate.pas:1983
 msgid "operand '%s' is already escaped for SQL text (%s) - a parameter needs the raw value; remove the escaping, %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1459
+#: reDelphix/source/uRdxSqlTemplate.pas:1465
 msgid "operand '%s' is at the start of the SQL text - no value. %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1938
+#: reDelphix/source/uRdxSqlTemplate.pas:1944
 msgid "operand '%s' is directly before '%s' - it is not visible whether the value ends there"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1945
+#: reDelphix/source/uRdxSqlTemplate.pas:1951
 msgid "operand '%s' is in a join condition (ON) - a column is usually meant there. %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2038
+#: reDelphix/source/uRdxSqlTemplate.pas:2044
 msgid "operand '%s' is in a quoted name. %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2041
+#: reDelphix/source/uRdxSqlTemplate.pas:2047
 msgid "operand '%s' is in an SQL comment - no template"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1634
+#: reDelphix/source/uRdxSqlTemplate.pas:1640
 msgid "operand '%s' is in an SQL string that a constant or an earlier line of the chain opens or closes - the template would have to cut it; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1636
-#: reDelphix/source/uRdxSqlTemplate.pas:1934
+#: reDelphix/source/uRdxSqlTemplate.pas:1642
 #: reDelphix/source/uRdxSqlTemplate.pas:1940
+#: reDelphix/source/uRdxSqlTemplate.pas:1946
 msgid "operand '%s' is part of an identifier. %s"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1642
-#: reDelphix/source/uRdxSqlTemplate.pas:1947
+#: reDelphix/source/uRdxSqlTemplate.pas:1648
+#: reDelphix/source/uRdxSqlTemplate.pas:1953
 msgid "operand '%s' is the whole %s list - a parameter is ONE value, not a list"
 msgstr ""
 
@@ -6979,11 +6969,7 @@ msgstr ""
 msgid "operator - its signature is fixed"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:1105
-msgid "or Refresh, if it is open already"
-msgstr ""
-
-#: reDelphix/source/uRdxFilterTemplate.pas:1129
+#: reDelphix/source/uRdxFilterTemplate.pas:978
 msgid "or with an index and a range:"
 msgstr ""
 
@@ -7027,7 +7013,7 @@ msgstr ""
 msgid "own constructor %s.Create - not provable that True still means CreateSuspended"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:598
+#: reDelphix/source/uRdxActionCore.pas:599
 msgid "own unit %s in the project"
 msgstr ""
 
@@ -7114,7 +7100,7 @@ msgstr ""
 msgid "parent class %s not found in the text - override cannot be checked"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1366
+#: reDelphix/source/uRdxSqlTemplate.pas:1372
 msgid "procedural block (%s ...) - parameters of a statement do not apply inside it; %s"
 msgstr ""
 
@@ -7450,7 +7436,7 @@ msgstr ""
 msgid "something other than blanks stands between \"except\" and \"end\" (handler, statement, \";\" or \"else\")"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1469
+#: reDelphix/source/uRdxSqlTemplate.pas:1475
 msgid "statement type unknown ('%s') - it is not visible whether '%s' is a value"
 msgstr ""
 
@@ -7475,18 +7461,18 @@ msgstr ""
 msgid "svn not found. Install TortoiseSVN WITH the option \"command line client tools\" or set the path to svn.exe in analyser.ini."
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:943
+#: reDelphix/source/uRdxFilterTemplate.pas:949
 msgid "switching it on again evaluates the filter"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:1364
-#: reDelphix/source/uRdxSqlTemplate.pas:1459
-#: reDelphix/source/uRdxSqlTemplate.pas:1464
-#: reDelphix/source/uRdxSqlTemplate.pas:1636
-#: reDelphix/source/uRdxSqlTemplate.pas:1934
+#: reDelphix/source/uRdxSqlTemplate.pas:1370
+#: reDelphix/source/uRdxSqlTemplate.pas:1465
+#: reDelphix/source/uRdxSqlTemplate.pas:1470
+#: reDelphix/source/uRdxSqlTemplate.pas:1642
 #: reDelphix/source/uRdxSqlTemplate.pas:1940
-#: reDelphix/source/uRdxSqlTemplate.pas:1945
-#: reDelphix/source/uRdxSqlTemplate.pas:2039
+#: reDelphix/source/uRdxSqlTemplate.pas:1946
+#: reDelphix/source/uRdxSqlTemplate.pas:1951
+#: reDelphix/source/uRdxSqlTemplate.pas:2045
 msgid "table/column names and DDL cannot be parameterized - check names/whitelist"
 msgstr ""
 
@@ -7588,17 +7574,15 @@ msgstr ""
 msgid "the Format call on the line has another format string than the finding"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:958
-#: reDelphix/source/uRdxFilterQuoteFix.pas:972
-#: reDelphix/source/uRdxFilterQuoteFix.pas:984
-#: reDelphix/source/uRdxFilterQuoteFix.pas:992
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1075
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1092
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1100
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1108
 msgid "the Format pattern does not hold exactly one plain string placeholder between quotes"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:282
-#: reDelphix/source/uRdxFilterTemplate.pas:293
-#: reDelphix/source/uRdxFilterTemplate.pas:1013
-#: reDelphix/source/uRdxFilterTemplate.pas:1025
+#: reDelphix/source/uRdxFilterTemplate.pas:288
+#: reDelphix/source/uRdxFilterTemplate.pas:299
 msgid "the Format pattern holds a placeholder the template does not read"
 msgstr ""
 
@@ -7610,11 +7594,11 @@ msgstr ""
 msgid "the SQL has no named placeholders - nothing to choose from"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2166
+#: reDelphix/source/uRdxSqlTemplate.pas:2172
 msgid "the SQL text already carries the placeholder :%s - the order of the values for ExecSQL is unclear"
 msgstr ""
 
-#: reDelphix/source/uRdxSqlTemplate.pas:2208
+#: reDelphix/source/uRdxSqlTemplate.pas:2241
 msgid "the SQL text carries a positional placeholder '?' - named parameters do not mix with it; %s"
 msgstr ""
 
@@ -7918,8 +7902,8 @@ msgstr ""
 msgid "the class name \"%s\" contains characters outside A-Z, a-z, 0-9 and \"_\" - the help cannot find every spelling of it"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:601
-#: reDelphix/source/uRdxActionCore.pas:672
+#: reDelphix/source/uRdxActionCore.pas:602
+#: reDelphix/source/uRdxActionCore.pas:673
 msgid "the clause would no longer be sorted (new SCA142)"
 msgstr ""
 
@@ -8120,9 +8104,9 @@ msgstr ""
 msgid "the end of the block does not stand first on its own line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:416
-#: reDelphix/source/uRdxFilterQuoteFix.pas:430
-#: reDelphix/source/uRdxFilterQuoteFix.pas:591
+#: reDelphix/source/uRdxFilterQuoteFix.pas:422
+#: reDelphix/source/uRdxFilterQuoteFix.pas:436
+#: reDelphix/source/uRdxFilterQuoteFix.pas:597
 msgid "the end of the filter statement is not safe to read"
 msgstr ""
 
@@ -8303,45 +8287,44 @@ msgstr ""
 msgid "the file supports compilers without TThread.Start (%s, line %d) - Start exists from Delphi 2010 and FPC 2.6"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:728
-#: reDelphix/source/uRdxFilterTemplate.pas:753
+#: reDelphix/source/uRdxFilterTemplate.pas:734
+#: reDelphix/source/uRdxFilterTemplate.pas:759
 msgid "the filter contains a function (%s) - compare it in the event by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:731
+#: reDelphix/source/uRdxFilterTemplate.pas:737
 msgid "the filter contains an IN list"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:359
+#: reDelphix/source/uRdxFilterQuoteFix.pas:365
 msgid "the filter expression contains a multi-line string"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:850
-#: reDelphix/source/uRdxFilterTemplate.pas:861
+#: reDelphix/source/uRdxFilterTemplate.pas:856
+#: reDelphix/source/uRdxFilterTemplate.pas:867
 msgid "the filter holds no comparison with the value"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1064
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1180
 msgid "the filter text comes from the variable %s - mask the value where it is built"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:829
-#: reDelphix/source/uRdxFilterTemplate.pas:1065
+#: reDelphix/source/uRdxFilterTemplate.pas:835
 msgid "the filter text comes from the variable %s - the template needs the expression"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:359
-#: reDelphix/source/uRdxFilterTemplate.pas:366
-#: reDelphix/source/uRdxFilterTemplate.pas:381
-#: reDelphix/source/uRdxFilterTemplate.pas:467
-#: reDelphix/source/uRdxFilterTemplate.pas:492
-#: reDelphix/source/uRdxFilterTemplate.pas:613
-#: reDelphix/source/uRdxFilterTemplate.pas:708
-#: reDelphix/source/uRdxFilterTemplate.pas:724
-#: reDelphix/source/uRdxFilterTemplate.pas:738
-#: reDelphix/source/uRdxFilterTemplate.pas:746
-#: reDelphix/source/uRdxFilterTemplate.pas:754
-#: reDelphix/source/uRdxFilterTemplate.pas:856
+#: reDelphix/source/uRdxFilterTemplate.pas:365
+#: reDelphix/source/uRdxFilterTemplate.pas:372
+#: reDelphix/source/uRdxFilterTemplate.pas:387
+#: reDelphix/source/uRdxFilterTemplate.pas:473
+#: reDelphix/source/uRdxFilterTemplate.pas:498
+#: reDelphix/source/uRdxFilterTemplate.pas:619
+#: reDelphix/source/uRdxFilterTemplate.pas:714
+#: reDelphix/source/uRdxFilterTemplate.pas:730
+#: reDelphix/source/uRdxFilterTemplate.pas:744
+#: reDelphix/source/uRdxFilterTemplate.pas:752
+#: reDelphix/source/uRdxFilterTemplate.pas:760
+#: reDelphix/source/uRdxFilterTemplate.pas:862
 msgid "the filter text is not understood near \"%s\""
 msgstr ""
 
@@ -9282,14 +9265,14 @@ msgstr ""
 msgid "the program %s in the directory %s contains the unit and sets the global FormatSettings itself (%s, line %d) - TFormatSettings.Invariant would bypass these settings; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:829
-#: reDelphix/source/uRdxFilterQuoteFix.pas:952
+#: reDelphix/source/uRdxFilterQuoteFix.pas:884
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1069
 msgid "the quotes are written as #39 or Chr(39) - the rewrite only handles the '' spelling"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:859
-#: reDelphix/source/uRdxFilterQuoteFix.pas:874
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1007
+#: reDelphix/source/uRdxFilterQuoteFix.pas:911
+#: reDelphix/source/uRdxFilterQuoteFix.pas:926
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1123
 msgid "the quotes around %s are not balanced"
 msgstr ""
 
@@ -9520,10 +9503,10 @@ msgstr ""
 msgid "the text after NOSONAR starts with \"noinspection\" - it would become a marker of its own"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:885
-#: reDelphix/source/uRdxFilterQuoteFix.pas:898
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1019
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1030
+#: reDelphix/source/uRdxFilterQuoteFix.pas:937
+#: reDelphix/source/uRdxFilterQuoteFix.pas:950
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1135
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1146
 msgid "the text literal next to %s has a form the rewrite does not handle"
 msgstr ""
 
@@ -9622,28 +9605,34 @@ msgstr ""
 msgid "the uses clause in line %d is not read here (it lies in a conditional branch) - add the unit by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:997
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1100
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1142
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1008
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1113
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1216
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1258
 msgid "the value %s is already masked"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1094
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1135
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1210
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1251
 msgid "the value %s is not a part of the filter expression"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:929
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1045
+#: reDelphix/source/uRdxFilterQuoteFix.pas:856
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1026
+msgid "the value goes into the filter as a quoted text value - for a number field force a number instead"
+msgstr ""
+
+#: reDelphix/source/uRdxFilterQuoteFix.pas:981
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1161
 msgid "the value goes into the filter as quoted text - a quote in the input no longer ends the string"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:927
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1043
+#: reDelphix/source/uRdxFilterQuoteFix.pas:979
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1159
 msgid "the value goes into the filter as quoted text; wildcards % and * in the input stay active"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1129
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1245
 msgid "the value is an argument of Format - write the number conversion there"
 msgstr ""
 
@@ -9655,12 +9644,11 @@ msgstr ""
 msgid "the whitespace is inside a multi-line or unclosed string - it is content, the help does not delete it"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1069
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1185
 msgid "the whole filter comes from the input - there is no single value to mask"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterTemplate.pas:834
-#: reDelphix/source/uRdxFilterTemplate.pas:1070
+#: reDelphix/source/uRdxFilterTemplate.pas:840
 msgid "the whole filter comes from the input - there is nothing to compare"
 msgstr ""
 
@@ -9692,11 +9680,11 @@ msgstr ""
 msgid "try is not alone on its line (code or comment beside it)"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:847
-#: reDelphix/source/uRdxFilterQuoteFix.pas:864
-#: reDelphix/source/uRdxFilterQuoteFix.pas:872
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1014
-#: reDelphix/source/uRdxFilterTemplate.pas:398
+#: reDelphix/source/uRdxFilterQuoteFix.pas:899
+#: reDelphix/source/uRdxFilterQuoteFix.pas:916
+#: reDelphix/source/uRdxFilterQuoteFix.pas:924
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1130
+#: reDelphix/source/uRdxFilterTemplate.pas:404
 msgid "two values stand between one pair of quotes"
 msgstr ""
 
@@ -9783,7 +9771,7 @@ msgstr ""
 msgid "untyped \"out\" parameter - \"var\" would mean something else"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:576
+#: reDelphix/source/uRdxActionCore.pas:577
 #: reDelphix/source/uRdxPlacesRunner.pas:1042
 msgid "uses clause contains compiler directives (line %d)"
 msgstr ""
@@ -9797,16 +9785,16 @@ msgstr ""
 msgid "uses entry in line %d not readable"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:667
+#: reDelphix/source/uRdxActionCore.pas:668
 msgid "uses: qualify %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:671
-#: reDelphix/source/uRdxActionCore.pas:679
+#: reDelphix/source/uRdxActionCore.pas:672
+#: reDelphix/source/uRdxActionCore.pas:680
 msgid "uses: qualify all %d entries"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:652
+#: reDelphix/source/uRdxActionCore.pas:653
 msgid "uses: qualify entries"
 msgstr ""
 

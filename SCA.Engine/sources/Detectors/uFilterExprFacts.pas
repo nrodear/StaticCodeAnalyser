@@ -62,6 +62,10 @@ type
     // (Variante server, E2).
     class function IsServerFilterClass(const ClassName: string): Boolean; static;
     class function IsDialogFilterClass(const ClassName: string): Boolean; static;
+    // Datasets OHNE Filter (Review 2026-12-16): dbExpress ist unidirektional,
+    // 'Filter :=' wirft dort immer; FPC-TMemDataset verwirft den Text still.
+    // Ein Empfaenger mit dieser Klasse meldet nie (Negativ-Gate).
+    class function IsNoFilterClass(const ClassName: string): Boolean; static;
     // True, wenn TermLow (klein, getrimmt) KOMPLETT ein Aufruf eines
     // Erzeugers ist, dessen Ergebnis kein Apostroph tragen kann bzw. ihn
     // korrekt verdoppelt (IntToStr, FloatToStr, DateToStr, QuotedStr, ...).
@@ -104,7 +108,19 @@ const
   // (uDfmDbFieldAnalysis) speist SCA-DFM-Regeln und bleibt unveraendert
   // (sonst Fundbewegung dort, Konzept Kapitel 4). TADOCommand/TFDCommand
   // fehlen bewusst: sie haben keinen Filter.
-  FILTER_DATASET_CLASSES: array[0..44] of string = (
+  // Review 2026-12-16, gegen die lokalen Quellen gelesen:
+  //   belegt   TDataSet (Data.DB: Filter ist ein string), TClientDataSet-
+  //            Familie (Datasnap.DBClient: TExprParser), ADO (Data.Win.
+  //            ADODB: Recordset.Filter := Text), FPC TBufDataset/TSQLQuery
+  //            (bufdataset.pas: ParseFilter).
+  //   entfernt TSQLDataSet, TSQLTable, TCustomSQLDataSet (dbExpress) und
+  //            TMemDataset (FPC) - sie haben keinen Filter, s.
+  //            NO_FILTER_CLASSES.
+  //   ohne lokale Quelle (nach Doku): FireDAC (nur .dcu), BDE, IBX,
+  //            Devart, Zeos, kbmMemTable, TdxMemData.
+  // TSQLQuery bleibt: unter FPC (SQLDB) filtert es lokal; die gleichnamige
+  // dbExpress-Klasse wirft bei 'Filter :=' - von hier nicht unterscheidbar.
+  FILTER_DATASET_CLASSES: array[0..40] of string = (
     'tdataset', 'tcustomclientdataset', 'tclientdataset', 'tsimpledataset',
     'tcustomadodataset', 'tadoquery', 'tadodataset', 'tadotable',
     'tadostoredproc',
@@ -113,8 +129,8 @@ const
     'tfdstoredproc',
     'tbdedataset', 'tdbdataset', 'ttable', 'tquery', 'tstoredproc',
     'tibquery', 'tibtable', 'tibdataset', 'tibstoredproc',
-    'tsqlquery', 'tsqldataset', 'tsqltable', 'tcustomsqldataset',
-    'tbufdataset', 'tmemdataset',
+    'tsqlquery',
+    'tbufdataset',
     'tuniquery', 'tunitable', 'tvirtualtable', 'tmsquery', 'toraquery',
     'tmyquery', 'tpgquery',
     'tzquery', 'tztable', 'tzreadonlyquery',
@@ -127,6 +143,19 @@ const
     'topendialog', 'tsavedialog', 'topenpicturedialog', 'tsavepicturedialog',
     'topentextfiledialog', 'tsavetextfiledialog', 'tfiltercombobox',
     'tfilelistbox'
+  );
+
+  // Datasets ohne Filter - 'X.Filter := ..' ist dort kein Filterausdruck,
+  // also auch keine Injection (Review 2026-12-16):
+  //   dbExpress (Data.SqlExpr): TCustomSQLDataSet.Create ruft
+  //   SetUniDirectional(True); TDataSet.SetFilterText/SetFiltered/
+  //   SetFilterOptions/SetOnFilterRecord rufen CheckBiDirectional und werfen
+  //   EDatabaseError (SDataSetUniDirectional) - bei jeder Eingabe.
+  //   FPC memds.pp: 'TMemDataset does not implement Filter ... Property
+  //   Filter; unimplemented;', SetFilterText "silently drops filter".
+  NO_FILTER_CLASSES: array[0..5] of string = (
+    'tcustomsqldataset', 'tsqldataset', 'tsqltable', 'tsqlstoredproc',
+    'tsqlservermethod', 'tmemdataset'
   );
 
   // Erzeuger, deren Ergebnis kein Apostroph tragen kann (Zahl, Datum,
@@ -517,6 +546,12 @@ var
 begin
   Low := LowerCase(BareClassName(ClassName));
   Result := InLowList(Low, DIALOG_FILTER_CLASSES) or (Pos('dialog', Low) > 0);
+end;
+
+class function TFilterExprFacts.IsNoFilterClass(
+  const ClassName: string): Boolean;
+begin
+  Result := InLowList(LowerCase(BareClassName(ClassName)), NO_FILTER_CLASSES);
 end;
 
 class function TFilterExprFacts.IsFilterSafeProducer(

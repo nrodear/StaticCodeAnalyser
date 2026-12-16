@@ -2956,7 +2956,7 @@
     },
     "DataSetFilterInjection": {
       "titel": "Wert mit QuotedStr maskieren",
-      "was": "Schreibt den gemeldeten Wert der `Filter`-Zuweisung als `QuotedStr(<Wert>)` und nimmt die von Hand gesetzten Apostrophe aus den Nachbarliteralen; Zeilenumbrüche und der Rest des Filters bleiben. Bei `Format` wird `''%s''` im Muster zu `%s` und das Argument zu `QuotedStr(<Wert>)`. Ein Apostroph in der Eingabe beendet den Text danach nicht mehr; fehlt `SysUtils`, kommt es in uses.",
+      "was": "Schreibt den gemeldeten Wert der `Filter`-Zuweisung als `QuotedStr(<Wert>)` und nimmt die von Hand gesetzten Apostrophe aus den Nachbarliteralen; Zeilenumbrüche und der Rest des Filters bleiben. Bei `Format` wird `''%s''` im Muster zu `%s` und das Argument zu `QuotedStr(<Wert>)`. Steht der Wert ohne Apostrophe hinter einem Vergleich (`'Name = ' + Obj.ToString`, `Format('Name = %s', [Obj.ToString])` – ein Objekt mit `.ToString`, ein Funktionsaufruf, ein Variant), bekommt er ebenfalls `QuotedStr(<Wert>)` und steht danach als Text im Filter. Ein Apostroph in der Eingabe beendet den Text danach nicht mehr; fehlt `SysUtils`, kommt es in uses. Eine Lösung mit Parametern bietet die Hilfe nicht an: `TDataSet.Filter` ist ein String ohne Parameterkanal.",
       "kennzeichnung": "ein Apostroph in der Eingabe filtert danach als Zeichen, statt den Filter zu brechen; steht der Wert ohne Apostrophe im Filter, wird er Text statt Zahl",
       "platzhalter": "`%s` = der Wert aus der Meldung (`Edit1.Text`); der zweite Eintrag nennt ihn ebenso.",
       "nichtAngeboten": [
@@ -2965,21 +2965,23 @@
         "der Wert ist schon maskiert (`QuotedStr`, `StringReplace(x, '''', '''''', [rfReplaceAll])`), eine Zahl (`IntToStr(N)`) oder steht an einer Feldnamen-Position (`'[' + X + '] = 1'`)",
         "die Apostrophe stehen als `#39` oder `Chr(39)` – umgeschrieben wird nur die Schreibweise `''`",
         "zwei Werte zwischen einem Apostroph-Paar, unausgeglichene Apostrophe, ein Apostroph direkt neben dem Wert im Text",
-        "`Format` mit mehr als einem `''%s''` oder einem anderen Platzhalter zwischen Apostrophen"
+        "`Format` mit mehr als einem `''%s''` oder einem anderen Platzhalter zwischen Apostrophen; bei einem Wert ohne Apostrophe ein Platzhalter mit Index (`%0:s`)"
       ],
       "beispielVorher": [
         "  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';",
-        "  Q.Filter := Format('Name = ''%s''', [Edit1.Text]);"
+        "  Q.Filter := Format('Name = ''%s''', [Edit1.Text]);",
+        "  Q.Filter := 'Name = ' + Obj.ToString;"
       ],
       "beispielNachher": [
         "  FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);",
-        "  Q.Filter := Format('Name = %s', [QuotedStr(Edit1.Text)]);"
+        "  Q.Filter := Format('Name = %s', [QuotedStr(Edit1.Text)]);",
+        "  Q.Filter := 'Name = ' + QuotedStr(Obj.ToString);"
       ],
       "zweiterEintrag": {
-        "was": "Nur für einen Wert ohne Apostrophe an einer Wert-Position (`'ID = ' + Edit1.Text`): schreibt `IntToStr(StrToInt(<Wert>))` – der Filter erhält nur noch eine Zahl; fehlt `SysUtils`, kommt es in uses.",
+        "was": "Nur für einen Wert ohne Apostrophe an einer Wert-Position (`'ID = ' + Edit1.Text`): schreibt `IntToStr(StrToInt(<Wert>))` – der Filter erhält nur noch eine Zahl; fehlt `SysUtils`, kommt es in uses. Der erste Eintrag steht dort ebenfalls zur Wahl: er macht aus dem Wert einen Text (`QuotedStr`), dieser eine Zahl.",
         "kennzeichnung": "eine Eingabe, die keine Zahl ist, löst danach `EConvertError` aus",
         "nichtAngeboten": [
-          "der Wert steht in Apostrophen (dann passt der erste Eintrag), ist schon eine Zahl oder ein Argument von `Format`",
+          "der Wert steht in Apostrophen (dann passt nur der erste Eintrag), ist schon eine Zahl oder ein Argument von `Format`",
           "der Wert klebt an einem Bezeichner oder steht an einer Feldnamen-Position"
         ],
         "beispielVorher": [
@@ -2989,15 +2991,15 @@
           "  FDQuery1.Filter := 'ID = ' + IntToStr(StrToInt(Edit1.Text));"
         ]
       },
-      "hinweis": "In einem `LIKE`-Muster maskiert `QuotedStr` den ganzen Text samt `%`: Platzhalter `%` und `*` in der Eingabe bleiben wirksam – das sagt der Hinweis im Menü. Ohne Umschreiben des Filters helfen die Vorlagen (OnFilterRecord, SQL mit Parameter, Locate)."
+      "hinweis": "In einem `LIKE`-Muster maskiert `QuotedStr` den ganzen Text samt `%`: Platzhalter `%` und `*` in der Eingabe bleiben wirksam – das sagt der Hinweis im Menü. Bei einem Wert ohne Apostrophe sagt der Hinweis, dass er danach als Text im Filter steht – für ein Zahlenfeld ist der zweite Eintrag gedacht. Ohne Umschreiben des Filters helfen die Vorlagen (OnFilterRecord, Locate)."
     },
     "recipe:FilterTemplates": {
-      "titel": "Vorlagen statt Filtertext (OnFilterRecord, SQL mit Parameter, Locate)",
-      "was": "Bis zu drei Einträge, die eine Vorlage in die Zwischenablage legen – nie in den Editor: ein `OnFilterRecord`-Ereignis, das die Bedingung mit `DataSet.FieldByName(..)` gegen ein Feld der Klasse vergleicht (`LIKE 'x%'` → `StartsText`, `'%x%'` → `ContainsText`, `AND`/`OR`/`NOT`, `IS NULL`; `IntToStr`/`FloatToStr`/`DateToStr` → `AsInteger`/`AsFloat`/`AsDateTime`); für Query-Komponenten die Bedingung als `WHERE` mit Parameter im SQL; bei genau einem Vergleich auf Gleichheit `Locate` oder `SetRange`. Bei der Server-Variante (Tabelle, Live Data Window) steht SQL vor OnFilterRecord, weil OnFilterRecord nur lokal filtert.",
+      "titel": "Vorlagen statt Filtertext (OnFilterRecord, Locate)",
+      "was": "Bis zu zwei Einträge, die eine Vorlage in die Zwischenablage legen – nie in den Editor: ein `OnFilterRecord`-Ereignis, das die Bedingung mit `DataSet.FieldByName(..)` gegen ein Feld der Klasse vergleicht (`LIKE 'x%'` → `StartsText`, `'%x%'` → `ContainsText`, `AND`/`OR`/`NOT`, `IS NULL`; `IntToStr`/`FloatToStr`/`DateToStr` → `AsInteger`/`AsFloat`/`AsDateTime`); bei genau einem Vergleich auf Gleichheit ein `Locate`-Aufruf, dazu als Kommentar `IndexFieldNames` + `SetRange`, wenn die Klasse des Empfängers es hat (FireDAC, `TClientDataSet` – nicht ADO, nicht bei unbekannter Klasse). Bei der Server-Variante (`TFDTable`, Live Data Window) sagt die Vorlage, dass OnFilterRecord nur lokal filtert. Eine Vorlage mit SQL-Parameter gibt es nicht: ein Filter ist ein String ohne Parameterkanal, eine Tabellen-Komponente hat kein SQL, und die Bedingung in die Abfrage zu legen ist ein Umbau der Abfrage, keine Umstellung des Filters.",
       "nachherTitel": "In der Zwischenablage (OnFilterRecord)",
       "nichtAngeboten": [
         "der Filtertext kommt aus einer Variablen oder ganz aus der Eingabe, enthält eine Funktion, eine `IN`-Liste, einen Platzhalter im `LIKE`-Muster oder Text, den die Vorlage nicht versteht – die Einträge stehen dann grau mit Grund",
-        "SQL nur für Query-Komponenten (nicht für `TFDMemTable`, `TClientDataSet`); Locate nur bei genau einem Vergleich auf Gleichheit"
+        "Locate nur bei genau einem Vergleich auf Gleichheit; die `SetRange`-Zeilen nur für eine Klasse, die `SetRange` hat"
       ],
       "beispielVorher": [
         "  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';"
@@ -3017,18 +3019,6 @@
         "  FDQuery1.Filtered := True;   // erneutes Einschalten wertet den Filter aus"
       ],
       "weitereBeispiele": [
-        {
-          "titel": "SQL-Bedingung mit Parameter",
-          "vorher": [
-            "  FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';"
-          ],
-          "nachher": [
-            "  FDQuery1.SQL.Add('WHERE Name = :Edit1Text');",
-            "  FDQuery1.ParamByName('Edit1Text').Value := Edit1.Text;",
-            "  FDQuery1.Filtered := False;",
-            "  FDQuery1.Open;"
-          ]
-        },
         {
           "titel": "Locate-Aufruf",
           "vorher": [

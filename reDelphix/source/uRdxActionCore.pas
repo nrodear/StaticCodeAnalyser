@@ -221,7 +221,9 @@ type
       const ACtx: TRdxRecipeContext);
     // SCA218 (Konzept_FilterInjection 5.2-5.4): die Vorlagen fuer die
     // Zwischenablage hinter den schreibenden Hilfen der Tabelle -
-    // OnFilterRecord, Bedingung ins SQL, Locate (uRdxFilterTemplate).
+    // OnFilterRecord, Locate (uRdxFilterTemplate). Eine Vorlage 'Bedingung
+    // ins SQL mit Parameter' gibt es seit dem Review 2026-12-16 nicht mehr:
+    // ein Filter kennt keine Parameter.
     procedure AddFilterTemplates(var AList: TArray<TRdxActionEntry>;
       const ACtx: TRdxRecipeContext);
     // Text-Rezepte (Editorhilfen Stufe 1)
@@ -318,7 +320,6 @@ const
   CAP_SQL      = 'Copy parameterized template to clipboard';
   // SCA218 (AddFilterTemplates).
   CAP_FILTER_RECORD = 'Copy OnFilterRecord template to clipboard';
-  CAP_FILTER_SQL    = 'Copy SQL condition with parameter to clipboard';
   CAP_FILTER_LOCATE = 'Copy Locate call to clipboard';
   CAP_USES_ALL = 'uses: qualify all %d entries';
   CAP_USES     = 'uses: qualify entries';
@@ -767,18 +768,14 @@ begin
   Req.Line := ACtx.Line;
   Req.Args := ACtx.Finding.FixArgs;
   Req.Variant := ACtx.Finding.LeakVariant;
-  Req.UsesNames := FUsesNames;
-  Req.InWith := Assigned(FSource.Places) and FSource.Places.IsOpen
-    and FSource.Places.InWithBlock(ACtx.Line);
   Map := TRdxCodeMap.Acquire(ACtx.Lines);
   try
     Offers := TRdxFilterTemplate.Offers(Map, Req);
   finally
     TRdxCodeMap.Release(Map);
   end;
-  // Die Reihenfolge der Eintraege bestimmt Offers (Server-Variante: SQL vor
-  // OnFilterRecord); je Art ein Menuetext - die Form Add(AList, _(CAP_..),
-  // ..) liest tools/gen-quickfix-doc.py.
+  // Die Reihenfolge der Eintraege bestimmt Offers; je Art ein Menuetext -
+  // die Form Add(AList, _(CAP_..), ..) liest tools/gen-quickfix-doc.py.
   for O in Offers do
   begin
     Act := Default(TRdxActionData);
@@ -790,13 +787,6 @@ begin
         Add(AList, _(CAP_FILTER_RECORD), O.Hint, True, @Act)
       else
         Add(AList, _(CAP_FILTER_RECORD), O.Reason, False, nil);
-    end
-    else if O.Kind = fokSql then
-    begin
-      if O.Ok then
-        Add(AList, _(CAP_FILTER_SQL), O.Hint, True, @Act)
-      else
-        Add(AList, _(CAP_FILTER_SQL), O.Reason, False, nil);
     end
     else if O.Ok then
       Add(AList, _(CAP_FILTER_LOCATE), O.Hint, True, @Act);

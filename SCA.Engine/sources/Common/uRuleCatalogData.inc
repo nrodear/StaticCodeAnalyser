@@ -3026,8 +3026,7 @@ const
       Anchor   : 'assign';
       FixMode  : 'assisted';
       EditorHelp: True;
-      EditorHelps: 'SCA218:changes:mask-with-quotedstr,SCA218.2:changes:force-number-inttostr-strtoint,SCA218.3:template:copy-onfilterrecord-template-to-clipboard,SCA218.4:template:copy-sql-condition-with-parameter-to-clipboard,SCA218.5:template:copy-locate-call-to-clip' +
-        'board'
+      EditorHelps: 'SCA218:changes:mask-with-quotedstr,SCA218.2:changes:force-number-inttostr-strtoint,SCA218.3:template:copy-onfilterrecord-template-to-clipboard,SCA218.4:template:copy-locate-call-to-clipboard'
     )
   );
 

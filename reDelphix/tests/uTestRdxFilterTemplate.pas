@@ -4,9 +4,10 @@ unit uTestRdxFilterTemplate;
 // Konzept_FilterInjection Kapitel 5.2-5.4 und 6.2) - nur Text, ohne Parser
 // und Detektor: OnFilterRecord fuer =, LIKE 'x%', '%x%', AND-Kette, Feldname
 // in [..], typisierter Vergleich (IntToStr), Format-Form, Server-Variante;
-// Funktion und Variable abgelehnt; SQL-Vorlage mit 'WHERE' ueber
-// BuildSqlTemplate, nicht fuer Speichertabellen; Reihenfolge der Eintraege
-// (Server: SQL zuerst); Locate nur bei einer einzelnen Gleichheit.
+// Funktion und Variable abgelehnt; KEINE Vorlage mit SQL-Parameter (Review
+// 2026-12-16: ein Filter kennt keine Parameter); Reihenfolge der Eintraege;
+// Locate nur bei einer einzelnen Gleichheit, SetRange nur fuer Klassen, die
+// es haben (FireDAC, TClientDataSet - nicht ADO, nicht unbekannt).
 // Laeuft auch im FPC-Pruefstand (build.sh). Die Kommentarzeilen der
 // Vorlagen stehen in der Sprache des Laufs - die Erwartung baut sie mit _().
 
@@ -29,11 +30,10 @@ type
     [Test] procedure FilterRecord_Server_LocalNote;
     [Test] procedure FilterRecord_Function_Refused;
     [Test] procedure FilterRecord_Var_Refused;
-    [Test] procedure Sql_Where_WithParameter;
-    [Test] procedure Sql_Like_WholeStringIsParameter;
-    [Test] procedure Offers_MemTable_NoSql;
+    [Test] procedure Offers_NoParameterTemplate;
     [Test] procedure Offers_Order_ClientAndServer;
     [Test] procedure Locate_SingleEquality;
+    [Test] procedure Locate_SetRange_OnlyWhereItExists;
     [Test] procedure Locate_NotForChain;
   end;
 
@@ -73,21 +73,6 @@ begin
   try
     Result := TRdxFilterTemplate.FilterRecord(Map,
       Req(Src, 'TFDQuery', '', AForm, AVariant));
-  finally
-    Map.Free;
-  end;
-end;
-
-function SqlOf(const ALine: string): TRdxFilterOffer;
-var
-  Src : string;
-  Map : TRdxCodeMap;
-begin
-  Src := InMethod(ALine);
-  Map := NewMap(Src);
-  try
-    Result := TRdxFilterTemplate.SqlCondition(Map,
-      Req(Src, 'TFDQuery', '', 'quoted', 'client'));
   finally
     Map.Free;
   end;
@@ -285,49 +270,36 @@ begin
   Assert.AreEqual(_(R_FT_VAR, ['S']), O.Reason);
 end;
 
-procedure TTestRdxFilterTemplate.Sql_Where_WithParameter;
+procedure TTestRdxFilterTemplate.Offers_NoParameterTemplate;
+const
+  LINE = '  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';';
+  TYPES: array[0..6] of string = ('TFDQuery', 'TFDTable', 'TADOQuery',
+    'TFDMemTable', 'TClientDataSet', 'TTable', '');
 var
-  O : TRdxFilterOffer;
+  Offers  : TRdxFilterOffers;
+  O       : TRdxFilterOffer;
+  T, Low  : string;
 begin
-  O := SqlOf('  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';');
-  Assert.IsTrue(O.Ok, O.Reason);
-  Assert.AreEqual(
-    '// ' + _(T_FT_SQL_HEAD, ['FDQuery1']) + sLineBreak +
-    '  FDQuery1.SQL.Add(''WHERE Name = :Edit1Text'');' + sLineBreak +
-    '  FDQuery1.ParamByName(''Edit1Text'').Value := Edit1.Text;' + sLineBreak +
-    '  FDQuery1.Filtered := False;' + sLineBreak +
-    '  FDQuery1.Open;   // ' + _(T_FT_SQL_OPEN),
-    O.Template);
-  Assert.IsTrue(O.Hint <> '', 'Hinweis');
-end;
-
-procedure TTestRdxFilterTemplate.Sql_Like_WholeStringIsParameter;
-var
-  O : TRdxFilterOffer;
-begin
-  O := SqlOf('  FDQuery1.Filter := ''Name LIKE ''''%'' + Edit1.Text + ''%'''''';');
-  Assert.IsTrue(O.Ok, O.Reason);
-  AssertHas(O.Template, 'FDQuery1.SQL.Add(''WHERE Name LIKE :Edit1Text'');');
-  AssertHas(O.Template, '.Value := ''%'' + Edit1.Text + ''%'';');
-end;
-
-procedure TTestRdxFilterTemplate.Offers_MemTable_NoSql;
-var
-  Offers : TRdxFilterOffers;
-  O      : TRdxFilterOffer;
-begin
-  Offers := OffersOf('  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';',
-    'TFDMemTable', 'client');
+  // Review 2026-12-16: TDataSet.Filter ist ein Text ohne Parameterkanal.
+  // Keine Vorlage nennt einen Platzhalter ':Name', ParamByName oder SQL -
+  // fuer keine Klasse und keine Variante.
+  for T in TYPES do
+  begin
+    Offers := OffersOf(LINE, T, 'client');
+    Assert.IsTrue(Length(Offers) >= 1, 'OnFilterRecord steht immer da: ' + T);
+    for O in Offers do
+    begin
+      Assert.IsTrue(O.Kind in [fokFilterRecord, fokLocate], T);
+      Low := LowerCase(O.Template);
+      Assert.IsFalse(Pos('parambyname', Low) > 0, T + ': ' + O.Template);
+      Assert.IsFalse(Pos('.sql.', Low) > 0, T + ': ' + O.Template);
+      Assert.IsFalse(Pos(':edit1text', Low) > 0, T + ': ' + O.Template);
+      Assert.IsFalse(Pos('.parameters', Low) > 0, T + ': ' + O.Template);
+    end;
+  end;
+  Offers := OffersOf(LINE, 'TFDTable', 'server');
   for O in Offers do
-    Assert.IsFalse(O.Kind = fokSql, 'keine SQL-Vorlage fuer TFDMemTable');
-  Offers := OffersOf('  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';',
-    'TClientDataSet', 'client');
-  for O in Offers do
-    Assert.IsFalse(O.Kind = fokSql, 'keine SQL-Vorlage fuer TClientDataSet');
-  Assert.IsFalse(TRdxFilterTemplate.IsQueryType('TFDMemTable'));
-  Assert.IsTrue(TRdxFilterTemplate.IsQueryType('TFDTable'));
-  Assert.IsTrue(TRdxFilterTemplate.IsQueryType('TADOQuery'));
-  Assert.IsTrue(TRdxFilterTemplate.IsQueryType(''));
+    Assert.IsFalse(Pos('parambyname', LowerCase(O.Template)) > 0, O.Template);
 end;
 
 procedure TTestRdxFilterTemplate.Offers_Order_ClientAndServer;
@@ -336,16 +308,21 @@ var
 begin
   Offers := OffersOf('  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';',
     'TFDQuery', 'client');
-  Assert.AreEqual<Integer>(3, Length(Offers));
-  Assert.IsTrue(Offers[0].Kind = fokFilterRecord, 'Client: OnFilterRecord zuerst');
-  Assert.IsTrue(Offers[1].Kind = fokSql);
-  Assert.IsTrue(Offers[2].Kind = fokLocate);
+  Assert.AreEqual<Integer>(2, Length(Offers));
+  Assert.IsTrue(Offers[0].Kind = fokFilterRecord, 'OnFilterRecord zuerst');
+  Assert.IsTrue(Offers[1].Kind = fokLocate);
+  // Server-Variante: dieselben zwei, OnFilterRecord mit dem Hinweis 'lokal'.
   Offers := OffersOf('  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';',
     'TFDTable', 'server');
-  Assert.AreEqual<Integer>(3, Length(Offers));
-  Assert.IsTrue(Offers[0].Kind = fokSql, 'Server: SQL zuerst');
-  Assert.IsTrue(Offers[1].Kind = fokFilterRecord);
-  AssertHas(Offers[0].Template, '// ' + _(T_FT_SQL_TABLE, ['FDQuery1']));
+  Assert.AreEqual<Integer>(2, Length(Offers));
+  Assert.IsTrue(Offers[0].Kind = fokFilterRecord);
+  Assert.AreEqual(_(H_FT_LOCAL), Offers[0].Hint);
+  Assert.IsTrue(Offers[1].Kind = fokLocate);
+  // LIKE: nur OnFilterRecord.
+  Offers := OffersOf('  FDQuery1.Filter := ''Name LIKE '''''' + Edit1.Text + ''%'''''';',
+    'TFDQuery', 'client');
+  Assert.AreEqual<Integer>(1, Length(Offers));
+  Assert.IsTrue(Offers[0].Kind = fokFilterRecord);
 end;
 
 procedure TTestRdxFilterTemplate.Locate_SingleEquality;
@@ -362,6 +339,37 @@ begin
     '//   FDQuery1.IndexFieldNames := ''Name'';' + sLineBreak +
     '//   FDQuery1.SetRange([Edit1.Text], [Edit1.Text]);',
     Offers[High(Offers)].Template);
+end;
+
+procedure TTestRdxFilterTemplate.Locate_SetRange_OnlyWhereItExists;
+const
+  LINE = '  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';';
+var
+  Offers : TRdxFilterOffers;
+  T      : string;
+begin
+  // SetRange gibt es an FireDAC-Datasets und am TClientDataSet ...
+  for T in TArray<string>.Create('TFDQuery', 'TFDMemTable', 'TFDTable',
+    'TClientDataSet', 'FireDAC.Comp.Client.TFDQuery') do
+  begin
+    Offers := OffersOf(LINE, T, 'client');
+    Assert.IsTrue(Offers[High(Offers)].Kind = fokLocate, T);
+    AssertHas(Offers[High(Offers)].Template, '.SetRange([Edit1.Text], [Edit1.Text]);');
+    Assert.IsTrue(TRdxFilterTemplate.HasSetRange(T), T);
+  end;
+  // ... nicht an ADO (Data.Win.ADODB: Seek, kein SetRange), nicht an einer
+  // Klasse ohne Beleg, nicht ohne bewiesene Klasse. Locate (TDataSet) bleibt.
+  for T in TArray<string>.Create('TADOQuery', 'TADODataSet', 'TADOTable',
+    'TTable', 'TIBQuery', 'TKundenQuery', '') do
+  begin
+    Offers := OffersOf(LINE, T, 'client');
+    Assert.IsTrue(Offers[High(Offers)].Kind = fokLocate, T);
+    Assert.AreEqual(
+      '// ' + _(T_FT_LOCATE_HEAD) + sLineBreak +
+      '  FDQuery1.Locate(''Name'', Edit1.Text, []);',
+      Offers[High(Offers)].Template, T);
+    Assert.IsFalse(TRdxFilterTemplate.HasSetRange(T), T);
+  end;
 end;
 
 procedure TTestRdxFilterTemplate.Locate_NotForChain;
