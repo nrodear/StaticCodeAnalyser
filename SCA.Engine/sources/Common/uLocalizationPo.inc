@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7510 Zeilen, 362209 Bytes
-  CPoLines_de: array[0..7509] of string = (
+  // i18n\de.po - 7518 Zeilen, 362656 Bytes
+  CPoLines_de: array[0..7517] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7524,7 +7524,15 @@ const
     'msgstr "der ganze Filter kommt aus der Eingabe - es gibt nichts zu vergleichen"',
     '',
     'msgid "two values stand between one pair of quotes"',
-    'msgstr "zwei Werte stehen zwischen einem Apostroph-Paar"'
+    'msgstr "zwei Werte stehen zwischen einem Apostroph-Paar"',
+    '',
+    '# --- 2026-12-16: S2 - Abbruch bei beschaedigtem Speicher ---',
+    '',
+    'msgid "The memory of the IDE may be damaged - save your work and restart the IDE."',
+    'msgstr "Der Speicher der IDE kann besch'#$00E4'digt sein - Arbeit sichern und die IDE neu starten."',
+    '',
+    'msgid "The memory of the program may be damaged - restart the analyser and report the problem."',
+    'msgstr "Der Speicher des Programms kann besch'#$00E4'digt sein - den Analyser neu starten und das Problem melden."'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -7799,8 +7807,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7506 Zeilen, 376562 Bytes
-  CPoLines_fr: array[0..7505] of string = (
+  // i18n\fr.po - 7514 Zeilen, 377018 Bytes
+  CPoLines_fr: array[0..7513] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15306,7 +15314,15 @@ const
     'msgstr "tout le filtre vient de la saisie - il n''y a rien '#$00E0' comparer"',
     '',
     'msgid "two values stand between one pair of quotes"',
-    'msgstr "deux valeurs se trouvent entre une m'#$00EA'me paire d''apostrophes"'
+    'msgstr "deux valeurs se trouvent entre une m'#$00EA'me paire d''apostrophes"',
+    '',
+    '# --- 2026-12-16: S2 - Abbruch bei beschaedigtem Speicher ---',
+    '',
+    'msgid "The memory of the IDE may be damaged - save your work and restart the IDE."',
+    'msgstr "La m'#$00E9'moire de l''IDE peut '#$00EA'tre endommag'#$00E9'e - enregistrez votre travail et red'#$00E9'marrez l''IDE."',
+    '',
+    'msgid "The memory of the program may be damaged - restart the analyser and report the problem."',
+    'msgstr "La m'#$00E9'moire du programme peut '#$00EA'tre endommag'#$00E9'e - red'#$00E9'marrez l''analyseur et signalez le probl'#$00E8'me."'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

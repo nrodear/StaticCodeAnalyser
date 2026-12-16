@@ -428,7 +428,8 @@ uses
   uIDEColors,                     // IDE_BG_CHROME - Chrome-Panel-Hintergrund analog IDE
   uIgnoreList,                    // TIgnoreList.ConfigFilePath - Hamburger-Item
   uProfileViewer,                 // ShowProfileViewer - Hamburger-Item
-  uFindingFileIndex;              // TFindingDelivery - ausnahmefeste Fund-Uebergabe (2026-11-14)
+  uFindingFileIndex,              // TFindingDelivery - ausnahmefeste Fund-Uebergabe (2026-11-14)
+  uCrashDiag;                     // IsMemoryCorruptionFault - Abbruch-Meldung (S2)
   // ShellAPI + uLocalization sind bereits im interface-uses (E2004-Schutz).
   // uIDEHelpPanel ist im interface-uses (TFindingHintPanel ist class-Feld)
 
@@ -439,6 +440,18 @@ const
   SEARCH_DEBOUNCE_MS = 200;
 
 {$R *.dfm}
+
+// Statuszeilen-/Dialogtext eines Analysefehlers. S2 (2026-12-16): deutet die
+// Ausnahme auf beschaedigten Speicher (uCrashDiag.IsMemoryCorruptionFault),
+// hat die Engine den Scan abgebrochen - der Text raet dann zum Neustart,
+// statt auf moeglicherweise kaputtem Speicher weiterzuarbeiten.
+function AnalysisErrorText(E: Exception): string;
+begin
+  Result := _('Analysis error: ') + E.Message;
+  if IsMemoryCorruptionFault(E) then
+    Result := Result + ' ' + _('The memory of the program may be damaged - ' +
+      'restart the analyser and report the problem.');
+end;
 
 function LoadBeforeWrite(ASettings: TRepoSettings): Boolean;
 // Load vor Save - und NUR nach erfolgreichem Load darf geschrieben werden.
@@ -1473,7 +1486,7 @@ begin
         // (s. Dateikopf): eine Analyse-Exception darf die App nicht
         // killen, die Meldung traegt die Klartext-Ursache.
         on E: Exception do
-          StatusBar1.Panels[2].Text := _('Analysis error: ') + E.Message;
+          StatusBar1.Panels[2].Text := AnalysisErrorText(E);
       end;
     finally
       findings.Free;
@@ -1555,7 +1568,7 @@ begin
         end;
         on E: Exception do
         begin
-          ShowMessage(_('Analysis error: ') + E.Message);
+          ShowMessage(AnalysisErrorText(E));
           Exit;
         end;
       end;
@@ -2873,7 +2886,7 @@ begin
         // noinspection ExceptionTooGeneral
         // Catch-all an der Action-Grenze wie in AnalyseAllClasses (s. dort).
         on E: Exception do
-          StatusBar1.Panels[2].Text := _('Analysis error: ') + E.Message;
+          StatusBar1.Panels[2].Text := AnalysisErrorText(E);
       end;
     finally
       EndAnalysisUI;

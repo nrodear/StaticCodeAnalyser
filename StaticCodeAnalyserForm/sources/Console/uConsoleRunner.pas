@@ -179,11 +179,17 @@ type
     // naechste Ausweg, weniger Worker zu nehmen ('' sonst). Public fuer die
     // Tests.
     class function ParallelThreadHint(E: TObject; AParallel: Boolean): string; static;
+    // S2 (2026-12-16): Zusatzzeile, wenn der Abbruch auf beschaedigten
+    // Speicher deutet (uCrashDiag.IsMemoryCorruptionFault: AV auf hoher
+    // Adresse, ungueltiger Zeiger, privilegierter Befehl) - KEIN Speicher-
+    // erschoepft-Hinweis, sondern Bitte um Meldung samt SCA_CRASH_STACK
+    // ('' sonst). Public fuer die Tests.
+    class function MemoryCorruptionHint(E: TObject): string; static;
   private
     class procedure WriteHelp; static;
     class procedure WriteVersion; static;
     // Die Zusatzzeilen zur 'Tool error'-Meldung auf stderr (ToolErrorHint,
-    // ParallelThreadHint).
+    // ParallelThreadHint, MemoryCorruptionHint).
     class procedure WriteToolErrorHints(E: Exception; AParallel: Boolean); static;
     class procedure WriteSummary(const Findings: TObjectList<TLeakFinding>;
       Quiet: Boolean); static;
@@ -340,7 +346,7 @@ uses
   uBaseline,
   uSuppressionTelemetry,              // C.5 Telemetrie
   uGateStats,                         // --gate-stats: gGateHits / GateStatsReport
-  uCrashDiag,                         // IsMemoryExhaustion (E4c) - Ausweg-Hinweis
+  uCrashDiag,                         // IsMemoryExhaustion (E4c), IsMemoryCorruptionFault (S2) - Hinweise
   uLexer;                             // A.5 Phase 1b-Wiring: gLexerIfdefSkipEnabled etc.
 
 // Liest die Stack-Reserve aus dem PE-Header von AExePath (in MB),
@@ -2714,6 +2720,18 @@ begin
   Hint := ParallelThreadHint(E, AParallel);
   if Hint <> '' then
     WriteLn(ErrOutput, Hint);
+  Hint := MemoryCorruptionHint(E);
+  if Hint <> '' then
+    WriteLn(ErrOutput, Hint);
+end;
+
+class function TConsoleRunner.MemoryCorruptionHint(E: TObject): string;
+begin
+  Result := '';
+  if IsMemoryCorruptionFault(E) then
+    Result := 'The scan was aborted after a memory access fault that ' +
+      'points to corrupted memory; no report was written. Please report ' +
+      'it - set SCA_CRASH_STACK=1 and run again to log the stack.';
 end;
 
 class procedure TConsoleRunner.WriteSummary(

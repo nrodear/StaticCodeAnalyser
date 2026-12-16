@@ -145,6 +145,29 @@ type
     // E4 (Review m7): Gegenstueck zu AstCacheAddFailure_DoesNotLeakTree
     // fuer den Parallel-Weg AcquireWithParser.
     [Test] procedure AcquireWithParserAddFailure_DoesNotLeakTree;
+    // S2 (2026-12-16, Nico-Entscheid E2): Ausnahmen, die auf beschaedigten
+    // Speicher deuten, sind fatal - eine AV auf hoher Zieladresse,
+    // EInvalidPointer, EPrivilege. nil-Dereferenzen (Ziel < 64 KB) und eine
+    // AV ohne ExceptionRecord bleiben gewoehnliche Detektorfehler.
+    [Test] procedure MemoryCorruption_AvHighTargetIsFatal;
+    [Test] procedure MemoryCorruption_AvNullRegionIsNotFatal;
+    [Test] procedure MemoryCorruption_InvalidPointerAndPrivilegeAreFatal;
+    [Test] procedure FaultAvHighTarget_InDetector_AbortsScan;
+    [Test] procedure FaultAvNullTarget_InDetector_StaysReadError;
+  end;
+
+  // S1 (2026-12-16): die reine Entscheidungslogik des FailFast-Handlers
+  // (uCrashDiag). Der Handler selbst wird NICHT ausgeloest - er beendete
+  // den Testprozess.
+  [TestFixture]
+  TTestCrashFailFast = class
+  public
+    [Test] procedure CountsCode_OnlySystemErrorsWithoutStackOverflow;
+    [Test] procedure AvalancheStep_FiresAfterLimitWithinWindow;
+    [Test] procedure AvalancheStep_NewWindowResetsCount;
+    [Test] procedure HeapManagerFault_InsideMemoryManagerOnly;
+    [Test] procedure DisabledBy_SwitchValues;
+    [Test] procedure BuildLine_HeapAndAvalanche;
   end;
 
 implementation
@@ -195,6 +218,40 @@ procedure RaiseOomAtFaultPoint(const AWhere: string);
 begin
   if AWhere = GFaultAt then
     OutOfMemoryError;
+end;
+
+// ---- S2: synthetische Zugriffsverletzungen ---------------------------------
+
+const
+  AV_TARGET_HIGH = NativeUInt($7FFE1234);   // Zeiger in den Adressraum
+  STATUS_AV      = Cardinal($C0000005);
+
+function NewAvWithTarget(var ARec: System.TExceptionRecord; ATarget: NativeUInt;
+  AParams: Cardinal): EAccessViolation;
+// Eine EAccessViolation, wie die RTL sie aus einer Hardware-Ausnahme baut:
+// mit ExceptionRecord, ExceptionInformation[1] = Zieladresse. ARec muss die
+// Ausnahme ueberleben (der Satz wird nur verwiesen, nie freigegeben).
+begin
+  FillChar(ARec, SizeOf(ARec), 0);
+  ARec.ExceptionCode := STATUS_AV;
+  ARec.NumberParameters := AParams;
+  ARec.ExceptionInformation[0] := 0;   // Lesezugriff
+  ARec.ExceptionInformation[1] := ATarget;
+  Result := EAccessViolation.Create('Test-AV');
+  {$WARN SYMBOL_PLATFORM OFF}
+  Result.ExceptionRecord := @ARec;
+  {$WARN SYMBOL_PLATFORM ON}
+end;
+
+var
+  // Satz und Ziel der Hook-AV - global, weil die Ausnahme den Hook verlaesst.
+  GAvHookRecord : System.TExceptionRecord;
+  GAvHookTarget : NativeUInt = 0;
+
+procedure RaiseAvAtFaultPoint(const AWhere: string);
+begin
+  if AWhere = GFaultAt then
+    raise NewAvWithTarget(GAvHookRecord, GAvHookTarget, 2);
 end;
 
 var
@@ -1820,7 +1877,262 @@ begin
   end;
 end;
 
+procedure TTestEngineApi.MemoryCorruption_AvHighTargetIsFatal;
+var
+  Rec : System.TExceptionRecord;
+  E   : EAccessViolation;
+begin
+  E := NewAvWithTarget(Rec, AV_TARGET_HIGH, 2);
+  try
+    Assert.IsTrue(IsMemoryCorruptionFault(E), 'AV auf hoher Adresse');
+    Assert.IsTrue(IsFatalScanException(E), 'ist fatal (S2)');
+    Assert.IsFalse(IsMemoryExhaustion(E),
+      'aber KEIN Speicher-erschoepft-Fall (eigene Meldung)');
+  finally
+    E.Free;
+  end;
+  // Grenze: genau 64 KB gilt schon als Zeiger in den Adressraum.
+  E := NewAvWithTarget(Rec, $10000, 2);
+  try
+    Assert.IsTrue(IsFatalScanException(E), '$10000 ist die erste hohe Adresse');
+  finally
+    E.Free;
+  end;
+end;
+
+procedure TTestEngineApi.MemoryCorruption_AvNullRegionIsNotFatal;
+const
+  NULL_TARGETS : array[0..2] of NativeUInt = (0, 8, $FFF0);
+var
+  Rec    : System.TExceptionRecord;
+  E      : EAccessViolation;
+  Target : NativeUInt;
+begin
+  for Target in NULL_TARGETS do
+  begin
+    E := NewAvWithTarget(Rec, Target, 2);
+    try
+      Assert.IsFalse(IsMemoryCorruptionFault(E),
+        Format('nil-Dereferenz ($%x) ist kein Speicherschaden', [Target]));
+      Assert.IsFalse(IsFatalScanException(E),
+        Format('nil-Dereferenz ($%x) kostet nur ihre Datei', [Target]));
+    finally
+      E.Free;
+    end;
+  end;
+  // Satz mit zu wenigen Parametern: Ziel nicht ermittelbar -> konservativ.
+  E := NewAvWithTarget(Rec, AV_TARGET_HIGH, 1);
+  try
+    Assert.IsFalse(IsFatalScanException(E), 'ohne Zieladresse nicht fatal');
+  finally
+    E.Free;
+  end;
+  // Selbst erzeugte AV ohne Satz (wie im Bestandstest).
+  E := EAccessViolation.Create('Test');
+  try
+    Assert.IsFalse(IsMemoryCorruptionFault(E), 'ohne ExceptionRecord');
+    Assert.IsFalse(IsFatalScanException(E), 'ohne ExceptionRecord nicht fatal');
+  finally
+    E.Free;
+  end;
+  Assert.IsFalse(IsMemoryCorruptionFault(nil), 'nil');
+end;
+
+procedure TTestEngineApi.MemoryCorruption_InvalidPointerAndPrivilegeAreFatal;
+var
+  E    : Exception;
+  Seen : Boolean;
+begin
+  // Das vorgefertigte EInvalidPointer-Objekt der RTL (wie OutOfMemoryError
+  // im E3-Test) - ein eigenes Exemplar gaebe EHeapException nie frei.
+  Seen := False;
+  try
+    System.Error(reInvalidPtr);
+  except
+    on X: EInvalidPointer do
+    begin
+      Seen := True;
+      Assert.IsTrue(IsMemoryCorruptionFault(X), 'EInvalidPointer');
+      Assert.IsTrue(IsFatalScanException(X), 'EInvalidPointer ist fatal');
+      Assert.IsFalse(IsMemoryExhaustion(X), 'kein Speicher-erschoepft-Fall');
+    end;
+  end;
+  Assert.IsTrue(Seen, 'System.Error(reInvalidPtr) hat geworfen');
+  E := EPrivilege.Create('Test');
+  try
+    Assert.IsTrue(IsMemoryCorruptionFault(E), 'EPrivilege');
+    Assert.IsTrue(IsFatalScanException(E), 'EPrivilege ist fatal');
+  finally
+    E.Free;
+  end;
+end;
+
+procedure TTestEngineApi.FaultAvHighTarget_InDetector_AbortsScan;
+// Alt: RunAllDetectors buchte die AV als 'Detector X failed: ...'-Lesefehler
+// und rechnete auf dem unbekannten Speicherzustand weiter - WillRaise rot.
+begin
+  GFaultAt := SCAN_FAULT_DETECTOR;
+  GAvHookTarget := AV_TARGET_HIGH;
+  GScanFaultHook := RaiseAvAtFaultPoint;
+  try
+    Assert.WillRaise(
+      procedure
+      var
+        R : TScanResult;
+      begin
+        R := RunSingle(BUG_SRC, '');
+        R.Free;   // nur erreicht, wenn der Scan NICHT abbricht
+      end, EAccessViolation, 'AV auf hoher Adresse im Detektor bricht ab');
+  finally
+    GScanFaultHook := nil;
+    GFaultAt := '';
+    GAvHookTarget := 0;
+  end;
+end;
+
+procedure TTestEngineApi.FaultAvNullTarget_InDetector_StaysReadError;
+// Gegenprobe: eine nil-Dereferenz im Detektor bleibt, was sie war - ein
+// Lesefehler-Fund der Datei, der Scan liefert ein Ergebnis.
+var
+  R     : TScanResult;
+  F     : TLeakFinding;
+  Found : Boolean;
+begin
+  GFaultAt := SCAN_FAULT_DETECTOR;
+  GAvHookTarget := 8;
+  GScanFaultHook := RaiseAvAtFaultPoint;
+  try
+    R := RunSingle(BUG_SRC, '');
+  finally
+    GScanFaultHook := nil;
+    GFaultAt := '';
+    GAvHookTarget := 0;
+  end;
+  try
+    Assert.IsNotNull(R, 'der Scan liefert ein Ergebnis');
+    Found := False;
+    for F in R.Findings do
+      if (F.Kind = fkFileReadError) and
+         (Pos('EAccessViolation', F.MissingVar) > 0) then
+        Found := True;
+    Assert.IsTrue(Found, 'die AV steht als Lesefehler-Fund im Ergebnis');
+  finally
+    R.Free;
+  end;
+end;
+
+{ TTestCrashFailFast }
+
+procedure TTestCrashFailFast.CountsCode_OnlySystemErrorsWithoutStackOverflow;
+begin
+  Assert.IsTrue(FailFastCountsCode($C0000005), 'Zugriffsverletzung');
+  Assert.IsTrue(FailFastCountsCode($C000001D), 'ungueltiger Befehl');
+  Assert.IsTrue(FailFastCountsCode($C0000096), 'privilegierter Befehl');
+  Assert.IsFalse(FailFastCountsCode($C00000FD), 'Stapelueberlauf nie');
+  Assert.IsFalse(FailFastCountsCode($0EEDFADE), 'Delphi-raise nie');
+  Assert.IsFalse(FailFastCountsCode($E06D7363), 'C++-Ausnahme (Kunden-Bit)');
+  Assert.IsFalse(FailFastCountsCode($80000003), 'Haltepunkt (Warnung)');
+  Assert.IsFalse(FailFastCountsCode($40010006), 'OutputDebugString (Info)');
+  Assert.IsFalse(FailFastCountsCode(0), 'Erfolg');
+end;
+
+procedure TTestCrashFailFast.AvalancheStep_FiresAfterLimitWithinWindow;
+var
+  State : TFailFastAvalanche;
+  I     : Integer;
+begin
+  State := Default(TFailFastAvalanche);
+  for I := 1 to FAILFAST_AVALANCHE_LIMIT do
+    Assert.IsFalse(FailFastAvalancheStep(State, 5000 + UInt64(I)),
+      Format('Ausnahme %d von %d loest nicht aus', [I, FAILFAST_AVALANCHE_LIMIT]));
+  // Noch im Fenster (erste Ausnahme bei 5001, Fenster 1000 ms).
+  Assert.IsTrue(FailFastAvalancheStep(State,
+    5001 + FAILFAST_AVALANCHE_WINDOW_MS - 1),
+    'die erste Ausnahme ueber dem Limit im Fenster loest aus');
+end;
+
+procedure TTestCrashFailFast.AvalancheStep_NewWindowResetsCount;
+var
+  State : TFailFastAvalanche;
+  I     : Integer;
+begin
+  State := Default(TFailFastAvalanche);
+  for I := 1 to FAILFAST_AVALANCHE_LIMIT do
+    FailFastAvalancheStep(State, 1000);
+  // Genau eine Fensterlaenge spaeter: neues Fenster, Zaehler wieder 1.
+  Assert.IsFalse(FailFastAvalancheStep(State,
+    1000 + FAILFAST_AVALANCHE_WINDOW_MS), 'neues Fenster loest nicht aus');
+  Assert.AreEqual<Integer>(1, State.Count, 'Zaehler neu begonnen');
+  Assert.AreEqual<UInt64>(1000 + FAILFAST_AVALANCHE_WINDOW_MS,
+    State.WindowStart, 'Fenster beginnt bei der neuen Ausnahme');
+  // Eine Lawine ueber laengere Zeit, aber langsamer als das Limit: nie.
+  State := Default(TFailFastAvalanche);
+  for I := 1 to 10 * FAILFAST_AVALANCHE_LIMIT do
+    Assert.IsFalse(FailFastAvalancheStep(State, UInt64(I) * 25),
+      'je 25 ms eine Ausnahme bleibt unter 50 je Sekunde');
+end;
+
+procedure TTestCrashFailFast.HeapManagerFault_InsideMemoryManagerOnly;
+var
+  MM : TMemoryManagerEx;
+begin
+  GetMemoryManager(MM);
+  Assert.IsTrue(IsHeapManagerFault(@MM.GetMem), 'Einsprung GetMem');
+  Assert.IsTrue(IsHeapManagerFault(PByte(@MM.GetMem) + 4),
+    'Befehl in GetMem (wie System.SysGetMem+$5E im Dump)');
+  Assert.IsTrue(IsHeapManagerFault(PByte(@MM.FreeMem) + 4), 'in FreeMem');
+  Assert.IsTrue(IsHeapManagerFault(PByte(@MM.ReallocMem) + 4), 'in ReallocMem');
+  Assert.IsFalse(IsHeapManagerFault(@CrashDiagModuleBase),
+    'eine Routine ausserhalb der Speicherverwaltung');
+  Assert.IsFalse(IsHeapManagerFault(@TTestCrashFailFast.DisabledBy_SwitchValues),
+    'eine Testmethode');
+  Assert.IsFalse(IsHeapManagerFault(nil), 'nil');
+end;
+
+procedure TTestCrashFailFast.DisabledBy_SwitchValues;
+begin
+  Assert.IsTrue(FailFastDisabledBy('1'), '1');
+  Assert.IsTrue(FailFastDisabledBy(' on '), 'on (getrimmt)');
+  Assert.IsTrue(FailFastDisabledBy('TRUE'), 'TRUE');
+  Assert.IsTrue(FailFastDisabledBy('ja'), 'ja');
+  Assert.IsFalse(FailFastDisabledBy(''), 'leer = Handler aktiv');
+  Assert.IsFalse(FailFastDisabledBy('0'), '0');
+  Assert.IsFalse(FailFastDisabledBy('off'), 'off');
+  Assert.IsFalse(FailFastDisabledBy('vielleicht'), 'unbekannt = aktiv');
+end;
+
+procedure TTestCrashFailFast.BuildLine_HeapAndAvalanche;
+var
+  Line : TFailFastLine;
+  Len  : Integer;
+  Text : AnsiString;
+  Hex  : string;
+  Mod2 : string;
+begin
+  Hex := IntToHex(UInt64($1234), SizeOf(Pointer) * 2);
+  Len := FailFastBuildLine(FAILFAST_REASON_HEAP, $C0000005, 'SCA.CLI.exe',
+    $1234, Line);
+  SetString(Text, PAnsiChar(@Line[0]), Len);
+  Assert.AreEqual<string>('SCA fail-fast: hardware exception inside the ' +
+    'memory manager (NT status $C0000005 at SCA.CLI.exe+$' + Hex + '). ' +
+    'Memory is corrupted; the process ends now and Windows Error Reporting ' +
+    'writes the crash dump. Please report it.'#13#10, string(Text),
+    'Ausloeser 1, vollstaendige Zeile');
+  Len := FailFastBuildLine(FAILFAST_REASON_AVALANCHE, $C000001D, nil, 0, Line);
+  SetString(Text, PAnsiChar(@Line[0]), Len);
+  Assert.IsTrue(Pos('more than 50 hardware exceptions within 1000 ms on one ' +
+    'thread (NT status $C000001D at ?+$', string(Text)) > 0,
+    'Ausloeser 2, ohne Modul: ' + string(Text));
+  Mod2 := 'M' + #$00FC + 'll.dll';
+  Len := FailFastBuildLine(FAILFAST_REASON_HEAP, $C0000005, PWideChar(Mod2),
+    0, Line);
+  SetString(Text, PAnsiChar(@Line[0]), Len);
+  Assert.IsTrue(Pos(' at M?ll.dll+$', string(Text)) > 0,
+    'Nicht-ASCII wird ?: ' + string(Text));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TTestEngineApi);
+  TDUnitX.RegisterTestFixture(TTestCrashFailFast);
 
 end.

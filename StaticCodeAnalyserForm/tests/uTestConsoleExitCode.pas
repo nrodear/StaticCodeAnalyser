@@ -121,6 +121,9 @@ type
     // E4c (Review m4): gescheiterte Thread-Erzeugung mit --parallel nennt
     // den naeheren Ausweg (weniger Worker), sonst keine Zeile.
     [Test] procedure ThreadErzeugung_MitParallel_NenntWorker;
+    // S2 (2026-12-16): Abbruch an beschaedigtem Speicher (AV auf hoher
+    // Adresse) - eigene Zeile mit Bitte um Meldung, KEIN Speicher-Ausweg.
+    [Test] procedure SpeicherSchaden_EigenerHinweis;
   end;
 
 implementation
@@ -709,6 +712,39 @@ begin
     E.Free;
   end;
   Assert.AreEqual('', TConsoleRunner.ParallelThreadHint(nil, True), 'nil');
+end;
+
+procedure TTestToolErrorHint.SpeicherSchaden_EigenerHinweis;
+var
+  Rec  : System.TExceptionRecord;
+  E    : EAccessViolation;
+  Hint : string;
+begin
+  // AV wie aus einer Hardware-Ausnahme: Satz mit Zieladresse (Parameter 1).
+  FillChar(Rec, SizeOf(Rec), 0);
+  Rec.ExceptionCode := $C0000005;
+  Rec.NumberParameters := 2;
+  Rec.ExceptionInformation[1] := NativeUInt($7FFE1234);
+  E := EAccessViolation.Create('Test-AV');
+  try
+    {$WARN SYMBOL_PLATFORM OFF}
+    E.ExceptionRecord := @Rec;
+    {$WARN SYMBOL_PLATFORM ON}
+    Hint := TConsoleRunner.MemoryCorruptionHint(E);
+    Assert.IsTrue(Pos('corrupted memory', Hint) > 0,
+      'die Zeile nennt den Speicherschaden: ' + Hint);
+    Assert.IsTrue(Pos('SCA_CRASH_STACK', Hint) > 0,
+      'und den Weg zum Stapel: ' + Hint);
+    Assert.AreEqual('', TConsoleRunner.ToolErrorHint(E.ClassType),
+      'kein Speicher-erschoepft-Ausweg fuer eine AV');
+    // nil-Dereferenz: kein Speicherschaden, keine Zeile.
+    Rec.ExceptionInformation[1] := 8;
+    Assert.AreEqual('', TConsoleRunner.MemoryCorruptionHint(E),
+      'nil-Dereferenz: keine Zeile');
+  finally
+    E.Free;
+  end;
+  Assert.AreEqual('', TConsoleRunner.MemoryCorruptionHint(nil), 'nil');
 end;
 
 initialization

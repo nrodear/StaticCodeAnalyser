@@ -71,6 +71,11 @@ type
   // die Projekt-/Gruppen-Datei liefert).
   TBulkScanKind = (bkAll, bkCurrent, bkChanged);
 
+  // Teilfall eines Abbruchs (FFatal): erschoepfter Speicher (E2/E3) oder -
+  // S2 (2026-12-16) - beschaedigter Speicher (uCrashDiag.
+  // IsMemoryCorruptionFault); bfcOther = erschoepfter Stapel.
+  TBulkFatalCause = (bfcOther, bfcOutOfMemory, bfcCorruption);
+
   // Worker-Thread fuer genau einen Scan-Request. NICHT selbstfreigebend -
   // FreeOnTerminate ist aus (Welle 1b), Eigentuemer ist GBulkWorkers;
   // ReapBulkWorkers/JoinAllBulkWorkers geben ihn frei. Nach Detach durch
@@ -98,7 +103,7 @@ type
     // E3 (2026-11-14): Abbruch an erschoepftem Stapel oder Speicher
     // (IsFatalScanException). Das Teilergebnis ist dann schon verworfen.
     FFatal     : Boolean;
-    FOutOfMemory : Boolean;   // Teilfall von FFatal: EOutOfMemory
+    FFatalCause : TBulkFatalCause;   // Teilfall von FFatal (Meldung)
     // Dateizahl fuer die Abbruch-Meldung (E2): Walk-Zaehler (Total < 0)
     // bzw. Gesamtzahl der Datei-Phase. Nur der Worker schreibt, der UI-
     // Thread liest nach Synchronize.
@@ -224,6 +229,17 @@ var
   // ohne Join) und schliesst das Selbst-Free-Epilog-Fenster (kein
   // FreeOnTerminate-Destroy in Package-Code mehr). Main-Thread-only.
   GBulkWorkers : TList<TThread> = nil;
+
+// Teilfall eines Scan-Abbruchs fuer die Meldung (ReportFatalAbort).
+function FatalCauseOf(E: Exception): TBulkFatalCause;
+begin
+  if E is EOutOfMemory then
+    Result := bfcOutOfMemory
+  else if IsMemoryCorruptionFault(E) then   // S2 (2026-12-16)
+    Result := bfcCorruption
+  else
+    Result := bfcOther;
+end;
 
 procedure ReapBulkWorkers;
 var
@@ -456,7 +472,7 @@ begin
         if IsFatalScanException(E) then
         begin
           FFatal       := True;
-          FOutOfMemory := E is EOutOfMemory;
+          FFatalCause  := FatalCauseOf(E);
           FreeAndNil(FFindings);
         end;
         FErrorMsg := E.Message;
@@ -754,7 +770,7 @@ var
 begin
   // Speicher: im Worker gemerkt, oder die Uebergabe scheiterte an
   // EOutOfMemory (HandleScanDone, FFatal dort False).
-  Memory := AWorker.FOutOfMemory or not AWorker.FFatal;
+  Memory := (AWorker.FFatalCause = bfcOutOfMemory) or not AWorker.FFatal;
   if Assigned(FOnDiscardResults) then
     try
       // Kurzer Grund fuer die Platzhalterzeile des leeren Docks (Review-
@@ -787,6 +803,14 @@ begin
         'partial results discarded. Narrow the folder or use the 64-bit ' +
         'command line (StaticCodeAnalyser.d12.exe --path ...).');
   end
+  else if AWorker.FFatalCause = bfcCorruption then
+    // S2 (2026-12-16): AV auf hoher Adresse, ungueltiger Zeiger oder
+    // privilegierter Befehl - der Scan ist abgebrochen, aber der Speicher
+    // der IDE kann beschaedigt sein. Kein Absturz, sondern der Rat, zu
+    // sichern und neu zu starten.
+    Msg := _('Analysis error: ') + AWorker.FErrorMsg + ' ' +
+      _('The memory of the IDE may be damaged - save your work and ' +
+        'restart the IDE.')
   else
     // Erschoepfter Stapel: verworfen wie oben, Meldung wie bisher.
     Msg := _('Analysis error: ') + AWorker.FErrorMsg;
