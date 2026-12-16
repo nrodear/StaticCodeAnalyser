@@ -42,6 +42,7 @@ type
     [Test] procedure Minor11_AdoParameters;
     [Test] procedure VerdachtB_LimitOffset_OnlyIntToStr;
     [Test] procedure VerdachtC_QuestionMark_Refused;
+    [Test] procedure FilterTextTarget_NoParameterTemplate;
   end;
 
 implementation
@@ -561,6 +562,22 @@ begin
   // Ein '?' in einem SQL-String ist Text.
   Assert.IsTrue(Pos('AND b = :X', Ok(Req([Target('Q.SQL.Text'),
     Lit('''SELECT * FROM t WHERE a = ''''?'''' AND b = '''), Op('X')]))) > 0);
+end;
+
+procedure TTestRdxSqlGuards.FilterTextTarget_NoParameterTemplate;
+begin
+  // Review 2026-12-16: ServerFilter (FPC SQLDB) und FilterSQL (Devart)
+  // sind WHERE-Text ohne Parameterkanal - keine Vorlage mit ':Name', auch
+  // nicht fuer ein Bruchstueck, das mit einer Klausel beginnt.
+  AssertRefused(Req([Target('SQLQuery1.ServerFilter'),
+    Lit('''AND Name = '''''''), Op('Edit1.Text'), Lit('''''''''')]),
+    'ServerFilter');
+  AssertRefused(Req([Target('UniQuery1.FilterSQL'),
+    Lit('''AND Name = '''''''), Op('Edit1.Text'), Lit('''''''''')]),
+    'FilterSQL');
+  // Dasselbe Bruchstueck an einem SQL-Ziel bekommt die Vorlage weiter.
+  Assert.IsTrue(Pos('AND Name = :Edit1Text', Ok(Req([Target('Q.SQL.Add'),
+    Lit('''AND Name = '''''''), Op('Edit1.Text'), Lit('''''''''')]))) > 0);
 end;
 
 initialization

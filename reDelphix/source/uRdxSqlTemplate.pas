@@ -287,6 +287,12 @@ const
   R_OPEN_STRING = 'SQL string around ''%s'' does not close - no template';
   R_NO_CHANNEL  = '%s() binds no parameters (no FireDAC connection proven) '
     + '- use a query object with ParamByName';
+  // Review 2026-12-16: '<X>.ServerFilter :=' (FPC SQLDB) und '<X>.FilterSQL
+  // :=' (Devart) sind seit 2026-12-11 Ziele von SCA003 - ein WHERE-Text,
+  // kein Parameterkanal (uRdxSqlTemplate.FilterTextMember).
+  R_FILTER_TEXT = '%s takes a WHERE condition as plain text - the template '
+    + 'cannot bind a parameter there; mask the value with QuotedStr or put '
+    + 'the condition into the SQL text of the query';
   R_PLACEHOLDER = 'the SQL text already carries the placeholder :%s - the '
     + 'order of the values for ExecSQL is unclear';
   R_ARGUMENT    = 'call with several arguments - no template';
@@ -2182,6 +2188,28 @@ begin
     Result[i + 1] := ASegs[i];
 end;
 
+// Das letzte Glied eines Ziels '<X>.ServerFilter' bzw. '<X>.FilterSQL' wie
+// geschrieben, sonst ''. Beide nehmen eine WHERE-Bedingung als Text:
+// FPC SQLDB setzt ServerFilter woertlich in das SELECT (sqldb.pp,
+// TCustomSQLQuery.AddFilter) und liest Parameter nur aus SQL.Text
+// (TCustomSQLStatement.OnChangeSQL: ParseSQL(FSQL.Text)) - ein ':name' im
+// ServerFilter bekaeme nie einen TParam. Fuer Devart FilterSQL liegt hier
+// keine Quelle vor; ohne Beleg fuer einen Parameterkanal bietet die Vorlage
+// dort ebenfalls nichts an (Review 2026-12-16).
+function FilterTextMember(const ATarget: string): string;
+var
+  T : string;
+  p : Integer;
+begin
+  Result := '';
+  T := Trim(ATarget);
+  p := LastDelimiter('.', T);
+  if p = 0 then Exit;
+  T := Copy(T, p + 1, MaxInt);
+  if SameText(T, 'ServerFilter') or SameText(T, 'FilterSQL') then
+    Result := T;
+end;
+
 function BuildSqlTemplate(const AReq: TRdxSqlRequest;
   out AResult: TRdxSqlTemplate): Boolean;
 var
@@ -2192,6 +2220,11 @@ var
 begin
   Result := False;
   AResult := Default(TRdxSqlTemplate);
+  if not AReq.IsCall and (FilterTextMember(AReq.Target) <> '') then
+  begin
+    AResult.Reason := _(R_FILTER_TEXT, [FilterTextMember(AReq.Target)]);
+    Exit;
+  end;
   S := Default(TSqlScan);
   AResult.Reason := SegsOf(AReq, S.Segs, Count);
   if AResult.Reason <> '' then Exit;

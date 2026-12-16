@@ -1,26 +1,36 @@
 unit uRdxFilterTemplate;
 
-// reDelphix - Editorhilfe SCA218 DataSetFilterInjection, die Vorlagen der
-// Raenge 2 bis 4 (Konzept_FilterInjection_2026-12-11, Kapitel 5.2-5.4):
-// nur Text fuer die Zwischenablage, geschrieben wird nichts (wie die
-// SQL-Vorlage zu SCA003). OHNE ToolsAPI und ohne Parser - laeuft im
-// FPC-Pruefstand; das Rezept des Anbieters (uRdxActionCore.
-// AddFilterTemplates) reicht nur Fund und Zeilen durch.
+// reDelphix - Editorhilfe SCA218 DataSetFilterInjection, die Vorlagen
+// (Konzept_FilterInjection_2026-12-11, Kapitel 5.2 und 5.4): nur Text fuer
+// die Zwischenablage, geschrieben wird nichts. OHNE ToolsAPI und ohne
+// Parser - laeuft im FPC-Pruefstand; das Rezept des Anbieters
+// (uRdxActionCore.AddFilterTemplates) reicht nur Fund und Zeilen durch.
 //
-// WARUM NUR VORLAGEN: es gibt keine parametrisierten Filter. Der saubere
-// Weg ohne Ausdrucks-Parser ist OnFilterRecord mit typisiertem Vergleich -
-// er braucht aber ein Feld in der Klasse, eine Ereignis-Methode und die
-// Verdrahtung im Objektinspektor (DFM), drei Stellen in zwei Dateien. Die
-// Bedingung ins SQL mit Parameter haengt vom vorhandenen SELECT (WHERE schon
-// da?) und vom Ladeverhalten ab. Locate/SetRange haben eine andere
-// Bedeutung (ein Datensatz bzw. ein Indexbereich statt einer Menge).
+// WARUM NUR VORLAGEN: es gibt keine parametrisierten Filter - TDataSet.
+// Filter ist ein Text (Data.DB: 'property Filter: string'), kein Objekt
+// mit Parametern. Der saubere Weg ohne Ausdrucks-Parser ist OnFilterRecord
+// mit typisiertem Vergleich - er braucht aber ein Feld in der Klasse, eine
+// Ereignis-Methode und die Verdrahtung im Objektinspektor (DFM), drei
+// Stellen in zwei Dateien. Locate/SetRange haben eine andere Bedeutung
+// (ein Datensatz bzw. ein Indexbereich statt einer Menge).
 //
-// DIE DREI VORLAGEN
+// KEINE SQL-VORLAGE MEHR (Review 2026-12-16, Nico): bis dahin gab es einen
+// dritten Eintrag '<Empfaenger>.SQL.Add(''WHERE ..'')' mit ParamByName. Er
+// bot am Filter eine Parameter-Loesung an, die es dort nicht gibt: eine
+// Tabellen-Komponente (TFDTable, TADOTable, TTable) und ein Empfaenger
+// unbekannter Klasse haben kein SQL, TADODataSet hat CommandText statt SQL,
+// und SQL.Add haengt bei jedem Lauf der Routine ein weiteres WHERE an. Die
+// Bedingung als Parameter in die Abfrage zu legen ist ein Umbau der
+// Abfrage, keine Umstellung des Filters.
+//
+// DIE ZWEI VORLAGEN
 //   OnFilterRecord  der Filtertext (Literale samt Operanden, auch die
 //                   Format-Form) wird mit der Filter-Grammatik gelesen:
 //                   Feld (auch [..] und ".."), =, <>, <, >, <=, >=, LIKE,
 //                   IS [NOT] NULL, AND/OR/NOT, Klammern. LIKE 'x%'/'x*' ->
-//                   StartsText, '%x%' -> ContainsText, '%x' -> EndsText.
+//                   StartsText, '%x%' -> ContainsText, '%x' -> EndsText -
+//                   mit einer Kommentarzeile, dass die drei Gross/Klein
+//                   ignorieren (E5; LIKE ohne foCaseInsensitive ist genau).
 //                   Je Wert ein Feld FFilter<Feldname>; verraet die Wertform
 //                   den Typ (IntToStr/FloatToStr/DateToStr), vergleicht die
 //                   Vorlage typisiert (AsInteger/AsFloat/AsDateTime), sonst
@@ -29,18 +39,14 @@ unit uRdxFilterTemplate;
 //                   mitten im Muster: keine Vorlage, Grund im Menue. Bei der
 //                   Server-Variante (TFDTable, Live Data Window) sagt die
 //                   Vorlage, dass das Ereignis nur lokal wirkt.
-//   SQL             '<Empfaenger>.SQL.Add(''WHERE ..'')' mit Parametern
-//                   ueber BuildSqlTemplate (uRdxSqlTemplate: Wert-Positionen,
-//                   LIKE-String als Ganzes, Namen, Konstanten, ADO-Nachweis
-//                   ueber AddSqlFacts) plus Kommentar zum Umbau (AND, falls
-//                   schon WHERE; Filtered := False; Open). Nur fuer eine
-//                   Query (Klasse mit 'Query' oder 'Table' im Namen oder
-//                   unbekannt) - nicht fuer Speichertabellen
-//                   (TFDMemTable, TClientDataSet ...). Bei der Server-
-//                   Variante steht sie VOR OnFilterRecord.
 //   Locate          nur bei EINER exakten Gleichheit Feld = Wert:
-//                   'Locate(..)' und als Kommentar IndexFieldNames +
-//                   SetRange.
+//                   'Locate(..)' (TDataSet.Locate, Data.DB). Die Kommentar-
+//                   zeilen IndexFieldNames + SetRange nur, wenn die
+//                   bewiesene Klasse (FA_TYPE) SetRange hat: FireDAC
+//                   (TFD..), TClientDataSet/TSimpleDataSet und BDE-TTable
+//                   (E4, Nico 2026-12-16). ADO hat kein SetRange
+//                   (Data.Win.ADODB), eine Klasse ohne Beweis bekommt die
+//                   Zeilen nicht.
 
 interface
 
@@ -69,14 +75,12 @@ const
     + 'Inspector:';
   T_FT_TEXT_COMPARE = 'compares as text - for numbers or dates use '
     + 'AsInteger, AsFloat or AsDateTime';
+  T_FT_CASE = 'StartsText, ContainsText and EndsText ignore case - if '
+    + 'foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr';
   T_FT_INSTEAD = 'Instead of the Filter line:';
   T_FT_REFILTER = 'switching it on again evaluates the filter';
   T_FT_LOCAL = 'OnFilterRecord works only locally - %s fetches all rows '
     + 'first';
-  T_FT_SQL_HEAD = 'Append to the SELECT of %s (AND instead of WHERE if it '
-    + 'has a WHERE already) and remove the Filter line:';
-  T_FT_SQL_TABLE = '%s is a table component - this needs a query component';
-  T_FT_SQL_OPEN = 'or Refresh, if it is open already';
   T_FT_LOCATE_HEAD = 'One record instead of a filtered set - only if that is '
     + 'what the code needs:';
   T_FT_LOCATE_RANGE = 'or with an index and a range:';
@@ -88,7 +92,7 @@ const
     + '- a template in the clipboard';
 
 type
-  TRdxFilterOfferKind = (fokFilterRecord, fokSql, fokLocate);
+  TRdxFilterOfferKind = (fokFilterRecord, fokLocate);
 
   // Eine Vorlage: Ok mit Text und Hinweis, sonst der Grund.
   TRdxFilterOffer = record
@@ -105,37 +109,30 @@ type
     Line      : Integer;
     Args      : TFixArgs;          // FA_TYPE, FA_EXPR, FA_FORM, Col
     Variant   : string;            // TLeakFinding.LeakVariant
-    UsesNames : TArray<string>;    // fuer den ADO-/FireDAC-Nachweis
-    InWith    : Boolean;           // die Zeile steht in einem with-Block
   end;
 
   TRdxFilterTemplate = class
   public
     // Die Eintraege in der Reihenfolge des Menues (Kopf der Unit):
-    // OnFilterRecord immer (Vorlage oder Grund), SQL nur fuer eine Query,
-    // Locate nur bei einer einzelnen Gleichheit; Server-Variante: SQL vor
-    // OnFilterRecord.
+    // OnFilterRecord immer (Vorlage oder Grund), Locate nur bei einer
+    // einzelnen Gleichheit.
     class function Offers(AMap: TRdxCodeMap;
       const AReq: TRdxFilterRequest): TRdxFilterOffers; static;
     class function FilterRecord(AMap: TRdxCodeMap;
       const AReq: TRdxFilterRequest): TRdxFilterOffer; static;
-    class function SqlCondition(AMap: TRdxCodeMap;
-      const AReq: TRdxFilterRequest): TRdxFilterOffer; static;
     // Ok = False ohne Grund, wenn es keine einzelne Gleichheit ist.
     class function LocateCall(AMap: TRdxCodeMap;
       const AReq: TRdxFilterRequest): TRdxFilterOffer; static;
-    // Bekommt der Empfaenger die SQL-Vorlage? '' (unbekannt) ja.
-    class function IsQueryType(const ATypeName: string): Boolean; static;
+    // Hat die bewiesene Klasse SetRange/IndexFieldNames? '' (unbekannt)
+    // und jede Klasse ohne Beleg: nein.
+    class function HasSetRange(const ATypeName: string): Boolean; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  uRefactorInfo,        // ROLE_TARGET, ROLE_LITERAL, ROLE_OPERAND
-  uRdxRecipes,          // TRdxParts, MakePart, EncodeLiteral
-  uRdxSqlTemplate,      // BuildSqlTemplate, SqlHintOf
-  uRdxSqlFacts,         // AddSqlFacts
+  uRdxRecipes,          // EncodeLiteral
   uRdxBlocks,           // BeginBodyAround
   uRdxFilterQuoteFix,   // ReadStatement, FormatSpecsOf
   uRdxText;             // _()
@@ -148,8 +145,18 @@ const
   VARIANT_SERVER = 'server';
   CLASS_FALLBACK = 'TForm1';
   FIELD_PREFIX = 'FFilter';
-  NO_QUERY_PARTS: array[0..6] of string = ('memtable', 'memdata', 'memory',
-    'clientdataset', 'simpledataset', 'virtualtable', 'bufdataset');
+  // Klassen mit SetRange und IndexFieldNames - nur, was an der lokalen
+  // RAD-Studio-Installation belegt ist (Review 2026-12-16): Datasnap.
+  // DBClient (TCustomClientDataSet.SetRange, Quelle) und FireDAC.Comp.
+  // DataSet (TFDDataSet.SetRange, Symbol in der .dcu - alle TFD-Datasets
+  // erben es). NICHT: ADO (TCustomADODataSet hat Seek und IndexFieldNames,
+  // kein SetRange - Quelle Data.Win.ADODB). BDE-TTable (TTable.SetRange,
+  // Bde.DBTables): Quelle und .dcu liegen hier nicht vor, die Zeile steht
+  // auf Nicos Entscheid (E4, 2026-12-16). IBX, Devart, Zeos: nicht in der
+  // Liste.
+  SET_RANGE_CLASSES: array[0..3] of string = ('tclientdataset',
+    'tcustomclientdataset', 'tsimpledataset', 'ttable');
+  SET_RANGE_PREFIX = 'tfd';
   // Wertformen, die den Typ verraten: Kopf, Typ des Felds, Zugriff.
   TYPED_HEADS: array[0..3] of string = ('inttostr(', 'floattostr(',
     'datetostr(', 'datetimetostr(');
@@ -234,15 +241,20 @@ begin
     Result := Result + ' + ' + Lit(APost);
 end;
 
-class function TRdxFilterTemplate.IsQueryType(const ATypeName: string): Boolean;
+class function TRdxFilterTemplate.HasSetRange(const ATypeName: string): Boolean;
 var
-  Low, P : string;
+  Low, C : string;
+  p      : Integer;
 begin
-  Low := LowerCase(ATypeName);
-  if Low = '' then Exit(True);
-  for P in NO_QUERY_PARTS do
-    if Pos(P, Low) > 0 then Exit(False);
-  Result := (Pos('query', Low) > 0) or (Pos('table', Low) > 0);
+  // Der Klassenname ohne Unit-Praefix ('FireDAC.Comp.Client.TFDQuery').
+  Low := LowerCase(Trim(ATypeName));
+  p := LastDelimiter('.', Low);
+  if p > 0 then
+    Low := Copy(Low, p + 1, MaxInt);
+  if StartsWithText(Low, SET_RANGE_PREFIX) then Exit(True);
+  for C in SET_RANGE_CLASSES do
+    if Low = C then Exit(True);
+  Result := False;
 end;
 
 { ---- Der Filtertext ---- }
@@ -929,6 +941,8 @@ begin
   AddLine(L, 'begin');
   if P.TextCompare then
     AddLine(L, '  // ' + _(T_FT_TEXT_COMPARE));
+  if P.NeedStrUtil then
+    AddLine(L, '  // ' + _(T_FT_CASE));
   AddLine(L, '  Accept := ' + P.Accept + ';');
   AddLine(L, 'end;');
   AddLine(L, '// 3) ' + _(T_FT_INSTEAD));
@@ -946,165 +960,6 @@ begin
     Result.Hint := _(H_FT_LOCAL)
   else
     Result.Hint := _(H_FT_TEMPLATE);
-  Result.Ok := True;
-end;
-
-// Die Teile fuer BuildSqlTemplate: Ziel, dann die Glieder der Anweisung
-// (die Format-Form zerlegt in Text und Argumente); das erste Literal
-// beginnt mit 'WHERE '.
-function SqlPartsOf(const AStmt: TRdxFilterStmt; out AParts: TRdxParts;
-  out AReason: string): Boolean;
-var
-  T      : TRdxFilterTerm;
-  Specs  : TRdxFormatSpecs;
-  Pv, Sg : string;
-  i, k   : Integer;
-  First  : Boolean;
-
-  procedure AddPart(const ARole, AText: string);
-  begin
-    SetLength(AParts, Length(AParts) + 1);
-    if ARole = ROLE_LITERAL then
-      AParts[High(AParts)] := TRdxRecipes.MakePart(ARole, AText, rvString)
-    else
-      AParts[High(AParts)] := TRdxRecipes.MakePart(ARole, AText);
-  end;
-
-  procedure AddText(const AValue: string);
-  begin
-    if First then
-    begin
-      AddPart(ROLE_LITERAL, Lit('WHERE ' + AValue));
-      First := False;
-    end
-    else if AValue <> '' then
-      AddPart(ROLE_LITERAL, Lit(AValue));
-  end;
-
-begin
-  Result := False;
-  AReason := '';
-  AParts := nil;
-  AddPart(ROLE_TARGET, AStmt.Receiver + '.SQL.Add');
-  First := True;
-  if not AStmt.IsFormat then
-  begin
-    for T in AStmt.Terms do
-      if T.IsLiteral then
-      begin
-        if First then
-          AddText(T.Value)
-        else
-          AddPart(ROLE_LITERAL, T.Text);
-      end
-      else if T.CharQuote then
-        AddText(QUOTE)
-      else
-      begin
-        if First then AddText('');
-        AddPart(ROLE_OPERAND, T.Text);
-      end;
-    Exit(True);
-  end;
-  Pv := AStmt.Pattern.Value;
-  if not TRdxFilterQuoteFix.FormatSpecsOf(Pv, Specs)
-     or (Length(Specs) <> Length(AStmt.Args)) then
-  begin
-    AReason := _(R_FT_FORMAT);
-    Exit;
-  end;
-  Sg := '';
-  i := 1;
-  k := 0;
-  while i <= Length(Pv) do
-  begin
-    if (k <= High(Specs)) and (i = Specs[k].Start) then
-    begin
-      if not Specs[k].Plain or not CharInSet(Specs[k].Kind, ['s', 'd']) then
-      begin
-        AReason := _(R_FT_FORMAT);
-        Exit;
-      end;
-      AddText(Sg);
-      Sg := '';
-      if Specs[k].Kind = 'd' then
-        AddPart(ROLE_OPERAND, 'IntToStr(' + AStmt.Args[k].Text + ')')
-      else
-        AddPart(ROLE_OPERAND, AStmt.Args[k].Text);
-      Inc(i, Specs[k].Len);
-      Inc(k);
-      Continue;
-    end;
-    Sg := Sg + Pv[i];
-    if (Pv[i] = '%') and (CharAt(Pv, i + 1) = '%') then
-      Inc(i);
-    Inc(i);
-  end;
-  if (Sg <> '') or First then
-    AddText(Sg);
-  Result := True;
-end;
-
-class function TRdxFilterTemplate.SqlCondition(AMap: TRdxCodeMap;
-  const AReq: TRdxFilterRequest): TRdxFilterOffer;
-var
-  Stmt     : TRdxFilterStmt;
-  Req      : TRdxSqlRequest;
-  Built    : TRdxSqlTemplate;
-  L        : TArray<string>;
-  Form, Ex : string;
-  Why      : string;
-  i        : Integer;
-begin
-  Result := Default(TRdxFilterOffer);
-  Result.Kind := fokSql;
-  Form := AReq.Args.Get(FA_FORM);
-  Ex := AReq.Args.Get(FA_EXPR);
-  if Form = FORM_VAR then
-  begin
-    Result.Reason := _(R_FT_VAR, [Ex]);
-    Exit;
-  end;
-  if Form = FORM_WHOLE then
-  begin
-    Result.Reason := _(R_FT_WHOLE);
-    Exit;
-  end;
-  if not TRdxFilterQuoteFix.ReadStatement(AMap, AReq.Line, AReq.Args.Col,
-    Stmt, Why) then
-  begin
-    Result.Reason := Why;
-    Exit;
-  end;
-  Req := Default(TRdxSqlRequest);
-  if not SqlPartsOf(Stmt, Req.Parts, Why) then
-  begin
-    Result.Reason := Why;
-    Exit;
-  end;
-  Req.Target := Req.Parts[0].Text;
-  Req.IsCall := True;
-  Req.Indent := Stmt.Indent;
-  Req.InWith := AReq.InWith;
-  Req.UsesNames := AReq.UsesNames;
-  SetLength(Req.PartLines, Length(Req.Parts));
-  for i := 0 to High(Req.PartLines) do
-    Req.PartLines[i] := Stmt.Line;
-  AddSqlFacts(AMap, Req);
-  if not BuildSqlTemplate(Req, Built) then
-  begin
-    Result.Reason := Built.Reason;
-    Exit;
-  end;
-  L := nil;
-  AddLine(L, '// ' + _(T_FT_SQL_HEAD, [Stmt.Receiver]));
-  if Pos('table', LowerCase(AReq.Args.Get(FA_TYPE))) > 0 then
-    AddLine(L, '// ' + _(T_FT_SQL_TABLE, [Stmt.Receiver]));
-  AddLine(L, Built.Text);
-  AddLine(L, Stmt.Indent + Stmt.Receiver + '.Filtered := False;');
-  AddLine(L, Stmt.Indent + Stmt.Receiver + '.Open;   // ' + _(T_FT_SQL_OPEN));
-  Result.Template := JoinLines(L);
-  Result.Hint := SqlHintOf(Built);
   Result.Ok := True;
 end;
 
@@ -1126,10 +981,13 @@ begin
   AddLine(L, '// ' + _(T_FT_LOCATE_HEAD));
   AddLine(L, Stmt.Indent + Stmt.Receiver + '.Locate(' + F + ', ' + P.EqValue
     + ', []);');
-  AddLine(L, '// ' + _(T_FT_LOCATE_RANGE));
-  AddLine(L, '//   ' + Stmt.Receiver + '.IndexFieldNames := ' + F + ';');
-  AddLine(L, '//   ' + Stmt.Receiver + '.SetRange([' + P.EqValue + '], ['
-    + P.EqValue + ']);');
+  if HasSetRange(AReq.Args.Get(FA_TYPE)) then
+  begin
+    AddLine(L, '// ' + _(T_FT_LOCATE_RANGE));
+    AddLine(L, '//   ' + Stmt.Receiver + '.IndexFieldNames := ' + F + ';');
+    AddLine(L, '//   ' + Stmt.Receiver + '.SetRange([' + P.EqValue + '], ['
+      + P.EqValue + ']);');
+  end;
   Result.Template := JoinLines(L);
   Result.Hint := _(H_FT_LOCATE);
   Result.Ok := True;
@@ -1138,8 +996,7 @@ end;
 class function TRdxFilterTemplate.Offers(AMap: TRdxCodeMap;
   const AReq: TRdxFilterRequest): TRdxFilterOffers;
 var
-  Sql, Rec, Loc : TRdxFilterOffer;
-  HasSql        : Boolean;
+  Loc : TRdxFilterOffer;
 
   procedure Put(const AOffer: TRdxFilterOffer);
   begin
@@ -1150,16 +1007,8 @@ var
 begin
   Result := nil;
   if AMap = nil then Exit;
-  Rec := FilterRecord(AMap, AReq);
-  HasSql := IsQueryType(AReq.Args.Get(FA_TYPE));
-  if HasSql then
-    Sql := SqlCondition(AMap, AReq);
+  Put(FilterRecord(AMap, AReq));
   Loc := LocateCall(AMap, AReq);
-  if HasSql and (AReq.Variant = VARIANT_SERVER) then
-    Put(Sql);
-  Put(Rec);
-  if HasSql and (AReq.Variant <> VARIANT_SERVER) then
-    Put(Sql);
   if Loc.Ok then
     Put(Loc);
 end;

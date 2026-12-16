@@ -33,6 +33,9 @@ type
     [Test] procedure FDTable_WholeExpression_Reported;
     [Test] procedure FilterSqlAndServerFilter_GoToSca003;
     [Test] procedure SubFilterBeforeAnd_StillReported;
+    [Test] procedure ObjToString_Bare_ReportedWithFixArgs;
+    [Test] procedure Message_NoParameterAdvice;
+    [Test] procedure SqlQuery_FpcDialect_Reported;
   end;
 
   [TestFixture]
@@ -53,6 +56,8 @@ type
     [Test] procedure ForeignDeclaredClass_NoFinding;
     [Test] procedure IntFormatMask_NoFinding;
     [Test] procedure FieldNamePosition_NoFinding;
+    [Test] procedure NoFilterDataSets_NoFinding;
+    [Test] procedure SqlQuery_DelphiDialect_NoFinding;
   end;
 
 implementation
@@ -60,6 +65,7 @@ implementation
 uses
   System.SysUtils, System.Generics.Collections,
   uSCAConsts, uMethodd12, uFixArgs,
+  uStaticFiles,   // ScanDialect - TSQLQuery zaehlt nur unter dlFpc (E1)
   uTestFindingHelper;
 
 const
@@ -119,6 +125,134 @@ begin
 end;
 
 { TTestDataSetFilterInjection }
+
+procedure TTestDataSetFilterInjection.ObjToString_Bare_ReportedWithFixArgs;
+var
+  Src : string;
+  F   : TObjectList<TLeakFinding>;
+  Hit : TLeakFinding;
+begin
+  // Review 2026-12-16: ein Objekt mit .ToString ohne Filter-Quotes. Der
+  // Fund traegt die FixArgs, aus denen reDelphiX 'QuotedStr(Obj.ToString)'
+  // plant (uTestRdxFilterQuoteFix.Bare_ObjToString_Quoted).
+  Src := FormSrc('', 'var' + NL + '  Obj: TObject;' + NL,
+    '  FDQuery1.Filter := ''Name = '' + Obj.ToString;' + NL);
+  F := Analyze(Src);
+  try
+    AssertOne(F, Src, 'FDQuery1.Filter', Hit);
+    Assert.AreEqual('Obj.ToString', Hit.FixArgs.Get(FA_EXPR), 'FA_EXPR');
+    Assert.AreEqual('bare', Hit.FixArgs.Get(FA_FORM), 'nackter Wert');
+    Assert.AreEqual('=', Hit.FixArgs.Get(FA_OP), 'FA_OP');
+  finally
+    F.Free;
+  end;
+  // Dasselbe als Format-Argument und mit einem Funktionsaufruf.
+  Src := FormSrc('', 'var' + NL + '  Obj: TObject;' + NL,
+    '  FDQuery1.Filter := Format(''Name = %s'', [Obj.ToString]);' + NL);
+  F := Analyze(Src);
+  try
+    AssertOne(F, Src, 'FDQuery1.Filter', Hit);
+    Assert.AreEqual('Obj.ToString', Hit.FixArgs.Get(FA_EXPR), 'FA_EXPR Format');
+    Assert.AreEqual('format', Hit.FixArgs.Get(FA_FORM), 'Format-Form');
+  finally
+    F.Free;
+  end;
+  Src := FormSrc('', 'var' + NL + '  V: Variant;' + NL,
+    '  FDQuery1.Filter := ''Name = '' + VarToStr(V);' + NL);
+  F := Analyze(Src);
+  try
+    AssertOne(F, Src, 'FDQuery1.Filter', Hit);
+    Assert.AreEqual('VarToStr(V)', Hit.FixArgs.Get(FA_EXPR), 'FA_EXPR Aufruf');
+    Assert.AreEqual('bare', Hit.FixArgs.Get(FA_FORM), 'nackter Aufruf');
+  finally
+    F.Free;
+  end;
+end;
+
+procedure TTestDataSetFilterInjection.Message_NoParameterAdvice;
+var
+  Src : string;
+  F   : TObjectList<TLeakFinding>;
+  Hit : TLeakFinding;
+begin
+  // Review 2026-12-16: ein Filter kennt keine Parameter - weder die
+  // Client- noch die Server-Meldung empfiehlt eine Parameter-Loesung.
+  Src := FormSrc('', '',
+    '  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';' + NL);
+  F := Analyze(Src);
+  try
+    AssertOne(F, Src, 'FDQuery1.Filter', Hit);
+    Assert.IsFalse(Pos('param', LowerCase(Hit.MissingVar)) > 0, Hit.MissingVar);
+    Assert.IsTrue(Pos('QuotedStr', Hit.MissingVar) > 0, Hit.MissingVar);
+  finally
+    F.Free;
+  end;
+  Src := FormSrc('    Tab: TFDTable;' + NL, '',
+    '  Tab.Filter := ''Name = '''''' + Edit1.Text + '''''''';' + NL);
+  F := Analyze(Src);
+  try
+    AssertOne(F, Src, 'Tab.Filter', Hit);
+    Assert.IsFalse(Pos('param', LowerCase(Hit.MissingVar)) > 0, Hit.MissingVar);
+    Assert.IsTrue(Pos('OnFilterRecord', Hit.MissingVar) > 0, Hit.MissingVar);
+    // E2 (Nico 2026-12-16): geht der Filter ins SQL, reicht QuotedStr nicht
+    // bei jedem Server (MySQL-Backslash) - die server-Meldung nennt nur
+    // OnFilterRecord.
+    Assert.IsFalse(Pos('QuotedStr', Hit.MissingVar) > 0, Hit.MissingVar);
+  finally
+    F.Free;
+  end;
+end;
+
+procedure TTestDataSetFilterInjection.SqlQuery_FpcDialect_Reported;
+var
+  Src : string;
+  F   : TObjectList<TLeakFinding>;
+  Hit : TLeakFinding;
+  Alt : TSourceDialect;
+begin
+  // E1 (Nico 2026-12-16): unter FPC ist TSQLQuery die SQLDB-Klasse mit
+  // lokalem Filter - Fund; auch der eigene Nachfahre. Globaler View-State
+  // -> try/finally-Restaurierung.
+  Alt := TStaticFiles.ScanDialect;
+  TStaticFiles.ScanDialect := dlFpc;
+  try
+    Src := FormSrc('    Q: TSQLQuery;' + NL, '',
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL);
+    F := Analyze(Src);
+    try
+      AssertOne(F, Src, 'Q.Filter', Hit);
+      Assert.AreEqual('TSQLQuery', Hit.FixArgs.Get(FA_TYPE), 'FA_TYPE');
+      Assert.AreEqual('client', Hit.LeakVariant, 'Variante');
+    finally
+      F.Free;
+    end;
+    Src :=
+      'unit t;' + NL +
+      'interface' + NL +
+      'type' + NL +
+      '  TKundenQuery = class(TSQLQuery)' + NL +
+      '  end;' + NL +
+      '  TForm1 = class(TForm)' + NL +
+      '    Q: TKundenQuery;' + NL +
+      '    Edit1: TEdit;' + NL +
+      '    procedure Run;' + NL +
+      '  end;' + NL +
+      'implementation' + NL +
+      'procedure TForm1.Run;' + NL +
+      'begin' + NL +
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      'end;' + NL +
+      'end.';
+    F := Analyze(Src);
+    try
+      AssertOne(F, Src, 'Q.Filter', Hit);
+    finally
+      F.Free;
+    end;
+  finally
+    TStaticFiles.ScanDialect := Alt;
+  end;
+end;
 
 procedure TTestDataSetFilterInjection.Quoted_FDQueryField_HighWithFixArgs;
 var
@@ -575,6 +709,71 @@ begin
   AssertNone(FormSrc('    FCfg: TReportConfig;' + NL, '',
     '  FCfg.Filter := ''Name = '' + Edit1.Text;' + NL),
     'deklariert mit fremder Klasse, ohne Filtered-Indiz');
+end;
+
+procedure TTestDataSetFilterInjectionNeg.NoFilterDataSets_NoFinding;
+const
+  CLASSES: array[0..3] of string = ('TSQLDataSet', 'TSQLTable',
+    'TCustomSQLDataSet', 'TMemDataset');
+var
+  C : string;
+begin
+  // Review 2026-12-16: dbExpress ist unidirektional - 'Filter :=' wirft
+  // dort immer (Data.DB CheckBiDirectional); FPC-TMemDataset verwirft den
+  // Text. Kein Filterausdruck, kein SCA218 - auch nicht ueber das
+  // Filtered-Indiz.
+  for C in CLASSES do
+  begin
+    AssertNone(FormSrc('    DS: ' + C + ';' + NL, '',
+      '  DS.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL),
+      C + ' hat keinen Filter');
+    AssertNone(FormSrc('    DS: ' + C + ';' + NL, '',
+      '  DS.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      '  DS.Filtered := True;' + NL),
+      C + ' hat keinen Filter, auch mit Filtered');
+  end;
+end;
+
+procedure TTestDataSetFilterInjectionNeg.SqlQuery_DelphiDialect_NoFinding;
+var
+  Alt : TSourceDialect;
+begin
+  // E1 (Nico 2026-12-16): im Delphi-Dialekt ist TSQLQuery die dbExpress-
+  // Klasse - unidirektional, 'Filter :=' wirft. Kein SCA218, auch nicht
+  // ueber das Filtered-Indiz und nicht fuer einen Nachfahren in der Unit.
+  // Explizit dlDelphi (globaler View-State), danach zurueck.
+  Alt := TStaticFiles.ScanDialect;
+  TStaticFiles.ScanDialect := dlDelphi;
+  try
+    AssertNone(FormSrc('    Q: TSQLQuery;' + NL, '',
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL),
+      'TSQLQuery im Delphi-Dialekt');
+    AssertNone(FormSrc('    Q: TSQLQuery;' + NL, '',
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      '  Q.Filtered := True;' + NL),
+      'TSQLQuery im Delphi-Dialekt, auch mit Filtered');
+    AssertNone(
+      'unit t;' + NL +
+      'interface' + NL +
+      'type' + NL +
+      '  TKundenQuery = class(TSQLQuery)' + NL +
+      '  end;' + NL +
+      '  TForm1 = class(TForm)' + NL +
+      '    Q: TKundenQuery;' + NL +
+      '    Edit1: TEdit;' + NL +
+      '    procedure Run;' + NL +
+      '  end;' + NL +
+      'implementation' + NL +
+      'procedure TForm1.Run;' + NL +
+      'begin' + NL +
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      '  Q.Filtered := True;' + NL +
+      'end;' + NL +
+      'end.',
+      'Nachfahre von TSQLQuery im Delphi-Dialekt');
+  finally
+    TStaticFiles.ScanDialect := Alt;
+  end;
 end;
 
 procedure TTestDataSetFilterInjectionNeg.IntFormatMask_NoFinding;

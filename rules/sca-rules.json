@@ -5216,7 +5216,7 @@
       "kind": "DataSetFilterInjection",
       "name": "Dataset filter built from unescaped input",
       "shortDescription": "TDataSet.Filter is built by concatenation or Format with an operand that is not escaped (filter expression injection)",
-      "fullDescription": "A dataset filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable and others) is an expression that the client evaluates: FireDAC expression engine, Data.DBCommon TExprParser or the ADO cursor engine. An apostrophe in the input breaks the expression (EDatabaseError, EOleException), and input such as x' OR Name<>' widens the condition and shows rows the filter should hide (CWE-943). There are no parameterized filters. Safe ways: QuotedStr around the value (doubling the apostrophe is the valid escape in all three parsers), OnFilterRecord with a typed field comparison, Locate or SetRange, or the condition with a parameter in the SQL WHERE. Variant server: for a TFDTable in Live Data Window mode FireDAC puts the filter into the WHERE of the generated SELECT, so the input can reach the SQL. Proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant; confidence high with a user-input token such as Edit1.Text, else medium), Filtered/FilterOptions/OnFilterRecord set on the same receiver (medium), or only filter grammar in the literal (low, hidden by default). FilterSQL (Devart) and ServerFilter (FPC SQLDB) are SQL and reported by SCA003.",
+      "fullDescription": "A dataset filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable and others) is an expression that the client evaluates: FireDAC expression engine, Data.DBCommon TExprParser or the ADO cursor engine. An apostrophe in the input breaks the expression (EDatabaseError, EOleException), and input such as x' OR Name<>' widens the condition and shows rows the filter should hide (CWE-943). There are no parameterized filters: TDataSet.Filter is a plain string without a parameter channel. Safe ways: QuotedStr around the value (doubling the apostrophe is the valid escape in all three parsers) or OnFilterRecord with a typed field comparison; Locate finds one record instead of filtering. Variant server: for a TFDTable in Live Data Window mode FireDAC puts the filter into the WHERE of the generated SELECT, so the input can reach the SQL. There the message names only OnFilterRecord: in SQL the doubled apostrophe is not enough on a server that also reads the backslash as an escape (MySQL). Proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant; confidence high with a user-input token such as Edit1.Text, else medium), Filtered/FilterOptions/OnFilterRecord set on the same receiver (medium), or only filter grammar in the literal (low, hidden by default). FilterSQL (Devart) and ServerFilter (FPC SQLDB) are SQL and reported by SCA003.",
       "defaultSeverity": "Warning",
       "type": "Vulnerability",
       "tags": ["security", "injection", "dataset", "filter"],
@@ -5230,8 +5230,7 @@
         { "id": "SCA218", "effect": "changes", "slug": "mask-with-quotedstr" },
         { "id": "SCA218.2", "effect": "changes", "slug": "force-number-inttostr-strtoint" },
         { "id": "SCA218.3", "effect": "template", "slug": "copy-onfilterrecord-template-to-clipboard" },
-        { "id": "SCA218.4", "effect": "template", "slug": "copy-sql-condition-with-parameter-to-clipboard" },
-        { "id": "SCA218.5", "effect": "template", "slug": "copy-locate-call-to-clipboard" }
+        { "id": "SCA218.4", "effect": "template", "slug": "copy-locate-call-to-clipboard" }
       ],
       "examples": {
         "bad":  "FDQuery1.Filter := 'Name = ''' + Edit1.Text + '''';\nFDQuery1.Filtered := True;",
@@ -5257,6 +5256,11 @@
           "case": "Operand at a field name position",
           "why": "An operand outside the filter strings with no operator before it and a comparison (=, <>, <, >, LIKE, IN, IS) right after it, or inside [..] or \"..\", names the field, not a value. QuotedStr would turn it into a string literal and break the comparison; field names come from code or configuration. A variable before AND/OR without a comparison is a sub-filter and stays reported.",
           "example": "Table.Filter := FieldName + ' = ' + QuotedStr(Edit1.Text);  // not reported"
+        },
+        {
+          "case": "Datasets without a filter",
+          "why": "dbExpress datasets (TSQLDataSet, TSQLTable, TCustomSQLDataSet) are unidirectional: assigning Filter raises EDatabaseError for every input. The FPC TMemDataset does not implement Filter and drops the text. There is no filter expression to inject into. TSQLQuery counts as a filter dataset only in the FPC/Lazarus dialect (SQLDB filters locally); in the Delphi dialect it is the dbExpress class of the same name and is not reported.",
+          "example": "SQLDataSet1.Filter := 'Name = ''' + Edit1.Text + '''';  // not reported"
         },
         {
           "case": "File dialog filters",
