@@ -97,6 +97,8 @@ contains
   uAstSpans in '..\SCA.Engine\sources\Common\uAstSpans.pas',
   uCollectValues in '..\SCA.Engine\sources\Common\uCollectValues.pas',
   uCompatSet in '..\SCA.Engine\sources\Common\uCompatSet.pas',
+  uCompilerMessageParse in '..\SCA.Engine\sources\Common\uCompilerMessageParse.pas',
+  uCompilerMessageStore in '..\SCA.Engine\sources\Common\uCompilerMessageStore.pas',
   uCrashDiag in '..\SCA.Engine\sources\Common\uCrashDiag.pas',
   uDetectorUtils in '..\SCA.Engine\sources\Common\uDetectorUtils.pas',
   uFindingActions in '..\SCA.Engine\sources\Common\uFindingActions.pas',

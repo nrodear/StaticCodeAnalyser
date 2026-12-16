@@ -92,6 +92,8 @@ contains
   uAstSpans in 'sources\Common\uAstSpans.pas',
   uCollectValues in 'sources\Common\uCollectValues.pas',
   uCompatSet in 'sources\Common\uCompatSet.pas',
+  uCompilerMessageParse in 'sources\Common\uCompilerMessageParse.pas',
+  uCompilerMessageStore in 'sources\Common\uCompilerMessageStore.pas',
   uCrashDiag in 'sources\Common\uCrashDiag.pas',
   uDetectorUtils in 'sources\Common\uDetectorUtils.pas',
   uFindingActions in 'sources\Common\uFindingActions.pas',
