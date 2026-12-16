@@ -189,7 +189,7 @@ begin
   Cur := TFilterExprFacts.BareClassName(TypeName);
   for Depth := 0 to 8 do
   begin
-    if TFilterExprFacts.IsFilterDataSetClass(Cur) then Exit(True);
+    if TFilterClassFacts.IsFilterDataSetClass(Cur) then Exit(True);
     if not Parents.TryGetValue(LowerCase(Cur), Cur) then Exit(False);
     Cur := TFilterExprFacts.BareClassName(Cur);
   end;
@@ -204,8 +204,8 @@ begin
   Cur := TFilterExprFacts.BareClassName(TypeName);
   for Depth := 0 to 8 do
   begin
-    if TFilterExprFacts.IsServerFilterClass(Cur) then Exit(True);
-    if TFilterExprFacts.IsFilterDataSetClass(Cur) then Exit(False);
+    if TFilterClassFacts.IsServerFilterClass(Cur) then Exit(True);
+    if TFilterClassFacts.IsFilterDataSetClass(Cur) then Exit(False);
     if not Parents.TryGetValue(LowerCase(Cur), Cur) then Exit(False);
     Cur := TFilterExprFacts.BareClassName(Cur);
   end;
@@ -227,9 +227,9 @@ begin
   Cur := TFilterExprFacts.BareClassName(TypeName);
   for Depth := 0 to 8 do
   begin
-    if TFilterExprFacts.IsNoFilterClass(Cur) then Exit(True);
-    if TFilterExprFacts.IsFpcOnlyFilterClass(Cur) then Exit(not Fpc);
-    if TFilterExprFacts.IsFilterDataSetClass(Cur) then Exit(False);
+    if TFilterClassFacts.IsNoFilterClass(Cur) then Exit(True);
+    if TFilterClassFacts.IsFpcOnlyFilterClass(Cur) then Exit(not Fpc);
+    if TFilterClassFacts.IsFilterDataSetClass(Cur) then Exit(False);
     if not Parents.TryGetValue(LowerCase(Cur), Cur) then Exit(False);
     Cur := TFilterExprFacts.BareClassName(Cur);
   end;
@@ -551,7 +551,7 @@ begin
   TypeName := DeclaredTypeOf(Method, Facts, Recv);
   if TypeName <> '' then
   begin
-    if TFilterExprFacts.IsDialogFilterClass(TypeName) then Exit;
+    if TFilterClassFacts.IsDialogFilterClass(TypeName) then Exit;
     // Unidirektional bzw. ohne Filter-Implementierung: kein Filterausdruck
     // (auch ein Nachfahre in der Unit; TSQLQuery nur ausserhalb von FPC).
     if Facts.IsNoFilterType(TypeName) then Exit;

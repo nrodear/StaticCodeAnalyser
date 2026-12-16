@@ -57,21 +57,6 @@ type
     // Klassenname ohne Unit-Praefix ('FireDAC.Comp.Client.TFDQuery' ->
     // 'TFDQuery'), ohne generische Argumente.
     class function BareClassName(const TypeRef: string): string; static;
-    class function IsFilterDataSetClass(const ClassName: string): Boolean; static;
-    // TFDTable: im Live-Data-Window-Modus geht der Filter ins SQL-WHERE
-    // (Variante server, E2).
-    class function IsServerFilterClass(const ClassName: string): Boolean; static;
-    class function IsDialogFilterClass(const ClassName: string): Boolean; static;
-    // Datasets OHNE Filter (Review 2026-12-16): dbExpress ist unidirektional,
-    // 'Filter :=' wirft dort immer; FPC-TMemDataset verwirft den Text still.
-    // Ein Empfaenger mit dieser Klasse meldet nie (Negativ-Gate).
-    class function IsNoFilterClass(const ClassName: string): Boolean; static;
-    // Filtert NUR unter FPC (E1, Nico 2026-12-16): TSQLQuery ist in SQLDB
-    // ein TBufDataset-Nachfahre mit lokalem Filter; die gleichnamige
-    // dbExpress-Klasse ist unidirektional, 'Filter :=' wirft dort. Den
-    // Dialekt kennt der Detektor (TStaticFiles.ScanDialect), nicht diese
-    // Unit.
-    class function IsFpcOnlyFilterClass(const ClassName: string): Boolean; static;
     // True, wenn TermLow (klein, getrimmt) KOMPLETT ein Aufruf eines
     // Erzeugers ist, dessen Ergebnis kein Apostroph tragen kann bzw. ihn
     // korrekt verdoppelt (IntToStr, FloatToStr, DateToStr, QuotedStr, ...).
@@ -103,6 +88,29 @@ type
     // und fehlen in der Liste.
     class procedure TextPlaceholders(const Mask: string;
       out ArgIdx, MaskPos: TArray<Integer>); static;
+  end;
+
+  // Die Klassenlisten der Regel: was fuer ein Empfaenger ist die Klasse?
+  // Der Name darf qualifiziert sein (TFilterExprFacts.BareClassName),
+  // Gross/Klein ist egal. Eigene Klasse, damit TFilterExprFacts bei den
+  // Fakten zum Filterausdruck bleibt (SCA138).
+  TFilterClassFacts = class
+  public
+    class function IsFilterDataSetClass(const ClassName: string): Boolean; static;
+    // TFDTable: im Live-Data-Window-Modus geht der Filter ins SQL-WHERE
+    // (Variante server, E2).
+    class function IsServerFilterClass(const ClassName: string): Boolean; static;
+    class function IsDialogFilterClass(const ClassName: string): Boolean; static;
+    // Datasets OHNE Filter (Review 2026-12-16): dbExpress ist unidirektional,
+    // 'Filter :=' wirft dort immer; FPC-TMemDataset verwirft den Text still.
+    // Ein Empfaenger mit dieser Klasse meldet nie (Negativ-Gate).
+    class function IsNoFilterClass(const ClassName: string): Boolean; static;
+    // Filtert NUR unter FPC (E1, Nico 2026-12-16): TSQLQuery ist in SQLDB
+    // ein TBufDataset-Nachfahre mit lokalem Filter; die gleichnamige
+    // dbExpress-Klasse ist unidirektional, 'Filter :=' wirft dort. Den
+    // Dialekt kennt der Detektor (TStaticFiles.ScanDialect), nicht diese
+    // Unit.
+    class function IsFpcOnlyFilterClass(const ClassName: string): Boolean; static;
   end;
 
 implementation
@@ -538,39 +546,45 @@ begin
     Result := Copy(Result, p + 1, MaxInt);
 end;
 
-class function TFilterExprFacts.IsFilterDataSetClass(
+{ TFilterClassFacts }
+
+class function TFilterClassFacts.IsFilterDataSetClass(
   const ClassName: string): Boolean;
 begin
-  Result := InLowList(LowerCase(BareClassName(ClassName)), FILTER_DATASET_CLASSES);
+  Result := InLowList(LowerCase(TFilterExprFacts.BareClassName(ClassName)),
+    FILTER_DATASET_CLASSES);
 end;
 
-class function TFilterExprFacts.IsServerFilterClass(
+class function TFilterClassFacts.IsServerFilterClass(
   const ClassName: string): Boolean;
 begin
-  Result := LowerCase(BareClassName(ClassName)) = 'tfdtable';
+  Result := LowerCase(TFilterExprFacts.BareClassName(ClassName)) = 'tfdtable';
 end;
 
-class function TFilterExprFacts.IsDialogFilterClass(
+class function TFilterClassFacts.IsDialogFilterClass(
   const ClassName: string): Boolean;
 var
   Low: string;
 begin
-  Low := LowerCase(BareClassName(ClassName));
+  Low := LowerCase(TFilterExprFacts.BareClassName(ClassName));
   Result := InLowList(Low, DIALOG_FILTER_CLASSES) or (Pos('dialog', Low) > 0);
 end;
 
-class function TFilterExprFacts.IsNoFilterClass(
+class function TFilterClassFacts.IsNoFilterClass(
   const ClassName: string): Boolean;
 begin
-  Result := InLowList(LowerCase(BareClassName(ClassName)), NO_FILTER_CLASSES);
+  Result := InLowList(LowerCase(TFilterExprFacts.BareClassName(ClassName)),
+    NO_FILTER_CLASSES);
 end;
 
-class function TFilterExprFacts.IsFpcOnlyFilterClass(
+class function TFilterClassFacts.IsFpcOnlyFilterClass(
   const ClassName: string): Boolean;
 begin
-  Result := InLowList(LowerCase(BareClassName(ClassName)),
+  Result := InLowList(LowerCase(TFilterExprFacts.BareClassName(ClassName)),
     FPC_ONLY_FILTER_CLASSES);
 end;
+
+{ TFilterExprFacts }
 
 class function TFilterExprFacts.IsFilterSafeProducer(
   const TermLow: string): Boolean;

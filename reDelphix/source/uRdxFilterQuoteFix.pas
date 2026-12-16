@@ -186,6 +186,8 @@ const
   FORM_VAR = 'var';
   FORM_WHOLE = 'whole';
   QUOTE = '''';
+  // Der Aufruf, den Rang 1 um den Wert legt.
+  QUOTED_OPEN = 'QuotedStr(';
   // Woerter, die eine Anweisung ohne ';' beenden.
   STMT_ENDERS: array[0..4] of string = ('end', 'else', 'until', 'except',
     'finally');
@@ -778,11 +780,17 @@ begin
   Result := (Pos('%', S) > 0) or (Pos('*', S) > 0);
 end;
 
+// Der Operand AText als Argument von QuotedStr.
+function InQuotedStr(const AText: string): string;
+begin
+  Result := QUOTED_OPEN + AText + ')';
+end;
+
 // Der Anfang 'QuotedStr(<P> + ' bzw. das Ende ' + <S>)' des Aufrufs um den
 // Wert; P und S als Literal, leer entfaellt ihr Glied.
 function QuotedHead(const APre: string): string;
 begin
-  Result := 'QuotedStr(';
+  Result := QUOTED_OPEN;
   if APre <> '' then
     Result := Result + TRdxRecipes.EncodeLiteral(APre) + ' + ';
 end;
@@ -831,16 +839,18 @@ end;
 
 // Die '+'-Kette: der Wert AK steht OHNE Filter-Quotes an einer Wert-
 // Position ('Name = ' + Obj.ToString) - er bekommt QuotedStr(..) und steht
-// danach als Text-Literal im Filter. ABefore = der Filtertext davor.
+// danach als Text-Literal im Filter.
 function QuoteBare(AMap: TRdxCodeMap; const AStmt: TRdxFilterStmt;
-  AK: Integer; const ABefore: string; var APlan: TRdxFilterQuotePlan;
-  out AReason: string): Boolean;
+  AK: Integer; var APlan: TRdxFilterQuotePlan; out AReason: string): Boolean;
 var
-  Op : TRdxFilterTerm;
+  Op     : TRdxFilterTerm;
+  Before : string;
+  Owners : TArray<Integer>;
 begin
   Result := False;
   Op := AStmt.Terms[AK];
-  if not AtValuePosition(ABefore) or GluedAfter(AStmt.Terms, AK) then
+  FilterTextBefore(AStmt.Terms, AK, Before, Owners);
+  if not AtValuePosition(Before) or GluedAfter(AStmt.Terms, AK) then
   begin
     AReason := _(R_FQ_IDENT, [Op.Text]);
     Exit;
@@ -852,7 +862,7 @@ begin
   end;
   SetLength(APlan.Edits, 1);
   APlan.Edits[0] := EditOf(AMap, Op.FromLine, Op.FromCol, Op.ToLine, Op.ToCol,
-    'QuotedStr(' + Op.Text + ')');
+    InQuotedStr(Op.Text));
   APlan.Hint := _(H_FQ_BARE);
   Result := True;
 end;
@@ -892,7 +902,7 @@ begin
     Exit;
   end;
   if State = fsOut then
-    Exit(QuoteBare(AMap, AStmt, AK, F, APlan, AReason));
+    Exit(QuoteBare(AMap, AStmt, AK, APlan, AReason));
   // fsQuote: das oeffnende Quote muss im Literal direkt davor stehen.
   if (AK = 0) or (Owners[Open - 1] <> AK - 1) or not Terms[AK - 1].IsLiteral then
   begin
@@ -986,19 +996,28 @@ end;
 // OHNE Filter-Quotes an einer Wert-Position - das Argument bekommt
 // QuotedStr, das Muster bleibt. Nur mit schlichten Platzhaltern (ohne
 // Index), sonst ist die Zuordnung Platzhalter -> Argument nicht sicher.
+// Die Platzhalter liest die Routine selbst aus dem Muster (der Aufrufer
+// hat es schon geprueft).
 function QuoteFormatBare(AMap: TRdxCodeMap; const AStmt: TRdxFilterStmt;
-  const ASpecs: TRdxFormatSpecs; AK: Integer; var APlan: TRdxFilterQuotePlan;
-  out AReason: string): Boolean;
+  AK: Integer; var APlan: TRdxFilterQuotePlan; out AReason: string): Boolean;
 var
   Pv, Before : string;
   Arg        : TRdxFilterTerm;
   Open       : Integer;
+  Specs      : TRdxFormatSpecs;
+  Spec       : TRdxFormatSpec;
 begin
   Result := False;
   Pv := AStmt.Pattern.Value;
   Arg := AStmt.Args[AK];
   APlan.Name := Arg.Text;
-  if ASpecs[AK].Kind <> 's' then
+  if not TRdxFilterQuoteFix.FormatSpecsOf(Pv, Specs) or (AK > High(Specs)) then
+  begin
+    AReason := _(R_FQ_FORMAT_SPEC);
+    Exit;
+  end;
+  Spec := Specs[AK];
+  if Spec.Kind <> 's' then
   begin
     AReason := _(R_FQ_NUMBER, [Arg.Text]);
     Exit;
@@ -1013,16 +1032,16 @@ begin
     AReason := _(R_FQ_NUMBER, [Arg.Text]);
     Exit;
   end;
-  Before := Copy(Pv, 1, ASpecs[AK].Start - 1);
+  Before := Copy(Pv, 1, Spec.Start - 1);
   if (StateAtEnd(Before, Open) <> fsOut) or not AtValuePosition(Before)
-     or GluedAfterSpec(Copy(Pv, ASpecs[AK].Start + ASpecs[AK].Len, MaxInt)) then
+     or GluedAfterSpec(Copy(Pv, Spec.Start + Spec.Len, MaxInt)) then
   begin
     AReason := _(R_FQ_IDENT, [Arg.Text]);
     Exit;
   end;
   SetLength(APlan.Edits, 1);
   APlan.Edits[0] := EditOf(AMap, Arg.FromLine, Arg.FromCol, Arg.ToLine,
-    Arg.ToCol, 'QuotedStr(' + Arg.Text + ')');
+    Arg.ToCol, InQuotedStr(Arg.Text));
   APlan.Hint := _(H_FQ_BARE);
   Result := True;
 end;
@@ -1077,7 +1096,7 @@ begin
   end;
   Hit := BareFormatArg(AStmt, Specs, AExpr);
   if Hit >= 0 then
-    Exit(QuoteFormatBare(AMap, AStmt, Specs, Hit, APlan, AReason));
+    Exit(QuoteFormatBare(AMap, AStmt, Hit, APlan, AReason));
   // Je Platzhalter der Zustand des Filter-Lexers davor; gesucht: genau
   // einer in Quotes.
   Hit := -1;

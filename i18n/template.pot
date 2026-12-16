@@ -669,10 +669,10 @@ msgstr ""
 msgid "%s is a member of %s - the method can implement it"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:850
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1003
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1013
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1263
+#: reDelphix/source/uRdxFilterQuoteFix.pas:860
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1022
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1032
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1282
 msgid "%s is a number already"
 msgstr ""
 
@@ -923,11 +923,11 @@ msgstr ""
 msgid "%s on the reported line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:845
-#: reDelphix/source/uRdxFilterQuoteFix.pas:891
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1020
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1281
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1286
+#: reDelphix/source/uRdxFilterQuoteFix.pas:855
+#: reDelphix/source/uRdxFilterQuoteFix.pas:901
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1039
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1300
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1305
 msgid "%s stands at a field name position, not at a value"
 msgstr ""
 
@@ -951,8 +951,8 @@ msgstr ""
 msgid "%s stands in code, not in a string or comment - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1269
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1276
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1288
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1295
 msgid "%s stands in quotes - masking with QuotedStr fits"
 msgstr ""
 
@@ -3947,7 +3947,7 @@ msgstr ""
 msgid "Static Code Analysis Tool for Delphi"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1292
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1311
 msgid "StrToInt raises EConvertError for an input that is not a number"
 msgstr ""
 
@@ -4464,7 +4464,7 @@ msgstr ""
 msgid "a comment or directive stands between \"%s\" and \":=\""
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:358
+#: reDelphix/source/uRdxFilterQuoteFix.pas:360
 msgid "a comment or directive stands inside the filter expression"
 msgstr ""
 
@@ -4585,8 +4585,8 @@ msgstr ""
 msgid "a placeholder"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:905
-#: reDelphix/source/uRdxFilterQuoteFix.pas:931
+#: reDelphix/source/uRdxFilterQuoteFix.pas:915
+#: reDelphix/source/uRdxFilterQuoteFix.pas:941
 msgid "a quote stands next to %s inside the quotes"
 msgstr ""
 
@@ -5903,7 +5903,7 @@ msgstr ""
 msgid "more code follows the attribute on the line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:328
+#: reDelphix/source/uRdxFilterQuoteFix.pas:330
 msgid "more than one assignment \".Filter :=\" on the reported line"
 msgstr ""
 
@@ -6132,8 +6132,8 @@ msgstr ""
 msgid "no assignment \"%s :=\" at the start of a statement on the reported line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:294
-#: reDelphix/source/uRdxFilterQuoteFix.pas:326
+#: reDelphix/source/uRdxFilterQuoteFix.pas:296
+#: reDelphix/source/uRdxFilterQuoteFix.pas:328
 msgid "no assignment \".Filter :=\" on the reported line"
 msgstr ""
 
@@ -7578,10 +7578,11 @@ msgstr ""
 msgid "the Format call on the line has another format string than the finding"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1075
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1092
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1100
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1108
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1016
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1094
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1111
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1119
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1127
 msgid "the Format pattern does not hold exactly one plain string placeholder between quotes"
 msgstr ""
 
@@ -8108,9 +8109,9 @@ msgstr ""
 msgid "the end of the block does not stand first on its own line"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:422
-#: reDelphix/source/uRdxFilterQuoteFix.pas:436
-#: reDelphix/source/uRdxFilterQuoteFix.pas:597
+#: reDelphix/source/uRdxFilterQuoteFix.pas:424
+#: reDelphix/source/uRdxFilterQuoteFix.pas:438
+#: reDelphix/source/uRdxFilterQuoteFix.pas:599
 msgid "the end of the filter statement is not safe to read"
 msgstr ""
 
@@ -8300,7 +8301,7 @@ msgstr ""
 msgid "the filter contains an IN list"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:365
+#: reDelphix/source/uRdxFilterQuoteFix.pas:367
 msgid "the filter expression contains a multi-line string"
 msgstr ""
 
@@ -8309,7 +8310,7 @@ msgstr ""
 msgid "the filter holds no comparison with the value"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1180
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1199
 msgid "the filter text comes from the variable %s - mask the value where it is built"
 msgstr ""
 
@@ -9269,14 +9270,14 @@ msgstr ""
 msgid "the program %s in the directory %s contains the unit and sets the global FormatSettings itself (%s, line %d) - TFormatSettings.Invariant would bypass these settings; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:884
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1069
+#: reDelphix/source/uRdxFilterQuoteFix.pas:894
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1088
 msgid "the quotes are written as #39 or Chr(39) - the rewrite only handles the '' spelling"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:911
-#: reDelphix/source/uRdxFilterQuoteFix.pas:926
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1123
+#: reDelphix/source/uRdxFilterQuoteFix.pas:921
+#: reDelphix/source/uRdxFilterQuoteFix.pas:936
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1142
 msgid "the quotes around %s are not balanced"
 msgstr ""
 
@@ -9507,10 +9508,10 @@ msgstr ""
 msgid "the text after NOSONAR starts with \"noinspection\" - it would become a marker of its own"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:937
-#: reDelphix/source/uRdxFilterQuoteFix.pas:950
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1135
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1146
+#: reDelphix/source/uRdxFilterQuoteFix.pas:947
+#: reDelphix/source/uRdxFilterQuoteFix.pas:960
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1154
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1165
 msgid "the text literal next to %s has a form the rewrite does not handle"
 msgstr ""
 
@@ -9609,34 +9610,34 @@ msgstr ""
 msgid "the uses clause in line %d is not read here (it lies in a conditional branch) - add the unit by hand"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1008
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1113
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1216
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1258
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1027
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1132
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1235
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1277
 msgid "the value %s is already masked"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1210
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1251
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1229
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1270
 msgid "the value %s is not a part of the filter expression"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:856
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1026
+#: reDelphix/source/uRdxFilterQuoteFix.pas:866
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1045
 msgid "the value goes into the filter as a quoted text value - for a number field force a number instead"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:981
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1161
+#: reDelphix/source/uRdxFilterQuoteFix.pas:991
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1180
 msgid "the value goes into the filter as quoted text - a quote in the input no longer ends the string"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:979
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1159
+#: reDelphix/source/uRdxFilterQuoteFix.pas:989
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1178
 msgid "the value goes into the filter as quoted text; wildcards % and * in the input stay active"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1245
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1264
 msgid "the value is an argument of Format - write the number conversion there"
 msgstr ""
 
@@ -9648,7 +9649,7 @@ msgstr ""
 msgid "the whitespace is inside a multi-line or unclosed string - it is content, the help does not delete it"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1185
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1204
 msgid "the whole filter comes from the input - there is no single value to mask"
 msgstr ""
 
@@ -9684,10 +9685,10 @@ msgstr ""
 msgid "try is not alone on its line (code or comment beside it)"
 msgstr ""
 
-#: reDelphix/source/uRdxFilterQuoteFix.pas:899
-#: reDelphix/source/uRdxFilterQuoteFix.pas:916
-#: reDelphix/source/uRdxFilterQuoteFix.pas:924
-#: reDelphix/source/uRdxFilterQuoteFix.pas:1130
+#: reDelphix/source/uRdxFilterQuoteFix.pas:909
+#: reDelphix/source/uRdxFilterQuoteFix.pas:926
+#: reDelphix/source/uRdxFilterQuoteFix.pas:934
+#: reDelphix/source/uRdxFilterQuoteFix.pas:1149
 #: reDelphix/source/uRdxFilterTemplate.pas:410
 msgid "two values stand between one pair of quotes"
 msgstr ""
