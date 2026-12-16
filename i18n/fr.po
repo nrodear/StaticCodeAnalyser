@@ -7424,6 +7424,9 @@ msgstr "un joker se trouve au milieu du motif LIKE"
 msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
 msgstr "autre sens : un enregistrement ou une plage au lieu d'un filtre - un modèle dans le presse-papiers"
 
+msgid "StartsText, ContainsText and EndsText ignore case - if foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr"
+msgstr "StartsText, ContainsText et EndsText ignorent la casse - sans foCaseInsensitive, utiliser StartsStr, ContainsStr et EndsStr"
+
 msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
 msgstr "compare comme texte - pour des nombres ou des dates, utiliser AsInteger, AsFloat ou AsDateTime"
 

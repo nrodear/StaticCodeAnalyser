@@ -159,6 +159,12 @@ begin
   Assert.IsFalse(TFilterExprFacts.IsNoFilterClass('TFDQuery'), 'TFDQuery hat einen Filter');
   Assert.IsFalse(TFilterExprFacts.IsNoFilterClass('TSQLQuery'), 'TSQLQuery bleibt (FPC SQLDB filtert lokal)');
   Assert.IsTrue(TFilterExprFacts.IsFilterDataSetClass('TSQLQuery'), 'TSQLQuery bleibt Filter-Dataset');
+  // E1 (Nico 2026-12-16): TSQLQuery filtert nur unter FPC - den Dialekt
+  // wertet der Detektor aus, diese Unit nennt nur die Klasse.
+  Assert.IsTrue(TFilterExprFacts.IsFpcOnlyFilterClass('TSQLQuery'), 'TSQLQuery nur FPC');
+  Assert.IsTrue(TFilterExprFacts.IsFpcOnlyFilterClass('sqldb.TSQLQuery'), 'qualifiziert');
+  Assert.IsFalse(TFilterExprFacts.IsFpcOnlyFilterClass('TBufDataset'), 'TBufDataset gibt es nur in FPC');
+  Assert.IsFalse(TFilterExprFacts.IsFpcOnlyFilterClass('TFDQuery'), 'TFDQuery nicht');
   Assert.IsTrue(TFilterExprFacts.IsFilterDataSetClass('TBufDataset'), 'FPC TBufDataset');
   Assert.IsTrue(TFilterExprFacts.IsServerFilterClass('TFDTable'), 'TFDTable = server');
   Assert.IsFalse(TFilterExprFacts.IsServerFilterClass('TIBTable'), 'TIBTable unbelegt -> client (E9)');

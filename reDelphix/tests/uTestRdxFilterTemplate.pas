@@ -150,6 +150,13 @@ begin
   Assert.AreEqual('Accept := StartsText(FFilterName, '
     + 'DataSet.FieldByName(''Name'').AsString);', AcceptOf(O));
   AssertHas(O.Template, 'uses System.StrUtils');
+  // E5 (Nico 2026-12-16): StartsText ignoriert Gross/Klein, LIKE ohne
+  // foCaseInsensitive nicht - die Vorlage sagt es ueber der Accept-Zeile.
+  AssertHas(O.Template, '  // ' + _(T_FT_CASE) + sLineBreak + '  Accept := ');
+  AssertHas(_(T_FT_CASE), 'StartsStr');
+  // Ein reiner Gleichheitsvergleich braucht den Hinweis nicht.
+  O := RecordOf('  FDQuery1.Filter := ''Name = '''''' + Edit1.Text + '''''''';');
+  Assert.IsFalse(Pos(_(T_FT_CASE), O.Template) > 0, 'kein Hinweis ohne StrUtils');
   // Mit '*' als Wildcard ebenso.
   O := RecordOf('  FDQuery1.Filter := ''Name LIKE '''''' + Edit1.Text + ''*'''''';');
   Assert.AreEqual('Accept := StartsText(FFilterName, '
@@ -348,9 +355,11 @@ var
   Offers : TRdxFilterOffers;
   T      : string;
 begin
-  // SetRange gibt es an FireDAC-Datasets und am TClientDataSet ...
+  // SetRange gibt es an FireDAC-Datasets, am TClientDataSet und an der
+  // BDE-TTable (E4, Nico 2026-12-16) ...
   for T in TArray<string>.Create('TFDQuery', 'TFDMemTable', 'TFDTable',
-    'TClientDataSet', 'FireDAC.Comp.Client.TFDQuery') do
+    'TClientDataSet', 'FireDAC.Comp.Client.TFDQuery', 'TTable',
+    'Bde.DBTables.TTable') do
   begin
     Offers := OffersOf(LINE, T, 'client');
     Assert.IsTrue(Offers[High(Offers)].Kind = fokLocate, T);
@@ -360,7 +369,7 @@ begin
   // ... nicht an ADO (Data.Win.ADODB: Seek, kein SetRange), nicht an einer
   // Klasse ohne Beleg, nicht ohne bewiesene Klasse. Locate (TDataSet) bleibt.
   for T in TArray<string>.Create('TADOQuery', 'TADODataSet', 'TADOTable',
-    'TTable', 'TIBQuery', 'TKundenQuery', '') do
+    'TQuery', 'TIBQuery', 'TKundenQuery', '') do
   begin
     Offers := OffersOf(LINE, T, 'client');
     Assert.IsTrue(Offers[High(Offers)].Kind = fokLocate, T);

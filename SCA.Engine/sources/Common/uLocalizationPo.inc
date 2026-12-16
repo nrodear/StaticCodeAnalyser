@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7507 Zeilen, 361926 Bytes
-  CPoLines_de: array[0..7506] of string = (
+  // i18n\de.po - 7510 Zeilen, 362209 Bytes
+  CPoLines_de: array[0..7509] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7445,6 +7445,9 @@ const
     'msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"',
     'msgstr "andere Bedeutung: ein Datensatz oder ein Bereich statt eines Filters - eine Vorlage in der Zwischenablage"',
     '',
+    'msgid "StartsText, ContainsText and EndsText ignore case - if foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr"',
+    'msgstr "StartsText, ContainsText und EndsText ignorieren die Schreibweise (A = a) - ohne foCaseInsensitive StartsStr, ContainsStr und EndsStr nehmen"',
+    '',
     'msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"',
     'msgstr "vergleicht als Text - f'#$00FC'r Zahlen oder Datumswerte AsInteger, AsFloat oder AsDateTime nehmen"',
     '',
@@ -7796,8 +7799,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7503 Zeilen, 376296 Bytes
-  CPoLines_fr: array[0..7502] of string = (
+  // i18n\fr.po - 7506 Zeilen, 376562 Bytes
+  CPoLines_fr: array[0..7505] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15223,6 +15226,9 @@ const
     '',
     'msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"',
     'msgstr "autre sens : un enregistrement ou une plage au lieu d''un filtre - un mod'#$00E8'le dans le presse-papiers"',
+    '',
+    'msgid "StartsText, ContainsText and EndsText ignore case - if foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr"',
+    'msgstr "StartsText, ContainsText et EndsText ignorent la casse - sans foCaseInsensitive, utiliser StartsStr, ContainsStr et EndsStr"',
     '',
     'msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"',
     'msgstr "compare comme texte - pour des nombres ou des dates, utiliser AsInteger, AsFloat ou AsDateTime"',

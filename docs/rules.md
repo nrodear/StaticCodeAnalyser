@@ -6177,7 +6177,7 @@ Variants: `frame` and `no-designer-entry`, both at the CreateForm call.
 | Detector | `uDataSetFilterInjection.pas` |
 | Editor help | `SCA218:changes:mask-with-quotedstr`, `SCA218.2:changes:force-number-inttostr-strtoint`, `SCA218.3:template:copy-onfilterrecord-template-to-clipboard`, `SCA218.4:template:copy-locate-call-to-clipboard` |
 
-A dataset filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable and others) is an expression that the client evaluates: FireDAC expression engine, Data.DBCommon TExprParser or the ADO cursor engine. An apostrophe in the input breaks the expression (EDatabaseError, EOleException), and input such as x' OR Name<>' widens the condition and shows rows the filter should hide (CWE-943). There are no parameterized filters: TDataSet.Filter is a plain string without a parameter channel. Safe ways: QuotedStr around the value (doubling the apostrophe is the valid escape in all three parsers) or OnFilterRecord with a typed field comparison; Locate finds one record instead of filtering. Variant server: for a TFDTable in Live Data Window mode FireDAC puts the filter into the WHERE of the generated SELECT, so the input can reach the SQL. Proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant; confidence high with a user-input token such as Edit1.Text, else medium), Filtered/FilterOptions/OnFilterRecord set on the same receiver (medium), or only filter grammar in the literal (low, hidden by default). FilterSQL (Devart) and ServerFilter (FPC SQLDB) are SQL and reported by SCA003.
+A dataset filter (TFDQuery, TFDMemTable, TClientDataSet, TADOQuery, TTable and others) is an expression that the client evaluates: FireDAC expression engine, Data.DBCommon TExprParser or the ADO cursor engine. An apostrophe in the input breaks the expression (EDatabaseError, EOleException), and input such as x' OR Name<>' widens the condition and shows rows the filter should hide (CWE-943). There are no parameterized filters: TDataSet.Filter is a plain string without a parameter channel. Safe ways: QuotedStr around the value (doubling the apostrophe is the valid escape in all three parsers) or OnFilterRecord with a typed field comparison; Locate finds one record instead of filtering. Variant server: for a TFDTable in Live Data Window mode FireDAC puts the filter into the WHERE of the generated SELECT, so the input can reach the SQL. There the message names only OnFilterRecord: in SQL the doubled apostrophe is not enough on a server that also reads the backslash as an escape (MySQL). Proof that the receiver is a dataset: declaration in the unit (field, local, parameter, own descendant; confidence high with a user-input token such as Edit1.Text, else medium), Filtered/FilterOptions/OnFilterRecord set on the same receiver (medium), or only filter grammar in the literal (low, hidden by default). FilterSQL (Devart) and ServerFilter (FPC SQLDB) are SQL and reported by SCA003.
 
 ```pascal
 // BAD
@@ -6189,13 +6189,13 @@ FDQuery1.Filter := 'Name = ' + QuotedStr(Edit1.Text);
 FDQuery1.Filtered := True;
 ```
 
-**Not reported:** values escaped with QuotedStr (also inside LIKE); numbers, dates, constants and literals; the whole filter taken from input (`Filter := Edit1.Text`) on a client-side dataset; datasets without a filter (dbExpress `TSQLDataSet`/`TSQLTable`, FPC `TMemDataset`); file dialog filters (dialog classes, literals with `|` or `*.`); receivers that cannot be proven a dataset (with block, other class, other unit without filter indicator).
+**Not reported:** values escaped with QuotedStr (also inside LIKE); numbers, dates, constants and literals; the whole filter taken from input (`Filter := Edit1.Text`) on a client-side dataset; datasets without a filter (dbExpress `TSQLDataSet`/`TSQLTable`, `TSQLQuery` outside the FPC/Lazarus dialect, FPC `TMemDataset`); file dialog filters (dialog classes, literals with `|` or `*.`); receivers that cannot be proven a dataset (with block, other class, other unit without filter indicator).
 
 What the messages look like:
 
 ```
 FDQuery1.Filter built from Edit1.Text - escape with QuotedStr or filter in OnFilterRecord
-FDTable1.Filter built from Edit1.Text - a TFDTable filter can reach the SQL WHERE (Live Data Window); filter in OnFilterRecord or escape with QuotedStr
+FDTable1.Filter built from Edit1.Text - a TFDTable filter can reach the SQL WHERE (Live Data Window); filter in OnFilterRecord instead
 ```
 
 Variants: `client` (the dataset evaluates the filter itself) and `server` (TFDTable, Live Data Window), both at the Filter assignment.

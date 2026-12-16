@@ -66,6 +66,12 @@ type
     // 'Filter :=' wirft dort immer; FPC-TMemDataset verwirft den Text still.
     // Ein Empfaenger mit dieser Klasse meldet nie (Negativ-Gate).
     class function IsNoFilterClass(const ClassName: string): Boolean; static;
+    // Filtert NUR unter FPC (E1, Nico 2026-12-16): TSQLQuery ist in SQLDB
+    // ein TBufDataset-Nachfahre mit lokalem Filter; die gleichnamige
+    // dbExpress-Klasse ist unidirektional, 'Filter :=' wirft dort. Den
+    // Dialekt kennt der Detektor (TStaticFiles.ScanDialect), nicht diese
+    // Unit.
+    class function IsFpcOnlyFilterClass(const ClassName: string): Boolean; static;
     // True, wenn TermLow (klein, getrimmt) KOMPLETT ein Aufruf eines
     // Erzeugers ist, dessen Ergebnis kein Apostroph tragen kann bzw. ihn
     // korrekt verdoppelt (IntToStr, FloatToStr, DateToStr, QuotedStr, ...).
@@ -118,8 +124,9 @@ const
   //            NO_FILTER_CLASSES.
   //   ohne lokale Quelle (nach Doku): FireDAC (nur .dcu), BDE, IBX,
   //            Devart, Zeos, kbmMemTable, TdxMemData.
-  // TSQLQuery bleibt: unter FPC (SQLDB) filtert es lokal; die gleichnamige
-  // dbExpress-Klasse wirft bei 'Filter :=' - von hier nicht unterscheidbar.
+  // TSQLQuery bleibt in der Liste, zaehlt aber nur im FPC-Dialekt (E1,
+  // Nico 2026-12-16, FPC_ONLY_FILTER_CLASSES): unter FPC (SQLDB) filtert es
+  // lokal, die gleichnamige dbExpress-Klasse wirft bei 'Filter :='.
   FILTER_DATASET_CLASSES: array[0..40] of string = (
     'tdataset', 'tcustomclientdataset', 'tclientdataset', 'tsimpledataset',
     'tcustomadodataset', 'tadoquery', 'tadodataset', 'tadotable',
@@ -157,6 +164,10 @@ const
     'tcustomsqldataset', 'tsqldataset', 'tsqltable', 'tsqlstoredproc',
     'tsqlservermethod', 'tmemdataset'
   );
+
+  // Klassen, die nur unter FPC einen Filter haben - im Delphi-Dialekt
+  // gelten sie dem Detektor als Dataset ohne Filter (E1).
+  FPC_ONLY_FILTER_CLASSES: array[0..0] of string = ('tsqlquery');
 
   // Erzeuger, deren Ergebnis kein Apostroph tragen kann (Zahl, Datum,
   // Boolean, GUID, Enum-Name) bzw. ihn verdoppeln (QuotedStr). Datum: ein
@@ -552,6 +563,13 @@ class function TFilterExprFacts.IsNoFilterClass(
   const ClassName: string): Boolean;
 begin
   Result := InLowList(LowerCase(BareClassName(ClassName)), NO_FILTER_CLASSES);
+end;
+
+class function TFilterExprFacts.IsFpcOnlyFilterClass(
+  const ClassName: string): Boolean;
+begin
+  Result := InLowList(LowerCase(BareClassName(ClassName)),
+    FPC_ONLY_FILTER_CLASSES);
 end;
 
 class function TFilterExprFacts.IsFilterSafeProducer(

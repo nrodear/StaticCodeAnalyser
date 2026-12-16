@@ -35,6 +35,7 @@ type
     [Test] procedure SubFilterBeforeAnd_StillReported;
     [Test] procedure ObjToString_Bare_ReportedWithFixArgs;
     [Test] procedure Message_NoParameterAdvice;
+    [Test] procedure SqlQuery_FpcDialect_Reported;
   end;
 
   [TestFixture]
@@ -56,6 +57,7 @@ type
     [Test] procedure IntFormatMask_NoFinding;
     [Test] procedure FieldNamePosition_NoFinding;
     [Test] procedure NoFilterDataSets_NoFinding;
+    [Test] procedure SqlQuery_DelphiDialect_NoFinding;
   end;
 
 implementation
@@ -63,6 +65,7 @@ implementation
 uses
   System.SysUtils, System.Generics.Collections,
   uSCAConsts, uMethodd12, uFixArgs,
+  uStaticFiles,   // ScanDialect - TSQLQuery zaehlt nur unter dlFpc (E1)
   uTestFindingHelper;
 
 const
@@ -191,9 +194,63 @@ begin
     AssertOne(F, Src, 'Tab.Filter', Hit);
     Assert.IsFalse(Pos('param', LowerCase(Hit.MissingVar)) > 0, Hit.MissingVar);
     Assert.IsTrue(Pos('OnFilterRecord', Hit.MissingVar) > 0, Hit.MissingVar);
-    Assert.IsTrue(Pos('QuotedStr', Hit.MissingVar) > 0, Hit.MissingVar);
+    // E2 (Nico 2026-12-16): geht der Filter ins SQL, reicht QuotedStr nicht
+    // bei jedem Server (MySQL-Backslash) - die server-Meldung nennt nur
+    // OnFilterRecord.
+    Assert.IsFalse(Pos('QuotedStr', Hit.MissingVar) > 0, Hit.MissingVar);
   finally
     F.Free;
+  end;
+end;
+
+procedure TTestDataSetFilterInjection.SqlQuery_FpcDialect_Reported;
+var
+  Src : string;
+  F   : TObjectList<TLeakFinding>;
+  Hit : TLeakFinding;
+  Alt : TSourceDialect;
+begin
+  // E1 (Nico 2026-12-16): unter FPC ist TSQLQuery die SQLDB-Klasse mit
+  // lokalem Filter - Fund; auch der eigene Nachfahre. Globaler View-State
+  // -> try/finally-Restaurierung.
+  Alt := TStaticFiles.ScanDialect;
+  TStaticFiles.ScanDialect := dlFpc;
+  try
+    Src := FormSrc('    Q: TSQLQuery;' + NL, '',
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL);
+    F := Analyze(Src);
+    try
+      AssertOne(F, Src, 'Q.Filter', Hit);
+      Assert.AreEqual('TSQLQuery', Hit.FixArgs.Get(FA_TYPE), 'FA_TYPE');
+      Assert.AreEqual('client', Hit.LeakVariant, 'Variante');
+    finally
+      F.Free;
+    end;
+    Src :=
+      'unit t;' + NL +
+      'interface' + NL +
+      'type' + NL +
+      '  TKundenQuery = class(TSQLQuery)' + NL +
+      '  end;' + NL +
+      '  TForm1 = class(TForm)' + NL +
+      '    Q: TKundenQuery;' + NL +
+      '    Edit1: TEdit;' + NL +
+      '    procedure Run;' + NL +
+      '  end;' + NL +
+      'implementation' + NL +
+      'procedure TForm1.Run;' + NL +
+      'begin' + NL +
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      'end;' + NL +
+      'end.';
+    F := Analyze(Src);
+    try
+      AssertOne(F, Src, 'Q.Filter', Hit);
+    finally
+      F.Free;
+    end;
+  finally
+    TStaticFiles.ScanDialect := Alt;
   end;
 end;
 
@@ -674,6 +731,48 @@ begin
       '  DS.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
       '  DS.Filtered := True;' + NL),
       C + ' hat keinen Filter, auch mit Filtered');
+  end;
+end;
+
+procedure TTestDataSetFilterInjectionNeg.SqlQuery_DelphiDialect_NoFinding;
+var
+  Alt : TSourceDialect;
+begin
+  // E1 (Nico 2026-12-16): im Delphi-Dialekt ist TSQLQuery die dbExpress-
+  // Klasse - unidirektional, 'Filter :=' wirft. Kein SCA218, auch nicht
+  // ueber das Filtered-Indiz und nicht fuer einen Nachfahren in der Unit.
+  // Explizit dlDelphi (globaler View-State), danach zurueck.
+  Alt := TStaticFiles.ScanDialect;
+  TStaticFiles.ScanDialect := dlDelphi;
+  try
+    AssertNone(FormSrc('    Q: TSQLQuery;' + NL, '',
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL),
+      'TSQLQuery im Delphi-Dialekt');
+    AssertNone(FormSrc('    Q: TSQLQuery;' + NL, '',
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      '  Q.Filtered := True;' + NL),
+      'TSQLQuery im Delphi-Dialekt, auch mit Filtered');
+    AssertNone(
+      'unit t;' + NL +
+      'interface' + NL +
+      'type' + NL +
+      '  TKundenQuery = class(TSQLQuery)' + NL +
+      '  end;' + NL +
+      '  TForm1 = class(TForm)' + NL +
+      '    Q: TKundenQuery;' + NL +
+      '    Edit1: TEdit;' + NL +
+      '    procedure Run;' + NL +
+      '  end;' + NL +
+      'implementation' + NL +
+      'procedure TForm1.Run;' + NL +
+      'begin' + NL +
+      '  Q.Filter := ''Ort = '''''' + Edit1.Text + '''''''';' + NL +
+      '  Q.Filtered := True;' + NL +
+      'end;' + NL +
+      'end.',
+      'Nachfahre von TSQLQuery im Delphi-Dialekt');
+  finally
+    TStaticFiles.ScanDialect := Alt;
   end;
 end;
 

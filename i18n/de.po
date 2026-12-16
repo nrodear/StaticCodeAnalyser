@@ -7428,6 +7428,9 @@ msgstr "im LIKE-Muster steht ein Platzhalter mitten im Text"
 msgid "another meaning: one record or a range instead of a filter - a template in the clipboard"
 msgstr "andere Bedeutung: ein Datensatz oder ein Bereich statt eines Filters - eine Vorlage in der Zwischenablage"
 
+msgid "StartsText, ContainsText and EndsText ignore case - if foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr"
+msgstr "StartsText, ContainsText und EndsText ignorieren die Schreibweise (A = a) - ohne foCaseInsensitive StartsStr, ContainsStr und EndsStr nehmen"
+
 msgid "compares as text - for numbers or dates use AsInteger, AsFloat or AsDateTime"
 msgstr "vergleicht als Text - für Zahlen oder Datumswerte AsInteger, AsFloat oder AsDateTime nehmen"
 

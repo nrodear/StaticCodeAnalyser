@@ -28,7 +28,9 @@ unit uRdxFilterTemplate;
 //                   Format-Form) wird mit der Filter-Grammatik gelesen:
 //                   Feld (auch [..] und ".."), =, <>, <, >, <=, >=, LIKE,
 //                   IS [NOT] NULL, AND/OR/NOT, Klammern. LIKE 'x%'/'x*' ->
-//                   StartsText, '%x%' -> ContainsText, '%x' -> EndsText.
+//                   StartsText, '%x%' -> ContainsText, '%x' -> EndsText -
+//                   mit einer Kommentarzeile, dass die drei Gross/Klein
+//                   ignorieren (E5; LIKE ohne foCaseInsensitive ist genau).
 //                   Je Wert ein Feld FFilter<Feldname>; verraet die Wertform
 //                   den Typ (IntToStr/FloatToStr/DateToStr), vergleicht die
 //                   Vorlage typisiert (AsInteger/AsFloat/AsDateTime), sonst
@@ -41,9 +43,10 @@ unit uRdxFilterTemplate;
 //                   'Locate(..)' (TDataSet.Locate, Data.DB). Die Kommentar-
 //                   zeilen IndexFieldNames + SetRange nur, wenn die
 //                   bewiesene Klasse (FA_TYPE) SetRange hat: FireDAC
-//                   (TFD..), TClientDataSet/TSimpleDataSet. ADO hat kein
-//                   SetRange (Data.Win.ADODB), eine Klasse ohne Beweis
-//                   bekommt die Zeilen nicht.
+//                   (TFD..), TClientDataSet/TSimpleDataSet und BDE-TTable
+//                   (E4, Nico 2026-12-16). ADO hat kein SetRange
+//                   (Data.Win.ADODB), eine Klasse ohne Beweis bekommt die
+//                   Zeilen nicht.
 
 interface
 
@@ -72,6 +75,8 @@ const
     + 'Inspector:';
   T_FT_TEXT_COMPARE = 'compares as text - for numbers or dates use '
     + 'AsInteger, AsFloat or AsDateTime';
+  T_FT_CASE = 'StartsText, ContainsText and EndsText ignore case - if '
+    + 'foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr';
   T_FT_INSTEAD = 'Instead of the Filter line:';
   T_FT_REFILTER = 'switching it on again evaluates the filter';
   T_FT_LOCAL = 'OnFilterRecord works only locally - %s fetches all rows '
@@ -145,11 +150,12 @@ const
   // DBClient (TCustomClientDataSet.SetRange, Quelle) und FireDAC.Comp.
   // DataSet (TFDDataSet.SetRange, Symbol in der .dcu - alle TFD-Datasets
   // erben es). NICHT: ADO (TCustomADODataSet hat Seek und IndexFieldNames,
-  // kein SetRange - Quelle Data.Win.ADODB). BDE-TTable hat SetRange laut
-  // Doku, Quelle und .dcu liegen hier aber nicht vor - bewusst nicht in
-  // der Liste; ebenso IBX, Devart, Zeos.
-  SET_RANGE_CLASSES: array[0..2] of string = ('tclientdataset',
-    'tcustomclientdataset', 'tsimpledataset');
+  // kein SetRange - Quelle Data.Win.ADODB). BDE-TTable (TTable.SetRange,
+  // Bde.DBTables): Quelle und .dcu liegen hier nicht vor, die Zeile steht
+  // auf Nicos Entscheid (E4, 2026-12-16). IBX, Devart, Zeos: nicht in der
+  // Liste.
+  SET_RANGE_CLASSES: array[0..3] of string = ('tclientdataset',
+    'tcustomclientdataset', 'tsimpledataset', 'ttable');
   SET_RANGE_PREFIX = 'tfd';
   // Wertformen, die den Typ verraten: Kopf, Typ des Felds, Zugriff.
   TYPED_HEADS: array[0..3] of string = ('inttostr(', 'floattostr(',
@@ -935,6 +941,8 @@ begin
   AddLine(L, 'begin');
   if P.TextCompare then
     AddLine(L, '  // ' + _(T_FT_TEXT_COMPARE));
+  if P.NeedStrUtil then
+    AddLine(L, '  // ' + _(T_FT_CASE));
   AddLine(L, '  Accept := ' + P.Accept + ';');
   AddLine(L, 'end;');
   AddLine(L, '// 3) ' + _(T_FT_INSTEAD));

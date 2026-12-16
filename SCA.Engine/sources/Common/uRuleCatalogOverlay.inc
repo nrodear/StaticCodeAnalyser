@@ -3130,7 +3130,8 @@ const
         'arameterkanal. Sichere Wege: QuotedStr um den Wert (das verdoppelte Apostroph ist in allen drei Parsern die g' +
         #$00FC +
         'ltige Maskierung) oder OnFilterRecord mit typisiertem Feldvergleich; Locate sucht einen Datensatz, statt zu filtern. Variante server: Bei einer TFDTable im Live-Data-Window-Modus setzt FireDAC den Filter in das WHERE des erzeugten SELECT, die Eingabe' +
-        ' kann also das SQL erreichen. Beweis, dass der Empf' + #$00E4 +
+        ' kann also das SQL erreichen. Dort nennt die Meldung nur OnFilterRecord: Im SQL reicht das verdoppelte Apostroph nicht bei einem Server, der auch den Backslash als Maskierung liest (MySQL). Beweis, dass der Empf' +
+        #$00E4 +
         'nger eine Datenmenge ist: Deklaration in der Unit (Feld, lokale Variable, Parameter, eigener Nachfahre; Confidence hoch mit einem Eingabe-Token wie Edit1.Text, sonst mittel), Filtered/FilterOptions/OnFilterRecord am selben Empf' +
         #$00E4 +
         'nger (mittel) oder nur Filter-Grammatik im Literal (niedrig, im Standard ausgeblendet). FilterSQL (Devart) und ServerFilter (FPC SQLDB) sind SQL und werden von SCA003 gemeldet.'
@@ -7313,9 +7314,11 @@ const
         #$00E9 +
         'e du champ ; Locate trouve un enregistrement au lieu de filtrer. Variante server : pour un TFDTable en mode Live Data Window, FireDAC place le filtre dans le WHERE du SELECT g' +
         #$00E9 + 'n' + #$00E9 + 'r' + #$00E9 +
-        ', la saisie peut donc atteindre le SQL. Preuve que le destinataire est un jeu de donn' +
-        #$00E9 + 'es : d' + #$00E9 + 'claration dans l''unit' + #$00E9 +
-        ' (champ, variable locale, param' + #$00E8 +
+        ', la saisie peut donc atteindre le SQL. Le message ne cite alors qu''OnFilterRecord : en SQL, l''apostrophe doubl' +
+        #$00E9 + 'e ne suffit pas sur un serveur qui lit aussi la barre oblique inverse comme ' +
+        #$00E9 + 'chappement (MySQL). Preuve que le destinataire est un jeu de donn' + #$00E9 +
+        'es : d' + #$00E9 + 'claration dans l''unit' + #$00E9 + ' (champ, variable locale, param' +
+        #$00E8 +
         'tre, descendant propre ; confiance haute avec un jeton de saisie comme Edit1.Text, sinon moyenne), Filtered/FilterOptions/OnFilterRecord sur le m' +
         #$00EA + 'me destinataire (moyenne) ou seulement une grammaire de filtre dans le litt' +
         #$00E9 + 'ral (basse, masqu' + #$00E9 + 'e par d' + #$00E9 +
