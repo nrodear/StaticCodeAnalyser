@@ -1297,7 +1297,30 @@ const
     '; Upper bound for grade D; anything above falls to grade E.'#13#10 +
     'GradeDMax=500'#13#10 +
     ';GradeDMax=200'#13#10 +
-    ';GradeDMax=1000'#13#10;
+    ';GradeDMax=1000'#13#10 +
+    ''#13#10 +
+    ';'#13#10 +
+    '; ------------------------------------------------------------'#13#10 +
+    ';  [Diagnostics] - IDE editor performance log'#13#10 +
+    '; ------------------------------------------------------------'#13#10 +
+    ';'#13#10 +
+    '; Writes timings of editor painting, scrolling and the bulb to'#13#10 +
+    '; %APPDATA%\StaticCodeAnalyser\editor-perf.log (10 MB, then'#13#10 +
+    '; editor-perf.log.prev). Only file names, never source text or'#13#10 +
+    '; full paths. Picked up within a few seconds, no IDE restart.'#13#10 +
+    ''#13#10 +
+    '[Diagnostics]'#13#10 +
+    ''#13#10 +
+    '; EditorPerfLog (bool, default: 0)'#13#10 +
+    '; Turns the editor performance log on or off.'#13#10 +
+    'EditorPerfLog=0'#13#10 +
+    ';EditorPerfLog=1'#13#10 +
+    ''#13#10 +
+    '; EditorPerfLogThresholdMs (int, default: 4)'#13#10 +
+    '; Single events are logged only from this duration on; all events'#13#10 +
+    '; go into the 5-second summaries.'#13#10 +
+    'EditorPerfLogThresholdMs=4'#13#10 +
+    ';EditorPerfLogThresholdMs=1'#13#10;
 
 constructor TRepoSettings.Create;
 begin

@@ -128,6 +128,7 @@
         <DCCReference Include="sources\uFuzzyComboSearch.pas"/>
         <DCCReference Include="sources\uFuzzyMatch.pas"/>
         <DCCReference Include="sources\uHintTextLayout.pas"/>
+        <DCCReference Include="sources\uEditorPerfLog.pas"/>
         <DCCReference Include="sources\uHitCacheRepair.pas"/>
         <DCCReference Include="sources\uIDEColors.pas"/>
         <DCCReference Include="sources\uIDEHelpPanel.pas"/>

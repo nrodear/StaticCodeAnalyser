@@ -207,6 +207,13 @@ l'argument repose sur la raison structurelle plutôt que sur le taux.
 |---|---|---|---|
 | `Enabled` | Bool | `1` | Affiche l'entrée « Analyser le fichier courant (silencieux) » dans le menu contextuel de l'éditeur du plugin IDE : elle analyse le fichier en cours d'édition et marque les résultats dans l'éditeur sans ouvrir la fenêtre ancrable. `0` masque l'entrée. Aussi sur la page d'options du plugin. |
 
+## `[Diagnostics]`
+
+| Clé | Type | Défaut | Signification |
+|---|---|---|---|
+| `EditorPerfLog` | Bool | `0` | **Journal de performance du plugin IDE dans l'éditeur de code** - pour le cas où le défilement ou l'ampoule semblent lents sur une machine donnée. `1` écrit `editor-perf.log` à côté de `analyser.ini` (`%APPDATA%\StaticCodeAnalyser\`). Prend effet **sans redémarrer l'IDE** : le plugin vérifie l'horodatage de `analyser.ini` au plus toutes les 3 secondes - on l'active, on fait défiler, on le désactive. Contenu : un en-tête par session (Windows, CPU et cœurs, carte graphique avec résolution et fréquence par affichage, DPI par moniteur, version de l'IDE, thème, police de l'éditeur, éléments d'interface activés) ; des lignes individuelles (`EVT`) pour chaque événement à partir de `EditorPerfLogThresholdMs` - passe de dessin de l'éditeur (`paint`, temps réel IDE compris), temps propre du plugin (`paint.own`, `paint.deco`), défilement (`scroll`), ampoule (`bulb.update`, `bulb.plan`, `bulb.dcc`, `bulb.place`, `bulb.menu`, `caret`), overlay au survol (`overlay.show`), redessins complets demandés par le plugin (`invalidate`), mise en page de l'indication (`hint.fit` avec succès/échec du cache) - avec le **nom** du fichier (jamais un chemin), la ligne, le nombre de lignes du tampon et le nombre de résultats/aides quand il est connu ; une ligne pour l'écart entre deux passes de dessin (`frame`) seulement à partir de 50 ms ; et toutes les 5 secondes un résumé par type d'événement (`SUM` : nombre, moyenne, p95, max, somme), pour voir aussi les nombreux petits coûts. Aucun texte source. À 10 Mo le fichier devient `editor-perf.log.prev`. Avec `0` le plugin ne compare qu'une valeur de minuterie. Analyse avec `python tools/editor_perf_report.py editor-perf.log`. |
+| `EditorPerfLogThresholdMs` | Integer | `4` | À partir de combien de millisecondes un événement obtient sa propre ligne dans `editor-perf.log`. `0` écrit chaque événement (gros fichier) ; une valeur négative vaut `4`. Les résumés comptent toujours tous les événements. |
+
 ## `[Repo]`
 
 | Clé | Type | Défaut | Signification |

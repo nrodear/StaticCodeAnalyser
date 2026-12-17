@@ -276,6 +276,26 @@ type
     // liefert mehrere Scroll-Ereignisse; ohne Buendelung kostet jedes
     // davon einen zusaetzlichen Voll-Repaint. Siehe EditorScrolled.
     FScrollSettle : TTimer;
+    // Laufzeit-Log ([Diagnostics] EditorPerfLog, uEditorPerfLog): je
+    // Malrunde BeginPaint..EndPaint die Wanduhr, die Zeit in den eigenen
+    // Rueckrufen und wie viele Zeilen und Gutter-Zeilen sie malten. FPerfOn
+    // setzt BeginPaint; ohne Schalter fragt niemand die Uhr.
+    FPerfOn      : Boolean;
+    FPerfStart   : Int64;
+    FPerfOwn     : Int64;      // Stempel-Ticks in PaintLine/PaintGutter
+    FPerfLines   : Integer;
+    FPerfGutters : Integer;
+    FPerfDeco    : Integer;    // Aufrufe von PaintMarkDecorations
+    FPerfDecoT   : Int64;      // Stempel-Ticks darin
+    FPerfFrame   : Int64;      // Beginn der letzten Malrunde mit Zeilen ('frame')
+    procedure PaintLineCore(const Rect: TRect; const Stage: TPaintLineStage;
+      const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean;
+      const Context: INTACodeEditorPaintContext);
+    procedure PaintGutterCore(const Rect: TRect; const Stage: TPaintGutterStage;
+      const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean;
+      const Context: INTACodeEditorPaintContext);
+    procedure EndPaintCore(const Editor: TWinControl);
+    procedure EditorScrolledCore(const Editor: TWinControl);
     procedure DoHoverWatch(Sender: TObject);
     // Feuert einmal, wenn die Scroll-Bewegung steht.
     procedure DoScrollSettled(Sender: TObject);
@@ -334,9 +354,11 @@ type
     procedure BeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
     procedure EndPaint(const Editor: TWinControl);
     // Streifen + Infobar einer markierten Zeile - aus PaintLine gezogen.
+    // ASegment: das Rechteck des PaintLine-Aufrufs; gemalt wird nur, was
+    // es schneidet (uHintTextLayout.DecoPartsForSegment).
     procedure PaintMarkDecorations(
-      const Context: INTACodeEditorPaintContext; const ACodeRect: TRect;
-      ALine, ATextEndX: Integer);
+      const Context: INTACodeEditorPaintContext;
+      const ASegment, ACodeRect: TRect; ALine, ATextEndX: Integer);
     // Weiche der Ankerzeilen-Annotation: Nur-Text-Hint (transparent,
     // Rechteck-Cache fuer den Klick-Treffer) oder Mini-Infobar - aus
     // PaintMarkDecorations gezogen (Komplexitaets-Schwelle).
@@ -712,8 +734,10 @@ uses
   uHintTextLayout,      // Kurzform + Kuerzung des Nur-Text-Hints (testbar)
   uIDEEditorIntegration, // NavTrace - ofnFileClosing in der Ablaufspur
   uIDEFindingBulb,      // Gluehbirne an der Caret-Zeile: Editor vormerken, Spur
+  uEditorPerfLog,       // Laufzeit-Log [Diagnostics] EditorPerfLog
   uIDETheme,            // Subscribe - Marken beim Theme-Wechsel neu faerben
   uPathNormalize,       // SPOT fuer Pfad-Normalisierung (Cache-Keys)
+  System.IniFiles,      // TMemIniFile - Kopf des Laufzeit-Logs (nur lesen)
   uRepoSettings;        // OverlayPosition aus [UI]
 
 const
@@ -734,6 +758,9 @@ const
   GUTTER_BAR_W      = 2;
   SPAN_CAP_WIDTH_PX = 9;
   SPAN_CAP_THICK_PX = 2;
+  // Zone von Streifen UND Kappen ab ACodeRect.Left (die Kappen sind die
+  // breiteren) - fuer DecoPartsForSegment.
+  DECO_STRIPE_ZONE_PX = SPAN_CAP_WIDTH_PX;
 
 // IsLightColor lag hier wortgleich ein zweites Mal (die andere Kopie stand
 // in uIDEAnnotationOverlay) und kommt jetzt aus uAnalyserTheme - dort, wo
@@ -888,6 +915,18 @@ begin
   end;
 end;
 
+var
+  GHintFitCache : THintFitCache = nil;   // s. HintFitCache
+
+// Merker fuer DrawTextHint (s. THintFitCache): lebt mit dem Paket, wird
+// beim ersten Hint angelegt und in der finalization freigegeben.
+function HintFitCache: THintFitCache;
+begin
+  if not Assigned(GHintFitCache) then
+    GHintFitCache := THintFitCache.Create;
+  Result := GHintFitCache;
+end;
+
 function DrawTextHint(ACanvas: TCanvas; const AMark: TFindingMark;
   AAccent: TColor; const ACodeRect: TRect; ATextEndX: Integer;
   out ADrawnRect: TRect; ACharWidth: Integer = 0): Boolean;
@@ -919,6 +958,13 @@ var
   BX,BY : Integer;
   Verf  : Integer;   // M1: verfuegbare Breite, auf 100 Zeichen gedeckelt
   Saved : TCanvasTextState;
+  Stufen: TArray<string>;
+  Key   : string;
+  Fit   : THintFit;
+  Hit   : Boolean;
+  Perf  : Boolean;
+  T0    : Int64;
+  Ev    : TPerfEvent;
 begin
   Result     := False;
   ADrawnRect := TRect.Empty;
@@ -960,20 +1006,47 @@ begin
     Verf := ACodeRect.Right - BX;
     if (ACharWidth > 0) and (Verf > MAX_HINT_CHARS * ACharWidth) then
       Verf := MAX_HINT_CHARS * ACharWidth;
-    Text := FitStagedHint(
-      [ComposeBreadcrumbHint(Icon + AMark.Badge, AMark.RuleName,
-                             AMark.StructureChain),
-       ComposeTextHint(Icon + AMark.Badge, AMark.RuleName,
-                       FormatRelatedLines(AMark.RelatedLines)),
-       Text],
-      Verf,
-      function(S: string): Integer
+    Stufen := [ComposeBreadcrumbHint(Icon + AMark.Badge, AMark.RuleName,
+                                     AMark.StructureChain),
+               ComposeTextHint(Icon + AMark.Badge, AMark.RuleName,
+                               FormatRelatedLines(AMark.RelatedLines)),
+               Text];
+    // Laufzeit (2026-12-18): Messen und Kuerzen nur beim ersten Anblick
+    // dieser Stufen bei dieser Breite und Schrift - s. THintFitCache.
+    Key := HintFitKey(Verf, ACanvas.Font.Height, Stufen);
+    Perf := EditorPerfOn;
+    T0 := 0;
+    if Perf then
+      T0 := EditorPerfStamp;
+    Hit := HintFitCache.TryGet(Key, Fit);
+    if not Hit then
+    begin
+      Fit.Text := FitStagedHint(Stufen, Verf,
+        function(S: string): Integer
+        begin
+          Result := ACanvas.TextWidth(S);
+        end);
+      Fit.Width  := 0;
+      Fit.Height := 0;
+      if Fit.Text <> '' then
       begin
-        Result := ACanvas.TextWidth(S);
-      end);
+        Sz := ACanvas.TextExtent(Fit.Text);
+        Fit.Width  := Sz.cx;
+        Fit.Height := Sz.cy;
+      end;
+      HintFitCache.Put(Key, Fit);
+    end;
+    if Perf then
+    begin
+      Ev := PerfEvent('hint.fit', EditorPerfUs(T0, EditorPerfStamp));
+      if Hit then Ev.Cache := 'hit' else Ev.Cache := 'miss';
+      EditorPerfEvent(Ev);
+    end;
+    Text := Fit.Text;
     if Text = '' then Exit;
 
-    Sz := ACanvas.TextExtent(Text);
+    Sz.cx := Fit.Width;
+    Sz.cy := Fit.Height;
     BY := ACodeRect.Top + (ACodeRect.Bottom - ACodeRect.Top - Sz.cy) div 2;
     if BY < ACodeRect.Top then BY := ACodeRect.Top;
 
@@ -1663,7 +1736,13 @@ end;
 procedure TFindingHighlighter.InvalidateAllLines;
 var
   Svc      : INTACodeEditorServices;
+  T0       : Int64;
 begin
+  // Laufzeit-Log: jede Voll-Invalidierung als 'invalidate' (malt die IDE
+  // synchron, steckt die Malrunde mit drin).
+  T0 := 0;
+  if EditorPerfOn then
+    T0 := EditorPerfStamp;
   // Forciert Repaint aller markierten Zeilen quer ueber alle Dateien.
   // Perf (2026-07-05): P11a - vorher ein InvalidateTopEditorLogicalLine
   // pro Marker-Zeile ueber ALLE Dateien, d.h. O(Gesamt-Marker) einzelne
@@ -1702,6 +1781,8 @@ begin
     // OTA-Beruehrung im Maus- und Zeichenpfad: still, wie ueberall in
     // dieser Unit (s. file-weiten EmptyExcept-Vermerk).
   end;
+  if T0 <> 0 then
+    EditorPerfEventUs('invalidate', EditorPerfUs(T0, EditorPerfStamp));
 end;
 
 function SeverityRank(S: TFindingSeverity): Integer;
@@ -3076,6 +3157,29 @@ procedure TFindingEditorEvents.PaintGutter(const Rect: TRect;
   const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean;
   const Context: INTACodeEditorPaintContext);
+// Laufzeit-Spur: ohne Schalter nur der Aufruf (FPerfOn aus BeginPaint).
+var
+  T0 : Int64;
+begin
+  if not FPerfOn then
+  begin
+    PaintGutterCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+    Exit;
+  end;
+  T0 := EditorPerfStamp;
+  try
+    PaintGutterCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+  finally
+    Inc(FPerfOwn, EditorPerfStamp - T0);
+    if not BeforeEvent then
+      Inc(FPerfGutters);
+  end;
+end;
+
+procedure TFindingEditorEvents.PaintGutterCore(const Rect: TRect;
+  const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
+  var AllowDefaultPainting: Boolean;
+  const Context: INTACodeEditorPaintContext);
 // Bereichs-Klammer im Gutter: senkrechter Strich ueber alle Zeilen des
 // Blocks, Querbalken an der ersten und der letzten.
 //
@@ -3141,6 +3245,24 @@ procedure TFindingEditorEvents.PaintText(const Rect: TRect; const ColNum: SmallI
 
 procedure TFindingEditorEvents.EditorScrolled(const Editor: TWinControl;
   const Direction: TCodeEditorScrollDirection);
+// Laufzeit-Log: ohne Schalter nur die Abfrage.
+var
+  T0 : Int64;
+begin
+  if not EditorPerfOn then
+  begin
+    EditorScrolledCore(Editor);
+    Exit;
+  end;
+  T0 := EditorPerfStamp;
+  try
+    EditorScrolledCore(Editor);
+  finally
+    EditorPerfEventUs('scroll', EditorPerfUs(T0, EditorPerfStamp));
+  end;
+end;
+
+procedure TFindingEditorEvents.EditorScrolledCore(const Editor: TWinControl);
 begin
   // Beim Scroll wandern alle markierten Zeilen — gespeicherte Rects sind
   // sofort veraltet. Cache leeren, Overlay verbergen.
@@ -3433,6 +3555,17 @@ end;
 procedure TFindingEditorEvents.BeginPaint(const Editor: TWinControl;
   const ForceFullRepaint: Boolean);
 begin
+  // Laufzeit-Log (s. FPerfOn): ohne Schalter nur diese Abfrage.
+  FPerfOn := EditorPerfOn;
+  if FPerfOn then
+  begin
+    FPerfOwn     := 0;
+    FPerfLines   := 0;
+    FPerfGutters := 0;
+    FPerfDeco    := 0;
+    FPerfDecoT   := 0;
+    FPerfStart   := EditorPerfStamp;
+  end;
   // WICHTIG: FRenderedRects NUR bei ForceFullRepaint leeren!
   //
   // Caret-Blink + jeder MouseMove triggern partielle Repaints
@@ -3458,8 +3591,8 @@ begin
 end;
 
 procedure TFindingEditorEvents.PaintMarkDecorations(
-  const Context: INTACodeEditorPaintContext; const ACodeRect: TRect;
-  ALine, ATextEndX: Integer);
+  const Context: INTACodeEditorPaintContext;
+  const ASegment, ACodeRect: TRect; ALine, ATextEndX: Integer);
 // Streifen + Mini-Infobar einer markierten Zeile. Aus PaintLine gezogen,
 // weil der eigene Detektor die Routine nach der Mehrzeilen-Erweiterung als
 // zu komplex gemeldet hat - zerlegt statt unterdrueckt.
@@ -3468,7 +3601,16 @@ var
   Mark      : TFindingMark;
   StripeCol : TColor;
   HasMark   : Boolean;
+  Parts     : TDecoParts;
 begin
+  // Laufzeit (2026-12-18): der D13-Editor ruft je Zeile einmal je
+  // Abschnitt (s. DecoPartsForSegment). Ein Aufruf, dessen Abschnitt
+  // weder Streifen noch Hint schneidet, malt nichts - das war der
+  // groesste Posten der eigenen Zeit beim Scrollen.
+  Parts := DecoPartsForSegment(ASegment, ACodeRect, ATextEndX,
+                               DECO_STRIPE_ZONE_PX);
+  if Parts = [] then Exit;
+
   // Stripe-Farbe + Mark fuer Mini-Infobar holen.
   HasMark := GHighlighter.TryGetMark(Context.FileName, ALine, Mark);
   StripeCol := ACCENT_ERROR;
@@ -3495,11 +3637,14 @@ begin
 
   // 3px Stripe am linken Rand des Code-Bereichs.
   // Hinweis: Parameter 'Rect' verdeckt Winapi.Windows.Rect, deshalb SR direkt nutzen.
-  SR := ACodeRect;
-  SR.Right := SR.Left + STRIPE_WIDTH_PX;
-  Context.Canvas.Brush.Color := StripeCol;
-  Context.Canvas.Brush.Style := bsSolid;
-  Context.Canvas.FillRect(SR);
+  if dpStripe in Parts then
+  begin
+    SR := ACodeRect;
+    SR.Right := SR.Left + STRIPE_WIDTH_PX;
+    Context.Canvas.Brush.Color := StripeCol;
+    Context.Canvas.Brush.Style := bsSolid;
+    Context.Canvas.FillRect(SR);
+  end;
 
   // ---- Klammer-Enden bei Mehrzeilen-Befunden ------------------------------
   // Auf der ERSTEN und der LETZTEN Zeile des Bereichs bekommt der Streifen
@@ -3521,7 +3666,7 @@ begin
   // Eine Zeile kann BEIDE Kappen brauchen: wenn dort ein eigener Bereich
   // beginnt und zugleich ein fremder endet. Deshalb zwei getrennte ifs und
   // kein if/else.
-  if HasMark then
+  if HasMark and (dpStripe in Parts) then
   begin
     if Mark.SpanRole = srFirst then
       DrawSpanCap(Context.Canvas, ACodeRect, sceTop);
@@ -3540,8 +3685,8 @@ begin
   // liest sich wie sieben Befunde und waere schlechter als der Zustand
   // vorher. Genau eine Infobar macht aus sieben markierten Zeilen optisch
   // einen Befund.
-  if HasMark and (Mark.Badge <> '') and (ATextEndX > 0)
-     and not IsContinuation then
+  if HasMark and (dpHint in Parts) and (Mark.Badge <> '')
+     and (ATextEndX > 0) and not IsContinuation then
     PaintAnchorBadge(Context, Mark, StripeCol, ACodeRect, ALine, ATextEndX);
 end;
 
@@ -3633,6 +3778,29 @@ begin
 end;
 
 procedure TFindingEditorEvents.PaintLine(const Rect: TRect;
+  const Stage: TPaintLineStage; const BeforeEvent: Boolean;
+  var AllowDefaultPainting: Boolean;
+  const Context: INTACodeEditorPaintContext);
+// Laufzeit-Spur: ohne Schalter nur der Aufruf (FPerfOn aus BeginPaint).
+var
+  T0 : Int64;
+begin
+  if not FPerfOn then
+  begin
+    PaintLineCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+    Exit;
+  end;
+  T0 := EditorPerfStamp;
+  try
+    PaintLineCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+  finally
+    Inc(FPerfOwn, EditorPerfStamp - T0);
+    if not BeforeEvent then
+      Inc(FPerfLines);
+  end;
+end;
+
+procedure TFindingEditorEvents.PaintLineCore(const Rect: TRect;
   const Stage: TPaintLineStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean;
   const Context: INTACodeEditorPaintContext);
@@ -3762,7 +3930,15 @@ begin
     // deshalb stehen bleibt, ist der harmlose Ausgang.
   end;
 
-  PaintMarkDecorations(Context, CodeRect, Line, TextEndX);
+  if FPerfOn then
+  begin
+    var T0 : Int64 := EditorPerfStamp;
+    PaintMarkDecorations(Context, Rect, CodeRect, Line, TextEndX);
+    Inc(FPerfDeco);
+    Inc(FPerfDecoT, EditorPerfStamp - T0);
+  end
+  else
+    PaintMarkDecorations(Context, Rect, CodeRect, Line, TextEndX);
 end;
 
 procedure TFindingEditorEvents.SweepEditedLines;
@@ -3817,6 +3993,45 @@ begin
 end;
 
 procedure TFindingEditorEvents.EndPaint(const Editor: TWinControl);
+// Laufzeit-Log: je Malrunde 'paint' (Wanduhr BeginPaint..EndPaint, also
+// IDE + Plugin), 'paint.own' (eigene Zeit in PaintLine/PaintGutter/
+// EndPaint), 'paint.deco' (davon die Fundmarkierungen) und - fuer Runden,
+// die Zeilen malten - 'frame', den Abstand zur vorigen solchen Runde: so
+// zeigt das Log Ruckler auch dann, wenn kein Plugin-Teil teuer ist.
+var
+  T0   : Int64;
+  T1   : Int64;
+  Wall : TPerfEvent;
+begin
+  if not FPerfOn then
+  begin
+    EndPaintCore(Editor);
+    Exit;
+  end;
+  FPerfOn := False;
+  T0 := EditorPerfStamp;
+  try
+    EndPaintCore(Editor);
+  finally
+    T1 := EditorPerfStamp;
+    Wall := PerfEvent('paint', EditorPerfUs(FPerfStart, T1));
+    Wall.FileName := FLastPaintedFile;
+    EditorPerfEvent(Wall);
+    EditorPerfEventUs('paint.own', EditorPerfUs(0, FPerfOwn + (T1 - T0)));
+    if FPerfDeco > 0 then
+      EditorPerfEventUs('paint.deco', EditorPerfUs(0, FPerfDecoT));
+    if FPerfLines > 0 then
+    begin
+      if (FPerfFrame <> 0) and (EditorPerfUs(FPerfFrame, FPerfStart)
+            <= Int64(PERF_FRAME_GAP_MAX_MS) * 1000) then
+        EditorPerfEventUs(PERF_KIND_FRAME, EditorPerfUs(FPerfFrame, FPerfStart));
+      FPerfFrame := FPerfStart;
+    end;
+    EditorPerfTick;
+  end;
+end;
+
+procedure TFindingEditorEvents.EndPaintCore(const Editor: TWinControl);
 var
   Line : Integer;
   Mark : TFindingMark;
@@ -3941,12 +4156,78 @@ procedure TFileClosingNotifier.AfterCompile(Succeeded: Boolean);
 begin
 end;
 
+// Kopf des Laufzeit-Logs (uEditorPerfLog), IDE-Teil: Version (BDS-
+// Registry-Schluessel), Theme, Editor-Schrift und die Schalter, die das
+// Malen im Editor beeinflussen. Nur Namen und Zahlen, kein Pfad.
+function EditorPerfIdeHeader: TArray<string>;
+const
+  ELEMENTS : array[0..5] of string = ('LineHighlighter', 'EditorBulb',
+    'AnnotationOverlay', 'CompilerMessages', 'EditorContextMenu',
+    'EditorContextActions');
+var
+  L      : TList<string>;
+  IdeSvc : IOTAServices;
+  Theme  : IOTAIDEThemingServices;
+  EdSvc  : IOTAEditorServices;
+  Opts   : IOTAEditOptions;
+  Ini    : TMemIniFile;
+  Path   : string;
+  Els    : string;
+  Name   : string;
+  On_    : Boolean;
+begin
+  L := TList<string>.Create;
+  try
+    if Supports(BorlandIDEServices, IOTAServices, IdeSvc) then
+      L.Add('ide=bds-' + PerfValue(ExtractFileName(IdeSvc.GetBaseRegistryKey)));
+    if Supports(BorlandIDEServices, IOTAIDEThemingServices, Theme) then
+      L.Add('theme=' + PerfValue(Theme.ActiveTheme) + ' theming='
+        + IntToStr(Ord(Theme.IDEThemingEnabled)));
+    if Supports(BorlandIDEServices, IOTAEditorServices, EdSvc) then
+    begin
+      Opts := EdSvc.EditOptions;
+      if Assigned(Opts) then
+        L.Add('editor_font=' + PerfValue(Opts.FontName) + ' size='
+          + IntToStr(Opts.FontSize));
+    end;
+    Path := TRepoSettings.ResolvedConfigPath;
+    if FileExists(Path) then
+    begin
+      Ini := TMemIniFile.Create(Path);
+      try
+        Els := '';
+        for Name in ELEMENTS do
+        begin
+          On_ := Ini.ReadBool('UI', 'Element.' + Name,
+                              Name <> 'CompilerMessages');
+          if (Name = 'CompilerMessages')
+             and (GetEnvironmentVariable('SCA_COMPILER_MESSAGES') = '1') then
+            On_ := True;
+          Els := Els + ' ' + Name + '=' + IntToStr(Ord(On_));
+        end;
+        L.Add('elements' + Els);
+        L.Add('overlay text_only=' + IntToStr(Ord(GTextOnlyHint))
+          + ' show_on_hover=' + IntToStr(Ord(GShowOnHover)));
+      finally
+        Ini.Free;
+      end;
+    end;
+    Result := L.ToArray;
+  finally
+    L.Free;
+  end;
+end;
+
 procedure RegisterLineHighlighter;
 var
   Svc    : INTACodeEditorServices;
   IdeSvc : IOTAServices;
 begin
   if Assigned(GHighlighter) then Exit;
+  // Laufzeit-Log: IDE-Teil des Kopfs. Abgemeldet in
+  // UnregisterLineHighlighter - SCA.SharedUI darf keinen Zeiger in dieses
+  // Paket ueber dessen Entladen hinaus halten.
+  SetEditorPerfHeaderProvider(EditorPerfIdeHeader);
   GHighlighter := TFindingHighlighter.Create;
   // Theme-Wechsel: die Farbe bestehender Marken nachziehen. Refcount-RAII,
   // kein OTA-Slot - TIDETheme haelt bereits genau EINEN Notifier fuer alle
@@ -3976,6 +4257,7 @@ var
   Svc    : INTACodeEditorServices;
   IdeSvc : IOTAServices;
 begin
+  SetEditorPerfHeaderProvider(nil);   // Laufzeit-Log: s. RegisterLineHighlighter
   if not Assigned(GHighlighter) then Exit;
   // ZUERST das Theme-Abo loesen: die Callback-Methode gehoert GHighlighter,
   // das unten freigegeben wird. Bliebe das Abo stehen, feuerte der naechste
@@ -4001,5 +4283,10 @@ begin
   // Refcount sinkt auf 0 -> TFindingEditorEvents wird automatisch freigegeben.
   FreeAndNil(GHighlighter);
 end;
+
+initialization
+
+finalization
+  FreeAndNil(GHintFitCache);
 
 end.

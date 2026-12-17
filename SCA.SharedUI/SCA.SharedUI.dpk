@@ -121,6 +121,7 @@ contains
   uFuzzyComboSearch in 'sources\uFuzzyComboSearch.pas',
   uFuzzyMatch in 'sources\uFuzzyMatch.pas',
   uHintTextLayout in 'sources\uHintTextLayout.pas',
+  uEditorPerfLog in 'sources\uEditorPerfLog.pas',
   uHitCacheRepair in 'sources\uHitCacheRepair.pas',
   uIDEColors in 'sources\uIDEColors.pas',
   uIDEHelpPanel in 'sources\uIDEHelpPanel.pas',

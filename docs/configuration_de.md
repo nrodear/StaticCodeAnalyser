@@ -205,6 +205,13 @@ dort traegt der strukturelle Grund, nicht die Rate.
 |---|---|---|---|
 | `Enabled` | Bool | `1` | Zeigt im Editor-Rechtsklick-Menü des IDE-Plugins den Eintrag "Aktuelle Datei analysieren (Silent)": Er analysiert die bearbeitete Datei und markiert die Funde im Editor, ohne das Dock-Fenster zu öffnen. `0` blendet den Eintrag aus. Auch auf der Optionsseite des Plugins. |
 
+## `[Diagnostics]`
+
+| Schluessel | Typ | Standard | Bedeutung |
+|---|---|---|---|
+| `EditorPerfLog` | Bool | `0` | **Laufzeit-Log des IDE-Plugins im Code-Editor** - für den Fall, dass Scrollen oder die Glühbirne auf einem bestimmten Rechner zäh wirken. `1` schreibt `editor-perf.log` neben die `analyser.ini` (`%APPDATA%\StaticCodeAnalyser\`). Wirkt **ohne IDE-Neustart**: Das Plugin prüft den Zeitstempel der `analyser.ini` höchstens alle 3 Sekunden - also einschalten, scrollen, wieder ausschalten. Inhalt: ein Kopf je Sitzung (Windows, CPU und Kerne, Grafikkarte mit Auflösung und Bildwiederholrate je Anzeige, DPI je Monitor, IDE-Version, Theme, Editor-Schrift, eingeschaltete UI-Elemente); Einzelzeilen (`EVT`) für jedes Ereignis ab `EditorPerfLogThresholdMs` - Malrunde des Editors (`paint`, Wanduhr samt IDE), eigene Zeit darin (`paint.own`, `paint.deco`), Scrollen (`scroll`), Glühbirne (`bulb.update`, `bulb.plan`, `bulb.dcc`, `bulb.place`, `bulb.menu`, `caret`), Hover-Overlay (`overlay.show`), vom Plugin angeforderte Voll-Repaints (`invalidate`), Hint-Layout (`hint.fit` mit Cache-Treffer/-Fehlschlag) - mit Datei**name** (nie ein Pfad), Zeile, Zeilenzahl des Puffers und Zahl der Funde/Hilfen, wo bekannt; eine Einzelzeile für den Abstand zweier Malrunden (`frame`) erst ab 50 ms; und alle 5 Sekunden eine Zusammenfassung je Ereignisart (`SUM`: Anzahl, Mittel, p95, Max, Summe), damit auch viele kleine Kosten sichtbar werden. Kein Quelltext. Ab 10 MB wird die Datei zu `editor-perf.log.prev`. Mit `0` vergleicht das Plugin nur einen Zeitgeberwert. Auswerten mit `python tools/editor_perf_report.py editor-perf.log`. |
+| `EditorPerfLogThresholdMs` | Integer | `4` | Ab wie vielen Millisekunden ein Ereignis eine eigene Zeile in `editor-perf.log` bekommt. `0` schreibt jedes Ereignis (große Datei); negative Werte bedeuten `4`. Die Zusammenfassungen zählen immer alle Ereignisse. |
+
 ## `[Repo]`
 
 | Schluessel | Typ | Standard | Bedeutung |

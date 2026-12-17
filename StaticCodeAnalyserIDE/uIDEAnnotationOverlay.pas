@@ -102,6 +102,13 @@ type
     procedure OnExpandTick(Sender: TObject);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
+    // Laufzeit-Log: ShowAt misst ShowAtCore ('overlay.show').
+    procedure ShowAtCore(AEditor: TWinControl;
+      AClientX, AClientY, AWidth, ALineH: Integer;
+      const ATitle, ADesc, ABadge: string;
+      AAccentColor: TColor; const AFix: string; const AFileName: string;
+      ALineNo: Integer; AStartWidth: Integer;
+      const ABeforeChain: string; const AAfterChain: string);
   public
     constructor Create(AOwner: TComponent); override;
     // Overlay UNTER der markierten Editor-Zeile anzeigen.
@@ -173,6 +180,7 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
+  uEditorPerfLog,        // Laufzeit-Log [Diagnostics] EditorPerfLog
   uIDELineHighlighter;   // GHighlighter (implementation-only - vermeidet
                          // den Zyklus mit dem interface-uses dort).
 
@@ -612,6 +620,42 @@ end;
 // WER HIER RDW_UPDATENOW ODER bRepaint=True WIEDER EINFUEHRT, holt den
 // doppelten Caret zurueck.
 procedure TAnnotationOverlay.ShowAt(AEditor: TWinControl;
+  AClientX, AClientY, AWidth, ALineH: Integer;
+  const ATitle, ADesc, ABadge: string;
+  AAccentColor: TColor;
+  const AFix: string;
+  const AFileName: string;
+  ALineNo: Integer;
+  AStartWidth: Integer;
+  const ABeforeChain: string;
+  const AAfterChain: string);
+// Laufzeit-Log ([Diagnostics] EditorPerfLog): Aufbau und Positionierung
+// des Overlays als 'overlay.show'; ohne Schalter nur die Abfrage.
+var
+  T0 : Int64;
+  E  : TPerfEvent;
+begin
+  if not EditorPerfOn then
+  begin
+    ShowAtCore(AEditor, AClientX, AClientY, AWidth, ALineH, ATitle, ADesc,
+      ABadge, AAccentColor, AFix, AFileName, ALineNo, AStartWidth,
+      ABeforeChain, AAfterChain);
+    Exit;
+  end;
+  T0 := EditorPerfStamp;
+  try
+    ShowAtCore(AEditor, AClientX, AClientY, AWidth, ALineH, ATitle, ADesc,
+      ABadge, AAccentColor, AFix, AFileName, ALineNo, AStartWidth,
+      ABeforeChain, AAfterChain);
+  finally
+    E := PerfEvent('overlay.show', EditorPerfUs(T0, EditorPerfStamp));
+    E.FileName := AFileName;
+    E.Line     := ALineNo;
+    EditorPerfEvent(E);
+  end;
+end;
+
+procedure TAnnotationOverlay.ShowAtCore(AEditor: TWinControl;
   AClientX, AClientY, AWidth, ALineH: Integer;
   const ATitle, ADesc, ABadge: string;
   AAccentColor: TColor;

@@ -17,7 +17,9 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Types,
+  System.Generics.Collections;
 
 const
   // Zeichen als Codes statt Literale - die Quelltexte des Projekts sind
@@ -141,6 +143,80 @@ function EncodeLineSnapshot(const ALineText: string): string;
 // (TFindingHighlighter.NoteLineText), ein Test pinnt es.
 function LineWasEdited(const ASnapshot, ACurrentText: string): Boolean;
 
+// ---------------------------------------------------------------------
+// Merker fuer das Ergebnis von FitStagedHint (Laufzeit, 2026-12-18)
+// ---------------------------------------------------------------------
+// Der Zeichenpfad (uIDELineHighlighter.DrawTextHint) brauchte fuer JEDE
+// markierte Zeile in JEDER Malrunde FitStagedHint und die Textgroesse -
+// bis zu drei Stufen, jede ueber GetTextExtentPoint gemessen, und ist
+// keine Stufe schmal genug, eine Binaersuche obendrauf. Der D13-Editor
+// ruft PaintLine je Zeile und Malrunde MEHRFACH (gemessen am
+// Lasttest uShowcaseMonster: rund acht Hintergrund-Aufrufe je Zeile),
+// beim Scrollen kommt eine Malrunde je Schritt. Gemessen war das der
+// groesste Posten der eigenen Zeit im Zeichenpfad.
+//
+// Das Ergebnis haengt nur an den Stufentexten, der verfuegbaren Breite
+// und der Schrift. Der Schluessel (HintFitKey) traegt alle drei, ein
+// Treffer liefert also dasselbe wie die Rechnung - eine Invalidierung
+// braucht es nicht. Damit der Merker nicht waechst (die Breite aendert
+// sich beim Ziehen des Fensters mit jedem Pixel), wird er beim Erreichen
+// der Kapazitaet geleert.
+type
+  THintFit = record
+    Text   : string;    // Ergebnis von FitStagedHint; '' = passt nicht
+    Width  : Integer;   // TextExtent(Text), 0 bei ''
+    Height : Integer;
+  end;
+
+  THintFitCache = class
+  private
+    FItems    : TDictionary<string, THintFit>;
+    FCapacity : Integer;
+  public
+    constructor Create(ACapacity: Integer = 512);
+    destructor Destroy; override;
+    function TryGet(const AKey: string; out AFit: THintFit): Boolean;
+    // Legt ab; ist die Kapazitaet erreicht, wird vorher geleert.
+    procedure Put(const AKey: string; const AFit: THintFit);
+    procedure Clear;
+    function Count: Integer;
+  end;
+
+// Schluessel fuer THintFitCache: Breite, Schrifthoehe (Font.Height, traegt
+// die DPI) und alle Stufentexte. Jede Stufe geht mit ihrer Laenge davor
+// ein - ['ab', 'c'] und ['a', 'bc'] ergeben verschiedene Schluessel.
+function HintFitKey(AMaxWidthPx, AFontHeight: Integer;
+  const AStufen: array of string): string;
+
+// ---------------------------------------------------------------------
+// Welche Teile der Fundmarkierung ein PaintLine-Aufruf malen muss
+// (Laufzeit, 2026-12-18)
+// ---------------------------------------------------------------------
+// Der D13-Editor ruft PaintLine fuer EINE Zeile mehrfach: in der Stufe
+// plsBackground einmal je Abschnitt (Gutter-Teile, Codetext, Rest der
+// Zeile rechts vom Text - jeweils mit dem Rechteck DIESES Abschnitts),
+// danach plsEndPaint mit der ganzen Zeile. Gemessen am Lasttest: acht
+// Aufrufe je markierter Zeile und Malrunde, und jeder malte Streifen,
+// Kappen und Hint komplett neu - der Hint mit Schriftwechsel und
+// TextOut ist der teure Teil.
+//
+// Ein Abschnitt fuellt nur SEIN Rechteck mit Hintergrund. Was ausserhalb
+// liegt, kann er nicht ueberdecken; es neu zu malen aendert kein Pixel,
+// das nicht ein spaeterer Aufruf ohnehin wieder malt (der letzte
+// Abschnitt, der einen Teil schneidet, und plsEndPaint mit der ganzen
+// Zeile malen ihn weiter). Deshalb malt ein Aufruf nur die Teile, deren
+// Zone sein Rechteck schneidet:
+//   dpStripe  Streifen und Kappen: ab ACodeRect.Left, AStripeZonePx breit
+//   dpHint    Hint/Infobar: ab ATextEndX bis ACodeRect.Right; ohne
+//             bekanntes Textende (ATextEndX <= 0) malt ihn niemand
+// Ein leeres Rechteck (Editor ohne Abschnittsangabe) heisst: alles.
+type
+  TDecoPart  = (dpStripe, dpHint);
+  TDecoParts = set of TDecoPart;
+
+function DecoPartsForSegment(const ASegment, ACodeRect: TRect;
+  ATextEndX, AStripeZonePx: Integer): TDecoParts;
+
 
 implementation
 
@@ -223,6 +299,83 @@ begin
     end;
     if Zeig = 0 then Exit('');
     Result := Format(_('Also at line(s): %s'), [SB.ToString]);
+  finally
+    SB.Free;
+  end;
+end;
+
+{ THintFitCache }
+
+constructor THintFitCache.Create(ACapacity: Integer);
+begin
+  inherited Create;
+  if ACapacity < 1 then
+    ACapacity := 1;
+  FCapacity := ACapacity;
+  FItems := TDictionary<string, THintFit>.Create;
+end;
+
+destructor THintFitCache.Destroy;
+begin
+  FItems.Free;
+  inherited Destroy;
+end;
+
+function THintFitCache.TryGet(const AKey: string; out AFit: THintFit): Boolean;
+begin
+  Result := FItems.TryGetValue(AKey, AFit);
+end;
+
+procedure THintFitCache.Put(const AKey: string; const AFit: THintFit);
+begin
+  if (FItems.Count >= FCapacity) and not FItems.ContainsKey(AKey) then
+    FItems.Clear;
+  FItems.AddOrSetValue(AKey, AFit);
+end;
+
+procedure THintFitCache.Clear;
+begin
+  FItems.Clear;
+end;
+
+function THintFitCache.Count: Integer;
+begin
+  Result := FItems.Count;
+end;
+
+function DecoPartsForSegment(const ASegment, ACodeRect: TRect;
+  ATextEndX, AStripeZonePx: Integer): TDecoParts;
+var
+  Zone : TRect;
+begin
+  if ASegment.IsEmpty then
+    Exit([dpStripe, dpHint]);
+  Result := [];
+  Zone := Rect(ACodeRect.Left, ACodeRect.Top,
+               ACodeRect.Left + AStripeZonePx, ACodeRect.Bottom);
+  if ASegment.IntersectsWith(Zone) then
+    Include(Result, dpStripe);
+  if ATextEndX > 0 then
+  begin
+    Zone := Rect(ATextEndX, ACodeRect.Top, ACodeRect.Right, ACodeRect.Bottom);
+    if ASegment.IntersectsWith(Zone) then
+      Include(Result, dpHint);
+  end;
+end;
+
+function HintFitKey(AMaxWidthPx, AFontHeight: Integer;
+  const AStufen: array of string): string;
+var
+  SB : TStringBuilder;
+  i  : Integer;
+begin
+  SB := TStringBuilder.Create;
+  try
+    SB.Append(AMaxWidthPx).Append('|').Append(AFontHeight);
+    for i := Low(AStufen) to High(AStufen) do
+      SB.Append('|').Append(Length(AStufen[i])).Append(':')
+        .Append(AStufen[i]);
+    Result := SB.ToString;
   finally
     SB.Free;
   end;
