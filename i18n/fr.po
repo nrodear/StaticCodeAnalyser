@@ -7567,3 +7567,171 @@ msgstr "le compilateur ne développe %s en ligne qu'avec cette unité dans uses"
 
 msgid "wraps the line in {$WARN %s OFF} and {$WARN %s DEFAULT}"
 msgstr "encadre la ligne par {$WARN %s OFF} et {$WARN %s DEFAULT}"
+
+msgid "%s also names something else in line %d - the name can mean another symbol at the call; %s"
+msgstr "%s désigne aussi autre chose à la ligne %d - le nom peut viser un autre symbole à l'appel ; %s"
+
+msgid "%s and %s differ in form (parameters, return type or calling convention) - %s"
+msgstr "%s et %s diffèrent par leur forme (paramètres, type de retour ou convention d'appel) - %s"
+
+msgid "%s has no virtual method %s of the same shape (class, parameter modifiers, types, return type, calling convention) - check override by hand"
+msgstr "%s n'a pas de méthode virtuelle %s de même forme (class, modificateurs de paramètres, types, type de retour, convention d'appel) - vérifier override à la main"
+
+msgid "%s is %s itself"
+msgstr "%s est lui-même %s"
+
+msgid "%s is a method here - only free routines are compared"
+msgstr "%s est ici une méthode - seules les routines libres sont comparées"
+
+msgid "%s is declared \"absolute\" - it shares its memory; %s"
+msgstr "%s est déclarée \"absolute\" - elle partage sa mémoire ; %s"
+
+msgid "%s is not declared in the var section of %s (an inline variable or one of an outer routine)"
+msgstr "%s n'est pas déclarée dans la section var de %s (variable en ligne ou d'une routine englobante)"
+
+msgid "%s is not declared once in the interface and implemented once in this file (%d headers) - the signature cannot be compared here"
+msgstr "%s n'est pas déclaré une fois dans l'interface et implémenté une fois dans ce fichier (%d en-têtes) - la signature ne peut pas être comparée ici"
+
+msgid "%s on line %d is assigned, not called"
+msgstr "%s à la ligne %d est affecté, pas appelé"
+
+msgid "%s on line %d is no plain call"
+msgstr "%s à la ligne %d n'est pas un simple appel"
+
+msgid "Add override to %s"
+msgstr "Ajouter override à %s"
+
+msgid "Add reintroduce to %s"
+msgstr "Ajouter reintroduce à %s"
+
+msgid "CharInSet is False for characters above #255 - \"in\" reduced them to their low byte"
+msgstr "CharInSet renvoie False pour les caractères au-delà de #255 - \"in\" les réduisait à leur octet de poids faible"
+
+msgid "Convert explicitly with %s(...)"
+msgstr "Convertir explicitement avec %s(...)"
+
+msgid "Deprecated %s: \"%s\""
+msgstr "Obsolète %s : \"%s\""
+
+msgid "Initialize %s at the start of the routine"
+msgstr "Initialiser %s au début de la routine"
+
+msgid "Initialize Result of %s at the start"
+msgstr "Initialiser Result de %s au début"
+
+msgid "Remove the assignment to %s"
+msgstr "Supprimer l'affectation à %s"
+
+msgid "Remove unused private method %s"
+msgstr "Supprimer la méthode privée inutilisée %s"
+
+msgid "Replace deprecated %s by %s"
+msgstr "Remplacer %s obsolète par %s"
+
+msgid "Use CharInSet for \"%s in [...]\""
+msgstr "Utiliser CharInSet pour \"%s in [...]\""
+
+msgid "\"absolute\" in the declarations of %s - an alias can read %s; %s"
+msgstr "\"absolute\" dans les déclarations de %s - un alias peut lire %s ; %s"
+
+msgid "\"var\" in the body (line %d) - an inline variable can carry the same name; %s"
+msgstr "\"var\" dans le corps (ligne %d) - une variable en ligne peut porter le même nom ; %s"
+
+msgid "\"with\" in line %d before the call - the new name can mean a member; %s"
+msgstr "\"with\" à la ligne %d avant l'appel - le nouveau nom peut viser un membre ; %s"
+
+msgid "base type %s is not declared in this file before the method - override cannot be checked"
+msgstr "le type de base %s n'est pas déclaré dans ce fichier avant la méthode - override ne peut pas être vérifié"
+
+msgid "calls through %s now reach this method - check that it should override"
+msgstr "les appels via %s atteignent maintenant cette méthode - vérifier qu'elle doit redéfinir"
+
+msgid "comment or directive in the type of %s - %s"
+msgstr "commentaire ou directive dans le type de %s - %s"
+
+msgid "compiler directive in %s - an inactive branch can read %s; %s"
+msgstr "directive de compilation dans %s - une branche inactive peut lire %s ; %s"
+
+msgid "declaration and implementation of %s differ in form"
+msgstr "la déclaration et l'implémentation de %s diffèrent par leur forme"
+
+msgid "declaration of %s without \";\" before begin"
+msgstr "déclaration de %s sans \";\" avant begin"
+
+msgid "header of %s in line %d not readable"
+msgstr "en-tête de %s à la ligne %d illisible"
+
+msgid "inserts \"%s := %s;\" as the first statement - check whether the missing assignment is a bug"
+msgstr "insère \"%s := %s;\" comme première instruction - vérifier si l'affectation manquante est une erreur"
+
+msgid "inserts \"Result := %s;\" as the first statement - changes behavior only where Result was undefined"
+msgstr "insère \"Result := %s;\" comme première instruction - ne change le comportement que là où Result était indéfini"
+
+msgid "line %d does not call \"X.Resume\" exactly once"
+msgstr "la ligne %d n'appelle pas \"X.Resume\" exactement une fois"
+
+msgid "line %d does not name %s exactly once"
+msgstr "la ligne %d ne nomme pas %s exactement une fois"
+
+msgid "local routine in line %d: %s"
+msgstr "routine locale à la ligne %d : %s"
+
+msgid "network path - the quick fix reads no form or include files there; %s"
+msgstr "chemin réseau - le correctif rapide n'y lit aucun fichier de fiche ou d'inclusion ; %s"
+
+msgid "no implementation section - the file is no unit"
+msgstr "pas de section implementation - le fichier n'est pas une unité"
+
+msgid "same conversion - characters outside the code page are still lost; the cast only makes it visible"
+msgstr "même conversion - les caractères hors de la page de codes sont toujours perdus ; le transtypage ne fait que le rendre visible"
+
+msgid "same meaning - %s and %s are declared in this file with the same signature"
+msgstr "même sens - %s et %s sont déclarés dans ce fichier avec la même signature"
+
+msgid "same meaning - the cast does what the implicit conversion did"
+msgstr "même sens - le transtypage fait ce que faisait la conversion implicite"
+
+msgid "same meaning - the compiler proved that nothing calls it"
+msgstr "même sens - le compilateur a prouvé que rien ne l'appelle"
+
+msgid "same meaning - the method stays a new one beside %s.%s; only the warning goes"
+msgstr "même sens - la méthode reste une nouvelle méthode à côté de %s.%s ; seul l'avertissement disparaît"
+
+msgid "same meaning - the right side is a literal and the compiler proved that the value is never read"
+msgstr "même sens - la partie droite est un littéral et le compilateur a prouvé que la valeur n'est jamais lue"
+
+msgid "same meaning - the thread was created suspended and is started here for the first time (as SCA113)"
+msgstr "même sens - le thread a été créé suspendu et est démarré ici pour la première fois (comme SCA113)"
+
+msgid "the assignment does not end with \";\" on line %d - %s"
+msgstr "l'affectation ne se termine pas par \";\" à la ligne %d - %s"
+
+msgid "the assignment does not stand in the body of a routine"
+msgstr "l'affectation ne se trouve pas dans le corps d'une routine"
+
+msgid "the assignment is the branch of \"%s\" - removing it would change the structure; %s"
+msgstr "l'affectation est la branche de \"%s\" - la supprimer changerait la structure ; %s"
+
+msgid "the call stands in the method %s - a member of the class or its ancestors can carry the new name; %s"
+msgstr "l'appel se trouve dans la méthode %s - un membre de la classe ou de ses ancêtres peut porter le nouveau nom ; %s"
+
+msgid "the declaration of %s (line %d) spans more than the name and a type on one line; %s"
+msgstr "la déclaration de %s (ligne %d) dépasse le nom et un type sur une ligne ; %s"
+
+msgid "the declaration of %s in this file is not deprecated - the message means another %s"
+msgstr "la déclaration de %s dans ce fichier n'est pas deprecated - le message vise un autre %s"
+
+msgid "the declaration of %s is not in the body of a class"
+msgstr "la déclaration de %s n'est pas dans le corps d'une classe"
+
+msgid "the deprecation text names no replacement that can be proven here - replace by hand"
+msgstr "le texte de la directive deprecated ne nomme aucun remplacement prouvable ici - remplacer à la main"
+
+msgid "the message names no local variable"
+msgstr "le message ne nomme aucune variable locale"
+
+msgid "the right side is not a literal - a call can have side effects; %s"
+msgstr "la partie droite n'est pas un littéral - un appel peut avoir des effets de bord ; %s"
+
+msgid "the routine %s around the reported line is no function"
+msgstr "la routine %s autour de la ligne signalée n'est pas une fonction"
