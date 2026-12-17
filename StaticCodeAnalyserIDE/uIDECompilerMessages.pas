@@ -99,8 +99,11 @@ unit uIDECompilerMessages;
 // H2443 fuehrt nach jedem Lesen die erste verfuegbare Hilfe jeder frischen
 // Meldung dieser Nummer aus (Editor-Puffer, ein Undo-Schritt) und schreibt
 // das Ergebnis in die Spur - damit laesst sich "Hilfe anwenden, neu
-// compilieren, Meldung weg" ohne Mausklick belegen. Ohne die Variable
-// passiert nichts.
+// compilieren, Meldung weg" ohne Mausklick belegen. Seit Stufe 5 auch eine
+// Liste 'W1010,W1035,...': je Lesen nur die ERSTE Nummer der Liste, zu der
+// eine frische Meldung eine verfuegbare Hilfe hat - der naechste Lauf
+// zeigt, ob ihre Meldung weg ist, und nimmt die naechste (eine Instanz,
+// eine Nummer je Compilieren). Ohne die Variable passiert nichts.
 
 interface
 
@@ -1424,6 +1427,30 @@ procedure TCompilerMessageReader.ProbeOffers;
 // Spur 'offer' und Handtest-Schalter ENV_APPLY (Kopf): je Meldung des
 // Speichers mit Zeile, was Birne und Kontextmenue an ihrer Zeile zeigen -
 // ueber CompilerMessagesAtEditorLine und dasselbe Menuemodell.
+
+  // Die erste Nummer der Liste AList (Komma, Semikolon oder Leerzeichen
+  // trennen), zu der eine frische Meldung eine verfuegbare Hilfe hat; ''
+  // ohne. Eine Nummer je Lesen (Kopf).
+  function ApplyTarget(const AList: string): string;
+  var
+    Nr  : string;
+    F   : string;
+    Msg : TCompilerMessage;
+    R   : TCompilerMessageRef;
+    X   : TFindingAction;
+  begin
+    for Nr in AList.Split([',', ';', ' '], TStringSplitOptions.ExcludeEmpty) do
+      for F in FStore.FileNames do
+        for Msg in FStore.MessagesForFile(F) do
+          if SameText(Msg.Number, Nr) and (Msg.Line >= 1) then
+            for R in CompilerMessagesAtEditorLine(F, Msg.Line) do
+              if not R.Stale and SameText(R.Number, Nr) then
+                for X in TFindingActions.CompilerMessageActionsFor(R) do
+                  if (X.Kind = fakFix) and X.Enabled and Assigned(X.Execute) then
+                    Exit(Nr);
+    Result := '';
+  end;
+
 var
   Apply  : string;
   FN     : string;
@@ -1441,6 +1468,8 @@ var
 begin
   Apply := Trim(GetEnvironmentVariable(ENV_APPLY));
   if not TraceOn and (Apply = '') then Exit;
+  if Apply <> '' then
+    Apply := ApplyTarget(Apply);
   SB := TStringBuilder.Create;
   Lines := TList<Integer>.Create;
   try

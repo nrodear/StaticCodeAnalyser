@@ -324,10 +324,6 @@ const
   // R_TABS_DEFAULT_HINT hier).
 
   // ---- Gruende, Dateiarten und Menuetext-Bausteine (keine Hinweise) ----
-  // SCA147: Formdateien, die eine Methode per Name an ein Ereignis binden.
-  FORM_EXTENSIONS: array[0..2] of string = ('.dfm', '.fmx', '.lfm');
-  R_FORM_UNREADABLE = 'form file %s not readable (%s) - an event binding '
-    + 'cannot be ruled out';
   // SCA014, SCA147 und SCA164 auf einem Netzpfad bzw. Netzlaufwerk (Review
   // FB, R2-07; SCA014 Gegen-Review Q14, Verdacht e): FileExists auf einer
   // nicht erreichbaren Freigabe blockierte den IDE-Hauptthread (Gegen-Review
@@ -1331,45 +1327,6 @@ begin
     AFinding, P);
 end;
 
-// SCA147: bindet die Formdatei neben der Unit (.dfm/.fmx/.lfm) die Methode
-// per Name an ein Ereignis ('OnClick = AName')? Die Hilfe sieht sonst nur
-// den Puffer; der Detektor prueft nur .dfm (und .lfm im FPC-Dialekt).
-// Gelesen wird die Platte - ein im Designer neu gesetztes Ereignis traegt
-// die IDE in den published-Teil ein, nicht unter private. Auf einem
-// Netzpfad liest die Hilfe nichts (der Aufrufer prueft NetworkPathReason
-// vorher, R2-07). '' oder Grund.
-function FormReason(const AUnitFile, AName: string): string;
-var
-  Ext, Form : string;
-  SL        : TStringList;
-begin
-  Result := '';
-  if AUnitFile = '' then Exit;
-  for Ext in FORM_EXTENSIONS do
-  begin
-    Form := ChangeFileExt(AUnitFile, Ext);
-    if not FileExists(Form) then Continue;
-    SL := TStringList.Create;
-    try
-      // Oeffnen/Lesen (EStreamError: EFOpenError, EReadError) und die
-      // Kodierung (EEncodingError) - alles andere ist kein Lesefehler.
-      try
-        SL.LoadFromFile(Form);
-      except
-        on E: EStreamError do
-          Exit(_(R_FORM_UNREADABLE, [ExtractFileName(Form), E.Message]));
-        on E: EEncodingError do
-          Exit(_(R_FORM_UNREADABLE, [ExtractFileName(Form), E.Message]));
-      end;
-      if TRdxRoutineFixes.FormNamesMethod(SL.Text, AName) then
-        Exit(_('the form file %s names %s - bound to an event by name',
-          [ExtractFileName(Form), AName]));
-    finally
-      SL.Free;
-    end;
-  end;
-end;
-
 function PlanUnusedPrivateMethod(APlaces: TSourcePlaces; ALines: TStrings;
   AFinding: TLeakFinding; const AUsesNames: TArray<string>): TRdxFixOutcome;
 var
@@ -1382,7 +1339,8 @@ begin
   if not Result.Enabled then Exit;
   Result.Reason := NetworkPathReason(AFinding.FileName, rrForms);
   if Result.Reason = '' then
-    Result.Reason := FormReason(AFinding.FileName, Result.Name);
+    Result.Reason := TRdxRoutineFixes.FormFileReason(AFinding.FileName,
+      Result.Name);
   if Result.Reason = '' then Exit;
   Result.Enabled := False;
   Result.Edits := nil;

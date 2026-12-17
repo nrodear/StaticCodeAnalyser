@@ -1099,7 +1099,10 @@ begin
   Result := nil;
   if AMsg.Stale or not TRdxDccFixes.Handles(AMsg.Number) then Exit;
   Places := nil;
-  if AMsg.ArgsKnown and TRdxDccFixes.NeedsPlaces(AMsg.Number) then
+  // Den Baum nur, wenn die Hilfe ihn braucht und sie entstehen kann (mit
+  // Argumenten nur aus DE/EN, E5; W1050 braucht keine).
+  if TRdxDccFixes.NeedsPlaces(AMsg.Number)
+     and (AMsg.ArgsKnown or not TRdxDccFixes.NeedsArgs(AMsg.Number)) then
     try
       if FSource.Open(AMsg.FileName, ASource, AText) <> orFailed then
         Places := FSource.Places;
@@ -1124,6 +1127,7 @@ begin
     E.Recipe  := RECIPE_DCC;
     E.Caption := Fix.Caption;
     E.Hint    := Fix.Hint;
+    E.ChangesBehavior := Fix.ChangesBehavior;
     // Unterdruecken ist ein Umbau an der Stelle (E7): nie in der Birne.
     if Fix.MenuOnly then
       E.Kind := fakRefactor

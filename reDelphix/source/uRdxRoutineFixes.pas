@@ -137,6 +137,26 @@ type
     class function FormNamesMethod(const AFormText, AName: string): Boolean;
       static;
 
+    // SCA147 und dcc H2219: nennt eine Formdatei neben der Unit AUnitFile
+    // (.dfm/.fmx/.lfm, von der Platte) AName als Wort (FormNamesMethod)?
+    // '' oder der Grund - auch, wenn eine nicht lesbar ist. Gelesen wird
+    // die Platte: ein im Designer neu gesetztes Ereignis traegt die IDE in
+    // den published-Teil ein, nicht unter private. Den Netzpfad prueft der
+    // Aufrufer vorher. Bis Stufe 5 der Compiler-Meldungen als FormReason in
+    // uRdxFixTable.
+    class function FormFileReason(const AUnitFile, AName: string): string;
+      static;
+
+    // dcc H2219 (uRdxDccFixes, Compiler-Meldungen Stufe 5): wie
+    // UnusedPrivateMethod, aber der Compiler nennt nur den Methodennamen
+    // AMethod - die Klasse ist die, in deren Rumpf der Kopf auf ALine auf
+    // Tiefe 1 steht (EnclosingClass; der naechste Klassenkopf darueber, der
+    // ihn traegt). Alle Sperren von SCA147 gelten; Formdatei und Includes
+    // (APlan.Includes) prueft der Aufrufer.
+    class function UnusedPrivateMethodAt(AMap: TRdxCodeMap; ALine: Integer;
+      const AMethod: string; out APlan: TRdxRoutinePlan;
+      out AReason: string): Boolean; static;
+
     // SCA164/SCA147: die Include-Dateien AIncludes (TRdxRoutinePlan.
     // Includes) der Unit AUnitFile lesen - neben der Unit, ohne Endung auch
     // mit .inc/.pas, verschachtelte Includes ebenso. '' wenn keine AName
@@ -199,6 +219,11 @@ uses
 const
   SPAN_164 = 'sca164';
   SPAN_147 = 'sca147';
+  // SCA147/H2219: Formdateien, die eine Methode per Name an ein Ereignis
+  // binden (bis Stufe 5 der Compiler-Meldungen in uRdxFixTable).
+  FORM_EXTENSIONS: array[0..2] of string = ('.dfm', '.fmx', '.lfm');
+  R_FORM_UNREADABLE = 'form file %s not readable (%s) - an event binding '
+    + 'cannot be ruled out';
   KW_CLASS = 'class';
   KW_SEMI  = ';';
   // SCA164: damit ist die Routine von aussen erreichbar (Linker-Name,
@@ -1490,6 +1515,102 @@ class function TRdxRoutineFixes.FormNamesMethod(const AFormText,
   AName: string): Boolean;
 begin
   Result := HasIdentWord(LowerCase(AFormText), LowerCase(AName));
+end;
+
+class function TRdxRoutineFixes.FormFileReason(const AUnitFile,
+  AName: string): string;
+var
+  Ext, Form : string;
+  SL        : TStringList;
+begin
+  Result := '';
+  if AUnitFile = '' then Exit;
+  for Ext in FORM_EXTENSIONS do
+  begin
+    Form := ChangeFileExt(AUnitFile, Ext);
+    if not FileExists(Form) then Continue;
+    SL := TStringList.Create;
+    try
+      // Oeffnen/Lesen (EStreamError: EFOpenError, EReadError) und die
+      // Kodierung (EEncodingError) - alles andere ist kein Lesefehler.
+      try
+        SL.LoadFromFile(Form);
+      except
+        on E: EStreamError do
+          Exit(_(R_FORM_UNREADABLE, [ExtractFileName(Form), E.Message]));
+        on E: EEncodingError do
+          Exit(_(R_FORM_UNREADABLE, [ExtractFileName(Form), E.Message]));
+      end;
+      if FormNamesMethod(SL.Text, AName) then
+        Exit(_('the form file %s names %s - bound to an event by name',
+          [ExtractFileName(Form), AName]));
+    finally
+      SL.Free;
+    end;
+  end;
+end;
+
+// dcc H2219: der Name der Klasse, in deren Rumpf der Kopf AHead auf Tiefe 1
+// steht - der naechste Kopf 'Name [<..>] = [packed] class' mit Rumpf ueber
+// AHead, fuer den EnclosingClass zutrifft; '' ohne.
+function ClassNameAround(AMap: TRdxCodeMap; const AHead: TRdxToken): string;
+var
+  Li      : Integer;
+  T, N, K : TRdxToken;
+  C       : TRdxClassHead;
+begin
+  Result := '';
+  for Li := AHead.Line downto 1 do
+  begin
+    T := NextToken(AMap, Li, 1);
+    while (T.Low <> '') and (T.Line = Li) do
+    begin
+      if T.IsWord then
+      begin
+        N := After(AMap, T);
+        if N.Low = '<' then
+          N := AfterClose(AMap, N);
+        if N.Low = '=' then
+        begin
+          K := After(AMap, N);
+          if K.Low = 'packed' then
+            K := After(AMap, K);
+          if (K.Low = KW_CLASS) and TypeHasBody(AMap, K)
+             and EnclosingClass(AMap, AHead, T.Low, C) then
+            Exit(TokText(AMap, T));
+        end;
+      end;
+      T := After(AMap, T);
+    end;
+  end;
+end;
+
+class function TRdxRoutineFixes.UnusedPrivateMethodAt(AMap: TRdxCodeMap;
+  ALine: Integer; const AMethod: string; out APlan: TRdxRoutinePlan;
+  out AReason: string): Boolean;
+var
+  Head : TRdxToken;
+  Cls  : string;
+  Msg  : TRdxFindingText;
+begin
+  APlan := Default(TRdxRoutinePlan);
+  APlan.Name := AMethod;
+  Result := False;
+  if AMethod = '' then
+    AReason := _('the message has no class or method')
+  else
+    AReason := HeadOn(AMap, ALine, AMethod, _('of the method %s'), Head);
+  if AReason <> '' then Exit;
+  Cls := ClassNameAround(AMap, Head);
+  if Cls = '' then
+  begin
+    AReason := MsgMovedSuffix(_('the declaration of %s is not in the body of '
+      + 'a class', [AMethod]));
+    Exit;
+  end;
+  Msg := Default(TRdxFindingText);
+  Msg.Args.Put(FA_NAME, Cls + '.' + AMethod);
+  Result := UnusedPrivateMethod(AMap, ALine, Msg, APlan, AReason);
 end;
 
 class function TRdxRoutineFixes.DeleteMethodEdits(AMap: TRdxCodeMap;
