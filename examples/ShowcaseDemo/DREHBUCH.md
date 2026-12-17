@@ -78,6 +78,13 @@ einfügt oder löscht – darum die Grundregel unten.
    `default`: 259 bzw. 197, dort ohne SCA007 – mit `UsesCheck=1` 268 bzw.
    206; gemessen 2026-12-11). Darin stecken die beiden SCA218-Funde
    (`uOrderForm.pas:215`, `:224`) und je ein SCA164 zu ihren Routinen.
+   Die Zahlen gelten für die sieben Video-Units. Seit 2026-12-18 liegt im
+   Projekt zusätzlich die Lasttest-Unit `uShowcaseMonster.pas` (rund
+   3000 Zeilen, nicht für das Video): sie bringt 337 Funde mit (davon
+   1 SCA007; `MinConfidence=medium`: 108), der Projektscan zeigt dann
+   **626** statt 289 (medium 335 statt 227; `default` 591/300, mit
+   `UsesCheck=1` 601/310). Für die Aufnahme die Unit aus dem Projekt
+   nehmen oder nur die sieben Units scannen.
 4. Zurücksetzen: `git checkout examples/ShowcaseDemo`, `__history`
    löschen.
 5. Probelauf: einmal bauen (Win32, Debug). Erwartet: übersetzt mit
@@ -100,7 +107,8 @@ einfügt oder löscht – darum die Grundregel unten.
 ## Szene 2: Scan und Überblick
 
 - Analyse für das Projekt starten. Dock-Fenster: **289 Funde** (ohne
-  `UsesCheck=1` aus Szene 0: 280, die SCA007-Funde fehlen).
+  `UsesCheck=1` aus Szene 0: 280, die SCA007-Funde fehlen; mit der
+  Lasttest-Unit `uShowcaseMonster.pas` im Projekt 626 bzw. 616, s. Szene 0).
 - Nach Schwere sortieren, die Error-Kacheln zeigen. Highlights **ohne**
   Code-Aktion (kurz anklicken, Fundtext vorlesen, von Hand erklären):
   - `uPriceCalculator.pas:231` **SCA202** `not AQuantity = 0` – bindet
