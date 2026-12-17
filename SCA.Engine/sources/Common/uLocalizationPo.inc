@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7543 Zeilen, 363968 Bytes
-  CPoLines_de: array[0..7542] of string = (
+  // i18n\de.po - 7573 Zeilen, 365183 Bytes
+  CPoLines_de: array[0..7572] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7557,7 +7557,37 @@ const
     'msgstr "es wurde nichts kopiert"',
     '',
     'msgid "unexpected error (%s)"',
-    'msgstr "unerwarteter Fehler (%s)"'
+    'msgstr "unerwarteter Fehler (%s)"',
+    '',
+    'msgid "Add unit %s at the start of the uses clause"',
+    'msgstr "Unit %s am Anfang der uses-Klausel einf'#$00FC'gen"',
+    '',
+    'msgid "Compiler message outdated - compile again"',
+    'msgstr "Compiler-Meldung veraltet - neu compilieren"',
+    '',
+    'msgid "Suppress this warning on this line ({$WARN %s OFF})"',
+    'msgstr "Diese Warnung in dieser Zeile unterdr'#$00FC'cken ({$WARN %s OFF})"',
+    '',
+    'msgid "file changed - the compiler reported %s in line %d, and the line could not be found again safely"',
+    'msgstr "Datei ge'#$00E4'ndert - der Compiler meldete %s in Zeile %d, und die Zeile lie'#$00DF' sich nicht sicher wiederfinden"',
+    '',
+    'msgid "line %d is empty"',
+    'msgstr "Zeile %d ist leer"',
+    '',
+    'msgid "line %d is part of a multi-line string"',
+    'msgstr "Zeile %d geh'#$00F6'rt zu einer mehrzeiligen Zeichenkette"',
+    '',
+    'msgid "line %d lies before the interface section"',
+    'msgstr "Zeile %d liegt vor dem interface-Teil"',
+    '',
+    'msgid "line %d no longer contains %s - compile again"',
+    'msgstr "Zeile %d enth'#$00E4'lt %s nicht mehr - neu compilieren"',
+    '',
+    'msgid "the compiler expands %s inline only with this unit in uses"',
+    'msgstr "der Compiler expandiert %s nur mit dieser Unit in uses inline"',
+    '',
+    'msgid "wraps the line in {$WARN %s OFF} and {$WARN %s DEFAULT}"',
+    'msgstr "schlie'#$00DF't die Zeile in {$WARN %s OFF} und {$WARN %s DEFAULT} ein"'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -7832,8 +7862,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7539 Zeilen, 378405 Bytes
-  CPoLines_fr: array[0..7538] of string = (
+  // i18n\fr.po - 7569 Zeilen, 379647 Bytes
+  CPoLines_fr: array[0..7568] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15372,7 +15402,37 @@ const
     'msgstr "rien n''a '#$00E9't'#$00E9' copi'#$00E9'"',
     '',
     'msgid "unexpected error (%s)"',
-    'msgstr "erreur inattendue (%s)"'
+    'msgstr "erreur inattendue (%s)"',
+    '',
+    'msgid "Add unit %s at the start of the uses clause"',
+    'msgstr "Ajouter l''unit'#$00E9' %s au d'#$00E9'but de la clause uses"',
+    '',
+    'msgid "Compiler message outdated - compile again"',
+    'msgstr "Message du compilateur obsol'#$00E8'te - recompiler"',
+    '',
+    'msgid "Suppress this warning on this line ({$WARN %s OFF})"',
+    'msgstr "Supprimer cet avertissement sur cette ligne ({$WARN %s OFF})"',
+    '',
+    'msgid "file changed - the compiler reported %s in line %d, and the line could not be found again safely"',
+    'msgstr "fichier modifi'#$00E9' - le compilateur a signal'#$00E9' %s '#$00E0' la ligne %d, et la ligne n''a pas pu '#$00EA'tre retrouv'#$00E9'e avec certitude"',
+    '',
+    'msgid "line %d is empty"',
+    'msgstr "la ligne %d est vide"',
+    '',
+    'msgid "line %d is part of a multi-line string"',
+    'msgstr "la ligne %d fait partie d''une cha'#$00EE'ne multiligne"',
+    '',
+    'msgid "line %d lies before the interface section"',
+    'msgstr "la ligne %d se trouve avant la section interface"',
+    '',
+    'msgid "line %d no longer contains %s - compile again"',
+    'msgstr "la ligne %d ne contient plus %s - recompiler"',
+    '',
+    'msgid "the compiler expands %s inline only with this unit in uses"',
+    'msgstr "le compilateur ne d'#$00E9'veloppe %s en ligne qu''avec cette unit'#$00E9' dans uses"',
+    '',
+    'msgid "wraps the line in {$WARN %s OFF} and {$WARN %s DEFAULT}"',
+    'msgstr "encadre la ligne par {$WARN %s OFF} et {$WARN %s DEFAULT}"'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

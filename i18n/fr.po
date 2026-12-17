@@ -7537,3 +7537,33 @@ msgstr "rien n'a été copié"
 
 msgid "unexpected error (%s)"
 msgstr "erreur inattendue (%s)"
+
+msgid "Add unit %s at the start of the uses clause"
+msgstr "Ajouter l'unité %s au début de la clause uses"
+
+msgid "Compiler message outdated - compile again"
+msgstr "Message du compilateur obsolète - recompiler"
+
+msgid "Suppress this warning on this line ({$WARN %s OFF})"
+msgstr "Supprimer cet avertissement sur cette ligne ({$WARN %s OFF})"
+
+msgid "file changed - the compiler reported %s in line %d, and the line could not be found again safely"
+msgstr "fichier modifié - le compilateur a signalé %s à la ligne %d, et la ligne n'a pas pu être retrouvée avec certitude"
+
+msgid "line %d is empty"
+msgstr "la ligne %d est vide"
+
+msgid "line %d is part of a multi-line string"
+msgstr "la ligne %d fait partie d'une chaîne multiligne"
+
+msgid "line %d lies before the interface section"
+msgstr "la ligne %d se trouve avant la section interface"
+
+msgid "line %d no longer contains %s - compile again"
+msgstr "la ligne %d ne contient plus %s - recompiler"
+
+msgid "the compiler expands %s inline only with this unit in uses"
+msgstr "le compilateur ne développe %s en ligne qu'avec cette unité dans uses"
+
+msgid "wraps the line in {$WARN %s OFF} and {$WARN %s DEFAULT}"
+msgstr "encadre la ligne par {$WARN %s OFF} et {$WARN %s DEFAULT}"
