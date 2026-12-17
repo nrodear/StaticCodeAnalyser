@@ -1039,7 +1039,11 @@ begin
   Result := False;
   if (Lines = nil) or not FileExists(FileName) then Exit;
   try
-    Lines.LoadFromFile(FileName);
+    // Windows: Lines.LoadFromFile(FileName) wie bisher. POSIX: dieselbe
+    // Lesart (BOM, sonst CP-1252) - dort ist TEncoding.Default UTF-8 und
+    // warf bei Nicht-UTF-8-Dateien; der Unicode-Rest der Kette las dann
+    // Zeichensalat (SCA198 im jvcl-Korpus, Linux-Paritaet 2026-12-17).
+    LoadSourceLinesDefault(Lines, FileName);
     Result := True;
   except
     // Erschoepfter Stapel/Speicher ist kein Kodierungsproblem: nicht mit

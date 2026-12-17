@@ -155,7 +155,9 @@ begin
     Raw := TPath.Combine(ABaseDir, Raw);
   // GetFullPath loest '..'-Segmente auf und normalisiert Separatoren.
   try
-    AResolved := TPath.GetFullPath(Raw);
+    // Windows: unveraendert; Linux: die .dproj-Schreibweise auf die der
+    // Platte abbilden (Linux-Paritaet 2026-12-17).
+    AResolved := TPathCase.OnDisk(TPath.GetFullPath(Raw));
   except
     on E: Exception do
     begin

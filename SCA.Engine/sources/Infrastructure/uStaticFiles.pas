@@ -224,7 +224,9 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  uCrashDiag;   // IsFatalScanException (E3) - Verzeichnis-Fangstelle in ScanRec
+  System.Generics.Collections, System.Generics.Defaults,   // TArray.Sort (SortDirEntries)
+  uCrashDiag;   // IsFatalScanException (E3) - Verzeichnis-Fangstelle in ScanRec;
+                // TPathCase (Reihenfolge, Formdatei-Paarung unter Linux)
 
 const
   MAX_DEPTH       = 32;   // Schutz vor Symlink-Endlosschleifen
@@ -234,6 +236,21 @@ const
     '.git', '.svn', 'node_modules',
     '.sca'   // Baseline-/Artefakt-Ordner (Konzept_BaselineSca 2026-08-08)
   );
+
+procedure SortDirEntries(var AEntries: TArray<TSearchRec>);
+// Plattformunabhaengige Reihenfolge der Eintraege EINES Verzeichnisses
+// (Linux-Paritaet 2026-12-17): wie FindFirst auf NTFS, d. h. nach
+// TPathCase.CompareNames. Auf NTFS ist das die Reihenfolge, die FindFirst
+// ohnehin liefert (gemessen: 82.242 Eintraege, 0 Abweichungen) - die
+// Windows-Ausgabe bleibt gleich. Unter Linux liefert readdir die
+// Hash-Reihenfolge des Dateisystems, je Maschine eine andere.
+begin
+  TArray.Sort<TSearchRec>(AEntries, TComparer<TSearchRec>.Construct(
+    function(const L, R: TSearchRec): Integer
+    begin
+      Result := TPathCase.CompareNames(L.Name, R.Name);
+    end));
+end;
 
 class procedure TStaticFiles.ScanRec(const Path: string; List: TStringList;
   Depth: Integer; Errors: TStringList; ATick: TScanTickProc;
@@ -254,6 +271,9 @@ const
   TICK_EVERY = 25;
 var
   SearchRec : TSearchRec;
+  Entries   : TArray<TSearchRec>;
+  Count     : Integer;
+  Idx       : Integer;
   FullPath  : string;
   IsDir     : Boolean;
   Excluded  : Boolean;
@@ -289,8 +309,26 @@ begin
     end;
   end;
 
+  // Erst das ganze Verzeichnis lesen, dann in fester Reihenfolge
+  // abarbeiten (SortDirEntries) - Rekursion an derselben Stelle wie zuvor.
+  Entries := nil;
+  Count   := 0;
   try
     repeat
+      if Count = Length(Entries) then
+        SetLength(Entries, 2 * Count + 16);
+      Entries[Count] := SearchRec;
+      Inc(Count);
+    until FindNext(SearchRec) <> 0;
+  finally
+    FindClose(SearchRec);
+  end;
+  SetLength(Entries, Count);
+  SortDirEntries(Entries);
+
+  for Idx := 0 to Count - 1 do
+  begin
+    SearchRec := Entries[Idx];
       try
         IsDir := (SearchRec.Attr and faDirectory) <> 0;
 
@@ -394,9 +432,6 @@ begin
                               [SearchRec.Name, E.Message]));
         end;
       end;
-    until FindNext(SearchRec) <> 0;
-  finally
-    FindClose(SearchRec);
   end;
 end;
 
@@ -729,11 +764,11 @@ end;
 
 class function TStaticFiles.PairedFormFile(const AUnitFile: string): string;
 begin
-  Result := ChangeFileExt(AUnitFile, '.dfm');
+  Result := TPathCase.OnDisk(ChangeFileExt(AUnitFile, '.dfm'));
   if TFile.Exists(Result) then Exit;
   if FScanDialect = dlFpc then
   begin
-    Result := ChangeFileExt(AUnitFile, '.lfm');
+    Result := TPathCase.OnDisk(ChangeFileExt(AUnitFile, '.lfm'));
     if TFile.Exists(Result) then Exit;
   end;
   Result := '';
@@ -741,11 +776,11 @@ end;
 
 class function TStaticFiles.PairedUnitFile(const AFormFile: string): string;
 begin
-  Result := ChangeFileExt(AFormFile, '.pas');
+  Result := TPathCase.OnDisk(ChangeFileExt(AFormFile, '.pas'));
   if TFile.Exists(Result) then Exit;
   if FScanDialect = dlFpc then
   begin
-    Result := ChangeFileExt(AFormFile, '.pp');
+    Result := TPathCase.OnDisk(ChangeFileExt(AFormFile, '.pp'));
     if TFile.Exists(Result) then Exit;
   end;
   Result := '';
@@ -773,11 +808,11 @@ end;
 class function TStaticFiles.PairedUnitFileAnyDialect(
   const AFormFile: string): string;
 begin
-  Result := ChangeFileExt(AFormFile, '.pas');
+  Result := TPathCase.OnDisk(ChangeFileExt(AFormFile, '.pas'));
   if TFile.Exists(Result) then Exit;
   if LowerCase(ExtractFileExt(AFormFile)) = '.lfm' then
   begin
-    Result := ChangeFileExt(AFormFile, '.pp');
+    Result := TPathCase.OnDisk(ChangeFileExt(AFormFile, '.pp'));
     if TFile.Exists(Result) then Exit;
   end;
   Result := '';

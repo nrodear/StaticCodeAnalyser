@@ -57,7 +57,8 @@
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Classes;   // TStrings (LoadSourceLinesDefault)
 
 type
   /// <summary>
@@ -122,6 +123,75 @@ procedure DebugTrace(const AText: string);
 //   und Unterdrueckungsschluessel bleiben normalisiert und nutzen das NICHT.
 function SourceAnsiEncoding: TEncoding;
 function FilePathKey(const APath: string): string;
+
+// Quelltext lesen wie unter Windows (Win64-CLI, Delphi 13) OHNE
+// Kodierungsangabe (Linux-Paritaet 2026-12-17). Unter POSIX ist
+// TEncoding.Default UTF-8 und WIRFT bei jeder BOM-losen Datei mit einem
+// einzigen Nicht-UTF-8-Byte - die Leser mit "Default -> UTF8 -> Unicode"-
+// Kette (GUID-Index, SCA198) verloren so jvcl/tests/filler/source/
+// JvFillIntf.pas und DirectShow9.pas ganz. Windows: unveraendert der alte
+// RTL-Aufruf. Die *Portable-/Decode-Funktionen sind die POSIX-Lesart und
+// auf ALLEN Plattformen uebersetzt, damit ein Windows-Test sie gegen die
+// RTL pruefen kann (unter Windows ist SourceAnsiEncoding = Default).
+//
+// Zwei Lesarten, weil die RTL zwei hat:
+//  - wie TStrings.LoadFromFile: BOM, sonst SourceAnsiEncoding
+//    (DecodeSourceBytes, LoadSourceLines*);
+//  - wie TFile.ReadAllText (Delphi 13): BOM, sonst UTF-8, wenn die Bytes
+//    gueltiges UTF-8 sind, sonst SourceAnsiEncoding
+//    (DecodeSourceBytesUtf8First, ReadSourceText*). Delphi 12 las hier
+//    noch BOM-los als ANSI.
+function DecodeSourceBytes(const ABytes: TBytes): string;
+function DecodeSourceBytesUtf8First(const ABytes: TBytes): string;
+function ReadSourceTextPortable(const AFileName: string): string;
+function ReadSourceTextDefault(const AFileName: string): string;
+procedure LoadSourceLinesPortable(ALines: TStrings; const AFileName: string);
+procedure LoadSourceLinesDefault(ALines: TStrings; const AFileName: string);
+
+type
+  // Dateinamen unabhaengig von Gross/Klein finden (Linux-Paritaet
+  // 2026-12-17). Unter Windows findet FileExists 'ABOUT.dfm' auch als
+  // 'ABOUT.DFM'; unter Linux nicht - dort fehlten im jvcl-Korpus 960
+  // DFM-Funde (JvDBExplorer, RxDBExplorer: ABOUT.PAS/ABOUT.DFM) und das
+  // Include {$I HTMLHLP.INC} neben HtmlHlp.inc (SCA013 HtmlHlp.pas:704).
+  //
+  // Vergleich wie die NTFS-Kollation: je UTF-16-Einheit in Grossbuchstaben
+  // gefaltet ('a'..'z' fest, sonst Char.ToUpper), dann ordinal. Gemessen
+  // 2026-12-17: FindFirst liefert auf NTFS genau diese Reihenfolge
+  // (D:\git-sca-realworld, 8.671 Verzeichnisse / 82.242 Eintraege, 0
+  // Abweichungen).
+  TPathCase = class
+  public
+    // Reihenfolge wie FindFirst auf NTFS; gleiche Faltung -> ordinal
+    // (unter Linux koennen 'a.pas' und 'A.pas' nebeneinander liegen).
+    class function CompareNames(const A, B: string): Integer; static;
+    class function SameName(const A, B: string): Boolean; static;
+    // Rein: der Eintrag aus AEntries, der AName ohne Ruecksicht auf
+    // Gross/Klein trifft. Exakter Treffer gewinnt, sonst der ordinal
+    // kleinste der passenden; '' wenn keiner passt.
+    class function PickEntry(const AName: string;
+      const AEntries: TArray<string>): string; static;
+    // Rein, mit injizierbarem Dateisystem: AExists(Pfad) (Datei ODER
+    // Verzeichnis, exakt) und AListDir(Verzeichnis) (Namen ohne Pfad,
+    // leer wenn es nicht existiert). Erst exakt, sonst Verzeichnis lesen
+    // und vergleichen - auch Verzeichnis-Segmente, Trenner '/' und '\'.
+    // '' wenn nichts passt.
+    class function ResolveWith(const APath: string;
+      const AExists: TFunc<string, Boolean>;
+      const AListDir: TFunc<string, TArray<string>>): string; static;
+    // Der Pfad in der Schreibweise auf der Platte. Windows: APath
+    // UNVERAENDERT (kein Plattenzugriff - das Dateisystem faltet selbst,
+    // die Funde behalten die gebildete Schreibweise). POSIX: exakt, sonst
+    // case-insensitiv aufgeloest ('\' gilt dort als Trenner); nicht
+    // gefunden -> APath. Der Aufrufer prueft die Existenz wie bisher.
+    class function OnDisk(const APath: string): string; static;
+    // Die POSIX-Lesart von OnDisk auf dem echten Dateisystem - auf allen
+    // Plattformen uebersetzt (unter Windows nur von Tests gerufen).
+    // Unter Windows ist '\' Trenner wie '/'; unter POSIX wird '\' zu '/'.
+    class function ResolveOnFileSystem(const APath: string): string; static;
+    // Namen eines Verzeichnisses (ohne '.'/'..'), fuer OnDisk.
+    class function ListDirNames(const ADir: string): TArray<string>; static;
+  end;
 
 // Prozess-ID fuer prozesseigene Nachbardateien (uRuleCatalog, Review M3).
 // Windows: GetCurrentProcessId; POSIX: getpid.
@@ -459,9 +529,12 @@ function FailFastActive: Boolean;
 implementation
 
 uses
-  // EThread und SThreadCreateError (IsThreadCreationFailure, E4c) - VOR
+  // EThread (System.Classes, seit 2026-12-17 im interface-uses) und
+  // SThreadCreateError (IsThreadCreationFailure, E4c) - VOR
   // Winapi.Windows, damit dessen Bezeichner hier weiter gewinnen.
-  System.Classes, System.RTLConsts
+  // System.IOUtils: TFile.ReadAllBytes/ReadAllText (ReadSourceText*);
+  // System.Character: Char.ToUpper (TPathCase).
+  System.RTLConsts, System.IOUtils, System.Character
   {$IFDEF MSWINDOWS},{$ENDIF}
   // PImageDosHeader/PImageNtHeaders + Signaturen (OwnImageSize). Die
   // Unit ist ohnehin Windows-gebunden (ExceptionRecord ist 'platform').
@@ -628,6 +701,212 @@ begin
   Result := LowerCase(APath);
   {$ELSE}
   Result := APath;
+  {$ENDIF}
+end;
+
+function DecodeSourceBytes(const ABytes: TBytes): string;
+// Dieselben zwei Schritte wie TStrings.LoadFromStream(.., nil) und
+// TFile.ReadAllText ohne Kodierung: GetBufferEncoding erkennt die BOM
+// (UTF-8, UTF-16 LE/BE) und liefert sonst den Default - hier
+// SourceAnsiEncoding statt TEncoding.Default. Eine UTF-8-BOM mit
+// kaputtem Inhalt wirft EEncodingError wie die RTL-Aufrufe.
+var
+  Enc    : TEncoding;
+  BomLen : Integer;
+begin
+  Enc := nil;
+  BomLen := TEncoding.GetBufferEncoding(ABytes, Enc, SourceAnsiEncoding);
+  Result := Enc.GetString(ABytes, BomLen, Length(ABytes) - BomLen);
+end;
+
+function DecodeSourceBytesUtf8First(const ABytes: TBytes): string;
+// TFile.DoReadAllText (Delphi 13): Default der BOM-Suche ist UTF-8; sind
+// die Bytes ohne BOM kein gueltiges UTF-8, dann ANSI - hier
+// SourceAnsiEncoding.
+var
+  Enc    : TEncoding;
+  BomLen : Integer;
+begin
+  Enc := nil;
+  BomLen := TEncoding.GetBufferEncoding(ABytes, Enc, TEncoding.UTF8);
+  if (BomLen = 0) and (Enc = TEncoding.UTF8) and
+     not Enc.IsBufferValid(ABytes) then
+    Enc := SourceAnsiEncoding;
+  Result := Enc.GetString(ABytes, BomLen, Length(ABytes) - BomLen);
+end;
+
+function ReadSourceTextPortable(const AFileName: string): string;
+begin
+  Result := DecodeSourceBytesUtf8First(TFile.ReadAllBytes(AFileName));
+end;
+
+procedure LoadSourceLinesPortable(ALines: TStrings; const AFileName: string);
+begin
+  ALines.Text := DecodeSourceBytes(TFile.ReadAllBytes(AFileName));
+end;
+
+function ReadSourceTextDefault(const AFileName: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := TFile.ReadAllText(AFileName);
+  {$ELSE}
+  Result := ReadSourceTextPortable(AFileName);
+  {$ENDIF}
+end;
+
+procedure LoadSourceLinesDefault(ALines: TStrings; const AFileName: string);
+begin
+  {$IFDEF MSWINDOWS}
+  ALines.LoadFromFile(AFileName);
+  {$ELSE}
+  LoadSourceLinesPortable(ALines, AFileName);
+  {$ENDIF}
+end;
+
+{ TPathCase }
+
+function FoldUnit(C: Char): Word; inline;
+// Eine UTF-16-Einheit gefaltet wie die NTFS-Upcase-Tabelle. ASCII fest
+// (Ord(C) < $80 - nie gegen Char-Literale >= #128 vergleichen), der Rest
+// ueber Char.ToUpper; Surrogate bleiben, wie sie sind.
+begin
+  if (C >= 'a') and (C <= 'z') then
+    Result := Ord(C) - 32
+  else if (Ord(C) < $80) or ((Ord(C) >= $D800) and (Ord(C) <= $DFFF)) then
+    Result := Ord(C)
+  else
+    Result := Ord(C.ToUpper);
+end;
+
+class function TPathCase.CompareNames(const A, B: string): Integer;
+var
+  i, N   : Integer;
+  FA, FB : Word;
+begin
+  N := Length(A);
+  if Length(B) < N then N := Length(B);
+  for i := 1 to N do
+  begin
+    FA := FoldUnit(A[i]);
+    FB := FoldUnit(B[i]);
+    if FA <> FB then
+      Exit(Integer(FA) - Integer(FB));
+  end;
+  Result := Length(A) - Length(B);
+  if Result = 0 then
+    Result := CompareStr(A, B);
+end;
+
+class function TPathCase.SameName(const A, B: string): Boolean;
+var
+  i : Integer;
+begin
+  if Length(A) <> Length(B) then Exit(False);
+  for i := 1 to Length(A) do
+    if FoldUnit(A[i]) <> FoldUnit(B[i]) then Exit(False);
+  Result := True;
+end;
+
+class function TPathCase.PickEntry(const AName: string;
+  const AEntries: TArray<string>): string;
+var
+  E : string;
+begin
+  Result := '';
+  if AName = '' then Exit;
+  for E in AEntries do
+  begin
+    if E = AName then Exit(E);
+    if SameName(E, AName) and ((Result = '') or (CompareStr(E, Result) < 0)) then
+      Result := E;
+  end;
+end;
+
+class function TPathCase.ResolveWith(const APath: string;
+  const AExists: TFunc<string, Boolean>;
+  const AListDir: TFunc<string, TArray<string>>): string;
+var
+  P       : Integer;
+  Dir     : string;
+  Name    : string;
+  RealDir : string;
+  Hit     : string;
+begin
+  Result := '';
+  if APath = '' then Exit;
+  if AExists(APath) then Exit(APath);
+  P := LastDelimiter('/\', APath);
+  // Kein Verzeichnisteil oder Wurzel ('/x'): nichts weiter aufzuloesen.
+  if P <= 1 then Exit;
+  Dir  := Copy(APath, 1, P - 1);
+  Name := Copy(APath, P + 1, MaxInt);
+  if Name = '' then Exit;
+  // Verzeichnis selbst exakt da? Sonst rekursiv aufloesen - jede Ebene
+  // kuerzt den Pfad, die Rekursion endet an der Wurzel.
+  if AExists(Dir) then
+    RealDir := Dir
+  else
+    RealDir := ResolveWith(Dir, AExists, AListDir);
+  if RealDir = '' then Exit;
+  Hit := PickEntry(Name, AListDir(RealDir));
+  if Hit = '' then Exit;
+  Result := RealDir + APath[P] + Hit;
+end;
+
+class function TPathCase.ListDirNames(const ADir: string): TArray<string>;
+// '*' statt '*.*' (POSIX: '*.*' trifft nur Namen MIT Punkt, L19).
+var
+  SR    : TSearchRec;
+  Names : TStringList;
+begin
+  Result := nil;
+  Names := TStringList.Create;
+  try
+    if FindFirst(IncludeTrailingPathDelimiter(ADir) + '*', faAnyFile, SR) = 0 then
+    try
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') then
+          Names.Add(SR.Name);
+      until FindNext(SR) <> 0;
+    finally
+      System.SysUtils.FindClose(SR);   // nicht Winapi.Windows.FindClose(THandle)
+    end;
+    Result := Names.ToStringArray;
+  finally
+    Names.Free;
+  end;
+end;
+
+class function TPathCase.ResolveOnFileSystem(const APath: string): string;
+var
+  P : string;
+begin
+  Result := APath;
+  if APath = '' then Exit;
+  {$IFDEF MSWINDOWS}
+  P := APath;
+  {$ELSE}
+  P := StringReplace(APath, '\', '/', [rfReplaceAll]);
+  {$ENDIF}
+  P := ResolveWith(P,
+    function(S: string): Boolean
+    begin
+      Result := FileExists(S) or DirectoryExists(S);
+    end,
+    function(S: string): TArray<string>
+    begin
+      Result := TPathCase.ListDirNames(S);
+    end);
+  if P <> '' then
+    Result := P;
+end;
+
+class function TPathCase.OnDisk(const APath: string): string;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := APath;
+  {$ELSE}
+  Result := ResolveOnFileSystem(APath);
   {$ENDIF}
 end;
 

@@ -443,7 +443,8 @@ class function TParser2.TryLoadSourceLines(const FileName: string;
 begin
   Result := True;
   try
-    ALines.LoadFromFile(FileName);
+    // Windows unveraendert; POSIX wie Windows (LoadSourceLinesDefault).
+    LoadSourceLinesDefault(ALines, FileName);
   except
     // Kein Kodierungsproblem, sondern ein Abbruch (E3): nicht weiterprobieren.
     if IsFatalScanException(ExceptObject) then raise;
