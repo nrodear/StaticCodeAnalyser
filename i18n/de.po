@@ -7563,8 +7563,26 @@ msgstr "Zeile %d gehört zu einer mehrzeiligen Zeichenkette"
 msgid "line %d lies before the interface section"
 msgstr "Zeile %d liegt vor dem interface-Teil"
 
-msgid "line %d no longer contains %s - compile again"
-msgstr "Zeile %d enthält %s nicht mehr - neu compilieren"
+msgid "%s is a local routine of %s - the compiler checks it together with %s, {$WARN} around this line has no effect"
+msgstr "%s ist eine lokale Routine von %s - der Compiler prüft sie zusammen mit %s, {$WARN} um diese Zeile wirkt nicht"
+
+msgid "%s is an anonymous method - the compiler checks it together with the routine around it, {$WARN} around this line has no effect"
+msgstr "%s ist eine anonyme Methode - der Compiler prüft sie zusammen mit der Routine darum, {$WARN} um diese Zeile wirkt nicht"
+
+msgid "%s stands as \"&%s\" on line %d - the quick fix does not rewrite escaped names; %s"
+msgstr "%s steht als \"&%s\" in Zeile %d - der Quick-Fix schreibt keine Namen mit \"&\" um; %s"
+
+msgid "line %d assigns Result of %s, the message names %s - compile again"
+msgstr "Zeile %d weist Result von %s zu, die Meldung nennt %s - neu compilieren"
+
+msgid "line %d does not declare %s - for an inline variable the compiler reports the end of its block; %s"
+msgstr "Zeile %d deklariert %s nicht - bei einer inline-Variable meldet der Compiler das Ende ihres Blocks; %s"
+
+msgid "line %d ends no routine - compile again"
+msgstr "Zeile %d beendet keine Routine - neu compilieren"
+
+msgid "line %d ends no routine of its own (an anonymous method in %s?) - {$WARN} around this line has no effect"
+msgstr "Zeile %d beendet keine eigene Routine (eine anonyme Methode in %s?) - {$WARN} um diese Zeile wirkt nicht"
 
 msgid "the compiler expands %s inline only with this unit in uses"
 msgstr "der Compiler expandiert %s nur mit dieser Unit in uses inline"

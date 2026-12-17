@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7741 Zeilen, 373483 Bytes
-  CPoLines_de: array[0..7740] of string = (
+  // i18n\de.po - 7759 Zeilen, 374775 Bytes
+  CPoLines_de: array[0..7758] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7580,8 +7580,26 @@ const
     'msgid "line %d lies before the interface section"',
     'msgstr "Zeile %d liegt vor dem interface-Teil"',
     '',
-    'msgid "line %d no longer contains %s - compile again"',
-    'msgstr "Zeile %d enth'#$00E4'lt %s nicht mehr - neu compilieren"',
+    'msgid "%s is a local routine of %s - the compiler checks it together with %s, {$WARN} around this line has no effect"',
+    'msgstr "%s ist eine lokale Routine von %s - der Compiler pr'#$00FC'ft sie zusammen mit %s, {$WARN} um diese Zeile wirkt nicht"',
+    '',
+    'msgid "%s is an anonymous method - the compiler checks it together with the routine around it, {$WARN} around this line has no effect"',
+    'msgstr "%s ist eine anonyme Methode - der Compiler pr'#$00FC'ft sie zusammen mit der Routine darum, {$WARN} um diese Zeile wirkt nicht"',
+    '',
+    'msgid "%s stands as \"&%s\" on line %d - the quick fix does not rewrite escaped names; %s"',
+    'msgstr "%s steht als \"&%s\" in Zeile %d - der Quick-Fix schreibt keine Namen mit \"&\" um; %s"',
+    '',
+    'msgid "line %d assigns Result of %s, the message names %s - compile again"',
+    'msgstr "Zeile %d weist Result von %s zu, die Meldung nennt %s - neu compilieren"',
+    '',
+    'msgid "line %d does not declare %s - for an inline variable the compiler reports the end of its block; %s"',
+    'msgstr "Zeile %d deklariert %s nicht - bei einer inline-Variable meldet der Compiler das Ende ihres Blocks; %s"',
+    '',
+    'msgid "line %d ends no routine - compile again"',
+    'msgstr "Zeile %d beendet keine Routine - neu compilieren"',
+    '',
+    'msgid "line %d ends no routine of its own (an anonymous method in %s?) - {$WARN} around this line has no effect"',
+    'msgstr "Zeile %d beendet keine eigene Routine (eine anonyme Methode in %s?) - {$WARN} um diese Zeile wirkt nicht"',
     '',
     'msgid "the compiler expands %s inline only with this unit in uses"',
     'msgstr "der Compiler expandiert %s nur mit dieser Unit in uses inline"',
@@ -8030,8 +8048,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7737 Zeilen, 388142 Bytes
-  CPoLines_fr: array[0..7736] of string = (
+  // i18n\fr.po - 7755 Zeilen, 389505 Bytes
+  CPoLines_fr: array[0..7754] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15593,8 +15611,26 @@ const
     'msgid "line %d lies before the interface section"',
     'msgstr "la ligne %d se trouve avant la section interface"',
     '',
-    'msgid "line %d no longer contains %s - compile again"',
-    'msgstr "la ligne %d ne contient plus %s - recompiler"',
+    'msgid "%s is a local routine of %s - the compiler checks it together with %s, {$WARN} around this line has no effect"',
+    'msgstr "%s est une routine locale de %s - le compilateur la v'#$00E9'rifie avec %s, {$WARN} autour de cette ligne est sans effet"',
+    '',
+    'msgid "%s is an anonymous method - the compiler checks it together with the routine around it, {$WARN} around this line has no effect"',
+    'msgstr "%s est une m'#$00E9'thode anonyme - le compilateur la v'#$00E9'rifie avec la routine qui l''entoure, {$WARN} autour de cette ligne est sans effet"',
+    '',
+    'msgid "%s stands as \"&%s\" on line %d - the quick fix does not rewrite escaped names; %s"',
+    'msgstr "%s figure sous la forme '#$00AB' &%s '#$00BB' '#$00E0' la ligne %d - le Quick-Fix ne r'#$00E9#$00E9'crit pas les noms '#$00E9'chapp'#$00E9's par '#$00AB' & '#$00BB' ; %s"',
+    '',
+    'msgid "line %d assigns Result of %s, the message names %s - compile again"',
+    'msgstr "la ligne %d affecte Result de %s, le message nomme %s - recompiler"',
+    '',
+    'msgid "line %d does not declare %s - for an inline variable the compiler reports the end of its block; %s"',
+    'msgstr "la ligne %d ne d'#$00E9'clare pas %s - pour une variable inline, le compilateur signale la fin de son bloc ; %s"',
+    '',
+    'msgid "line %d ends no routine - compile again"',
+    'msgstr "la ligne %d ne termine aucune routine - recompiler"',
+    '',
+    'msgid "line %d ends no routine of its own (an anonymous method in %s?) - {$WARN} around this line has no effect"',
+    'msgstr "la ligne %d ne termine aucune routine propre (une m'#$00E9'thode anonyme dans %s ?) - {$WARN} autour de cette ligne est sans effet"',
     '',
     'msgid "the compiler expands %s inline only with this unit in uses"',
     'msgstr "le compilateur ne d'#$00E9'veloppe %s en ligne qu''avec cette unit'#$00E9' dans uses"',
