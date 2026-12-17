@@ -59,6 +59,28 @@ type
     [Test] procedure Snapshot_LineStartingWithSentinel_StaysDistinguishable;
   end;
 
+  // Laufzeit des Zeichenpfads (2026-12-18): der Merker fuer das Ergebnis
+  // von FitStagedHint und die Entscheidung, welche Teile der Markierung
+  // ein PaintLine-Aufruf malen muss. Beide sind die einzigen
+  // ENTSCHEIDUNGEN der Beschleunigung - uIDELineHighlighter ruft sie nur.
+  [TestFixture]
+  TTestHintPaintCost = class
+  public
+    [Test] procedure Key_SameInputs_SameKey;
+    [Test] procedure Key_EachInputCounts;
+    [Test] procedure Key_StageBoundaryCounts;
+    [Test] procedure Cache_MissThenHit_ReturnsStoredFit;
+    [Test] procedure Cache_AtCapacity_ClearsBeforeNewKey;
+    [Test] procedure Cache_AtCapacity_KeepsWhenKeyKnown;
+    [Test] procedure Parts_EmptySegment_MeansEverything;
+    [Test] procedure Parts_WholeLine_StripeAndHint;
+    [Test] procedure Parts_GutterSegment_Nothing;
+    [Test] procedure Parts_TextSegment_OnlyStripe;
+    [Test] procedure Parts_RestOfLine_OnlyHint;
+    [Test] procedure Parts_UnknownTextEnd_NeverHint;
+    [Test] procedure Parts_SegmentInsideCapZone_Stripe;
+  end;
+
 implementation
 
 // noinspection-file ClassPerFile
@@ -70,7 +92,7 @@ implementation
 // tragen sechs weitere Testunits dieses Projekts.
 
 uses
-  System.SysUtils, uHintTextLayout;
+  System.SysUtils, System.Types, uHintTextLayout;
 
 const
   PX_PER_CHAR = 7;
@@ -364,8 +386,159 @@ begin
 end;
 
 
+{ TTestHintPaintCost }
+
+// Masse wie im D13-Lasttest gemessen (trace_deco, Zeile 849): Code ab
+// x=109, Textende bei 262, Zeile bis 1503, Hoehe 20.
+const
+  CODE_R   : TRect = (Left: 109; Top: 380; Right: 1503; Bottom: 400);
+  TEXT_END = 262;
+  ZONE     = 9;
+
+procedure TTestHintPaintCost.Key_SameInputs_SameKey;
+begin
+  Assert.AreEqual(HintFitKey(300, -11, ['a', 'b', 'c']),
+                  HintFitKey(300, -11, ['a', 'b', 'c']));
+end;
+
+procedure TTestHintPaintCost.Key_EachInputCounts;
+var
+  K : string;
+begin
+  K := HintFitKey(300, -11, ['a', 'b', 'c']);
+  Assert.AreNotEqual(K, HintFitKey(301, -11, ['a', 'b', 'c']), 'Breite');
+  Assert.AreNotEqual(K, HintFitKey(300, -13, ['a', 'b', 'c']), 'Schrift');
+  Assert.AreNotEqual(K, HintFitKey(300, -11, ['a', 'b', 'd']), 'Stufe');
+  Assert.AreNotEqual(K, HintFitKey(300, -11, ['a', 'b']), 'Stufenzahl');
+end;
+
+procedure TTestHintPaintCost.Key_StageBoundaryCounts;
+begin
+  Assert.AreNotEqual(HintFitKey(300, -11, ['ab', 'c']),
+                     HintFitKey(300, -11, ['a', 'bc']));
+  Assert.AreNotEqual(HintFitKey(300, -11, ['a|1:b']),
+                     HintFitKey(300, -11, ['a', 'b']));
+end;
+
+function MakeFit(const AText: string; AW, AH: Integer): THintFit;
+begin
+  Result.Text   := AText;
+  Result.Width  := AW;
+  Result.Height := AH;
+end;
+
+procedure TTestHintPaintCost.Cache_MissThenHit_ReturnsStoredFit;
+var
+  C   : THintFitCache;
+  Fit : THintFit;
+begin
+  C := THintFitCache.Create(4);
+  try
+    Assert.IsFalse(C.TryGet('k', Fit), 'leer: kein Treffer');
+    C.Put('k', MakeFit('Hint', 40, 13));
+    Assert.IsTrue(C.TryGet('k', Fit), 'abgelegt: Treffer');
+    Assert.AreEqual('Hint', Fit.Text);
+    Assert.AreEqual(40, Fit.Width);
+    Assert.AreEqual(13, Fit.Height);
+    // Auch "passt nicht" ('') ist ein Ergebnis und wird gemerkt.
+    C.Put('leer', MakeFit('', 0, 0));
+    Assert.IsTrue(C.TryGet('leer', Fit));
+    Assert.AreEqual('', Fit.Text);
+  finally
+    C.Free;
+  end;
+end;
+
+procedure TTestHintPaintCost.Cache_AtCapacity_ClearsBeforeNewKey;
+var
+  C   : THintFitCache;
+  Fit : THintFit;
+begin
+  C := THintFitCache.Create(2);
+  try
+    C.Put('a', MakeFit('A', 1, 1));
+    C.Put('b', MakeFit('B', 1, 1));
+    C.Put('c', MakeFit('C', 1, 1));
+    Assert.AreEqual(1, C.Count, 'voll -> geleert, dann der neue');
+    Assert.IsTrue(C.TryGet('c', Fit));
+    Assert.IsFalse(C.TryGet('a', Fit));
+  finally
+    C.Free;
+  end;
+end;
+
+procedure TTestHintPaintCost.Cache_AtCapacity_KeepsWhenKeyKnown;
+var
+  C   : THintFitCache;
+  Fit : THintFit;
+begin
+  C := THintFitCache.Create(2);
+  try
+    C.Put('a', MakeFit('A', 1, 1));
+    C.Put('b', MakeFit('B', 1, 1));
+    C.Put('b', MakeFit('B2', 2, 2));
+    Assert.AreEqual(2, C.Count, 'bekannter Schluessel leert nicht');
+    Assert.IsTrue(C.TryGet('b', Fit));
+    Assert.AreEqual('B2', Fit.Text);
+  finally
+    C.Free;
+  end;
+end;
+
+procedure TTestHintPaintCost.Parts_EmptySegment_MeansEverything;
+begin
+  Assert.IsTrue(DecoPartsForSegment(TRect.Empty, CODE_R, TEXT_END, ZONE)
+                = [dpStripe, dpHint]);
+end;
+
+procedure TTestHintPaintCost.Parts_WholeLine_StripeAndHint;
+begin
+  // plsEndPaint kommt mit der ganzen Zeile.
+  Assert.IsTrue(DecoPartsForSegment(Rect(0, 380, 1503, 400), CODE_R,
+                TEXT_END, ZONE) = [dpStripe, dpHint]);
+end;
+
+procedure TTestHintPaintCost.Parts_GutterSegment_Nothing;
+begin
+  Assert.IsTrue(DecoPartsForSegment(Rect(0, 380, 25, 400), CODE_R,
+                TEXT_END, ZONE) = []);
+  // Bis an den Codebereich heran, aber nicht hinein (halboffen).
+  Assert.IsTrue(DecoPartsForSegment(Rect(106, 380, 109, 400), CODE_R,
+                TEXT_END, ZONE) = []);
+end;
+
+procedure TTestHintPaintCost.Parts_TextSegment_OnlyStripe;
+begin
+  Assert.IsTrue(DecoPartsForSegment(Rect(109, 380, 262, 400), CODE_R,
+                TEXT_END, ZONE) = [dpStripe]);
+end;
+
+procedure TTestHintPaintCost.Parts_RestOfLine_OnlyHint;
+begin
+  Assert.IsTrue(DecoPartsForSegment(Rect(262, 380, 1503, 400), CODE_R,
+                TEXT_END, ZONE) = [dpHint]);
+end;
+
+procedure TTestHintPaintCost.Parts_UnknownTextEnd_NeverHint;
+begin
+  Assert.IsTrue(DecoPartsForSegment(Rect(0, 380, 1503, 400), CODE_R,
+                -1, ZONE) = [dpStripe]);
+  Assert.IsTrue(DecoPartsForSegment(Rect(262, 380, 1503, 400), CODE_R,
+                0, ZONE) = []);
+end;
+
+procedure TTestHintPaintCost.Parts_SegmentInsideCapZone_Stripe;
+begin
+  // Rechts vom 3-px-Streifen, aber noch unter der 9 px breiten Kappe.
+  Assert.IsTrue(DecoPartsForSegment(Rect(115, 380, 117, 400), CODE_R,
+                TEXT_END, ZONE) = [dpStripe]);
+  Assert.IsTrue(DecoPartsForSegment(Rect(118, 380, 120, 400), CODE_R,
+                TEXT_END, ZONE) = []);
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TTestHintTextLayout);
   TDUnitX.RegisterTestFixture(TTestLineSnapshot);
+  TDUnitX.RegisterTestFixture(TTestHintPaintCost);
 
 end.

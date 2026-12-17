@@ -400,6 +400,7 @@
         <DCCReference Include="uTestClaudePromptMarkers.pas"/>
         <DCCReference Include="uTestFindingCopyText.pas"/>
         <DCCReference Include="uTestHintTextLayout.pas"/>
+        <DCCReference Include="uTestEditorPerfLog.pas"/>
         <DCCReference Include="uTestHitCacheRepair.pas"/>
         <DCCReference Include="uTestIniComments.pas"/>
         <DCCReference Include="uTestPreIndexSinglePass.pas"/>

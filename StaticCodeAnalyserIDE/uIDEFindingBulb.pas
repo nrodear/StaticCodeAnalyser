@@ -145,6 +145,7 @@ uses
   uIDECompilerMessages,   // CompilerMessagesAtEditorLine (eigener Kanal E3)
   uLocalization,
   uBulbDecision,          // ob die Birne erscheint (getestet)
+  uEditorPerfLog,         // Laufzeit-Log [Diagnostics] EditorPerfLog
   uEditorBulbGeometry, uEditorBulbButton;
 
 const
@@ -169,6 +170,11 @@ type
   TBulbOutcome = (boNone, boNoEditor, boNoCaret, boLineHidden, boNoHelp,
     boNoBounds, boShown, boError);
 
+  // Abschnitte eines UpdateEditor-Laufs fuer die Laufzeit der Spur: Caret,
+  // Lage der Zeile, Funde der Zeile, Compiler-Meldungen der Zeile, Frage an
+  // die Anbieter, Platzieren der Birne.
+  TBulbPhase = (bpCaret, bpRect, bpFind, bpDcc, bpProv, bpPlace);
+
   // Was ein UpdateEditor-Lauf fuer die Diagnose-Spur festhaelt. Gefuellt
   // und gelesen nur, wenn Active (StartBulbProbe); ohne Spur bleibt es bei
   // Active = False und dem Ausstiegsgrund. PROBE_NONE = unbekannt.
@@ -187,6 +193,16 @@ type
     Pick       : TCaretLineTop;        // PickCaretLineTop: Oberkante, Quelle, Zeilen
     OldTop     : Integer;              // Oberkante der Birne vor dem Lauf
     OldVisible : Boolean;
+    // Laufzeit (Spur ODER Laufzeit-Log [Diagnostics] EditorPerfLog,
+    // uEditorPerfLog): nur dann laufen die Stempel.
+    Timed      : Boolean;
+    FileName   : string;               // Caret-Datei des Laufs
+    Line       : Integer;              // ... und -Zeile (-1 = keine)
+    Helps      : Integer;              // Funde + Compiler-Meldungen (-1 = nicht gelesen)
+    Planned    : Boolean;              // Anbieter gefragt (sonst Merker)
+    Start      : Int64;                // Laufzeit: Stempel bei Laufbeginn
+    Lap        : Int64;                // ... Ende des letzten Abschnitts
+    Us         : array[TBulbPhase] of Int64;  // ... je Abschnitt (us)
   end;
 
   // Eine vorgemerkte Birne (RetireBulb) und der Editor, dessen Kind sie
@@ -221,6 +237,7 @@ type
     FMenu       : TPopupMenu;
     FActions    : TArray<TFindingAction>;   // die des zuletzt geoeffneten Menues
     FProbe      : TBulbProbe;               // Diagnose-Spur des laufenden UpdateEditor
+    FPerfLastLine : Integer;                // Laufzeit-Log: letzte Caret-Zeile ('caret')
     procedure WndProc(var Msg: TMessage);
     procedure Schedule(const AEditor: TWinControl);
     procedure ProcessPending;
@@ -429,6 +446,17 @@ var
   B : TSCABulbButton;
 begin
   AProbe.Active := BulbTraceOn;
+  AProbe.Timed  := AProbe.Active or EditorPerfOn;
+  if AProbe.Timed then
+  begin
+    FillChar(AProbe.Us, SizeOf(AProbe.Us), 0);
+    AProbe.FileName := '';
+    AProbe.Line     := -1;
+    AProbe.Helps    := -1;
+    AProbe.Planned  := False;
+    AProbe.Start    := EditorPerfStamp;
+    AProbe.Lap      := AProbe.Start;
+  end;
   if not AProbe.Active then Exit;
   AProbe.Outcome    := boNone;
   AProbe.CaretLine  := PROBE_NONE;
@@ -448,6 +476,97 @@ begin
     AProbe.OldTop     := B.Top;
     AProbe.OldVisible := B.Visible;
   end;
+end;
+
+// Spur: Ende des Abschnitts APhase - die Zeit seit dem letzten Stempel
+// kommt zu Us[APhase]. Ohne laufende Spur ein No-op.
+procedure ProbeLap(var AProbe: TBulbProbe; APhase: TBulbPhase);
+var
+  Now_ : Int64;
+begin
+  if not AProbe.Timed then Exit;
+  Now_ := EditorPerfStamp;
+  Inc(AProbe.Us[APhase], EditorPerfUs(AProbe.Lap, Now_));
+  AProbe.Lap := Now_;
+end;
+
+// Spur: die Zeit seit dem letzten Stempel keinem Abschnitt zurechnen (die
+// Vergleichswerte der Spur selbst, ProbeEditorState).
+procedure ProbeSkip(var AProbe: TBulbProbe);
+begin
+  if AProbe.Timed then
+    AProbe.Lap := EditorPerfStamp;
+end;
+
+function ProbeTotalUs(const AProbe: TBulbProbe): Int64;
+var
+  P : TBulbPhase;
+begin
+  Result := 0;
+  for P := Low(TBulbPhase) to High(TBulbPhase) do
+    Inc(Result, AProbe.Us[P]);
+end;
+
+// Zeilen im Puffer des Editors - nur fuer Einzelzeilen des Laufzeit-Logs
+// (ueber der Schwelle), nie im Normalbetrieb.
+function BufferLinesOf(AEditor: TWinControl): Integer;
+var
+  Svc  : INTACodeEditorServices;
+  View : IOTAEditView;
+begin
+  Result := -1;
+  try
+    if Assigned(AEditor)
+       and Supports(BorlandIDEServices, INTACodeEditorServices, Svc) then
+    begin
+      View := Svc.GetViewForEditor(AEditor);
+      if Assigned(View) and Assigned(View.Buffer) then
+        Result := View.Buffer.GetLinesInBuffer;
+    end;
+  except
+    on EAbort do raise;
+    on Exception do
+      Result := -1;
+  end;
+end;
+
+// Laufzeit-Log (uEditorPerfLog): ein UpdateEditor-Lauf als 'bulb.update'
+// und seine teuren Abschnitte als eigene Arten - die Planung bei den
+// Anbietern ('bulb.plan', nur wenn sie lief), das Lesen der Compiler-
+// Meldungen ('bulb.dcc') und das Versetzen der Birne ('bulb.place', nur
+// wenn sie wanderte). Eine wechselnde Caret-Zeile zaehlt als 'caret'.
+procedure ReportBulbPerf(const AProbe: TBulbProbe; AEditor: TWinControl;
+  var ALastLine: Integer);
+var
+  E : TPerfEvent;
+begin
+  E := PerfEvent('bulb.update', ProbeTotalUs(AProbe));
+  E.FileName := AProbe.FileName;
+  E.Line     := AProbe.Line;
+  E.Helps    := AProbe.Helps;
+  if AProbe.Planned then
+    E.Cache := 'miss'
+  else
+    E.Cache := 'hit';
+  if E.Us >= EditorPerfThresholdUs then
+    E.Lines := BufferLinesOf(AEditor);
+  EditorPerfEvent(E);
+  if AProbe.Line <> ALastLine then
+  begin
+    E.Kind := 'caret';
+    EditorPerfEvent(E);
+    ALastLine := AProbe.Line;
+  end;
+  if AProbe.Planned then
+  begin
+    E.Kind := 'bulb.plan';
+    E.Us   := AProbe.Us[bpProv];
+    EditorPerfEvent(E);
+  end;
+  if AProbe.Us[bpDcc] > 0 then
+    EditorPerfEventUs('bulb.dcc', AProbe.Us[bpDcc]);
+  if AProbe.Us[bpPlace] > 0 then
+    EditorPerfEventUs('bulb.place', AProbe.Us[bpPlace]);
 end;
 
 // Spur: Vergleichswerte aus dem Editorzustand, NACHDEM FindCaretRect fuer
@@ -595,12 +714,17 @@ begin
       NewVis := B.Visible;
     end;
     BulbTrace(Format('upd ed=$%.8x line=%s top=%s %s loop=%s %s '
-      + 'bulb=%s->%s vis=%s->%s exit=%s etop=%s', [NativeUInt(AEditorWnd),
+      + 'bulb=%s->%s vis=%s->%s exit=%s etop=%s us=%d caret=%d rect=%d '
+      + 'find=%d dcc=%d prov=%d place=%d', [NativeUInt(AEditorWnd),
       ProbeText(AProbe.CaretLine), ProbeText(AProbe.TopLine),
       ProbeLineText(AProbe), ProbeText(AProbe.LoopTop),
       GuiCaretText(AEditorWnd), ProbeText(AProbe.OldTop), ProbeText(NewTop),
       YES_NO[AProbe.OldVisible], YES_NO[NewVis], OUTCOME_NAMES[AProbe.Outcome],
-      ProbeText(AProbe.EditorTop)]));
+      ProbeText(AProbe.EditorTop),
+      AProbe.Us[bpCaret] + AProbe.Us[bpRect] + AProbe.Us[bpFind]
+        + AProbe.Us[bpDcc] + AProbe.Us[bpProv] + AProbe.Us[bpPlace],
+      AProbe.Us[bpCaret], AProbe.Us[bpRect], AProbe.Us[bpFind],
+      AProbe.Us[bpDcc], AProbe.Us[bpProv], AProbe.Us[bpPlace]]));
   except
     on EStackExhausted do raise;
     on EAbort do raise;
@@ -856,6 +980,8 @@ begin
     // Spur: je Lauf eine Zeile (s. Kopf); ohne Schalter nichts.
     if FProbe.Active then
       TraceBulbRun(FProbe, H, FBulbs);
+    if FProbe.Timed and EditorPerfOn then
+      ReportBulbPerf(FProbe, EditorOf(H), FPerfLastLine);
   end;
 end;
 
@@ -873,6 +999,7 @@ begin
   if FDestroying then Exit;
   // Spur: gepufferte Zeilen im Takt anhaengen (ohne Zeilen ein No-op).
   FlushBulbTrace;
+  EditorPerfTick;   // Laufzeit-Log: Zusammenfassung alle 5 s, aus = No-op
   try
     // Ohne Anbieter gibt es keine Hilfe (Monolith: nie), bei inaktiver IDE
     // bewegt sich kein Caret - dann keine Runde je Sekunde (Review
@@ -979,14 +1106,19 @@ begin
   Found    := nil;
   Dcc      := nil;
   FoundNow := False;
+  ProbeLap(FProbe, bpRect);
   if D.WantsFindings(AFile, ALine, NowMs) then
   begin
     FoundNow := True;
     if Assigned(FFindingsAt) then
       Found := FFindingsAt(AFile, ALine);
+    ProbeLap(FProbe, bpFind);
     Dcc := CompilerMessagesAtEditorLine(AFile, ALine);
+    ProbeLap(FProbe, bpDcc);
     D.NoteFindings(AFile, ALine, FindingsSignature(Found) + DccSignature(Dcc),
       NowMs);
+    FProbe.Helps := Length(Found) + Length(Dcc);
+    ProbeLap(FProbe, bpFind);
   end;
   if D.BeginProviderCheck(ALineText, NowMs) then
   begin
@@ -999,9 +1131,14 @@ begin
     begin
       if Assigned(FFindingsAt) then
         Found := FFindingsAt(AFile, ALine);
+      ProbeLap(FProbe, bpFind);
       Dcc := CompilerMessagesAtEditorLine(AFile, ALine);
+      ProbeLap(FProbe, bpDcc);
     end;
     D.NoteProviderAnswer(HasAvailableFixes(Found, Dcc));
+    FProbe.Helps   := Length(Found) + Length(Dcc);
+    FProbe.Planned := True;
+    ProbeLap(FProbe, bpProv);
   end;
   FDecisions.AddOrSetValue(AEditorWnd, D);
   Result := D.ShowsBulb;
@@ -1073,9 +1210,14 @@ begin
     ALineText := LS.Text;
   end;
   // Spur: die Vergleichswerte erst NACH den Lesungen der Birne - die alte
-  // Suche soll nicht beeinflussen, was die Birne sieht.
+  // Suche soll nicht beeinflussen, was die Birne sieht. Ihre Zeit zaehlt zu
+  // keinem Abschnitt.
   if FProbe.Active then
+  begin
+    ProbeLap(FProbe, bpRect);
     ProbeEditorState(FProbe, State, ACaretLine);
+    ProbeSkip(FProbe);
+  end;
 end;
 
 function TFindingBulbManager.BulbFor(AEditorWnd: HWND;
@@ -1141,6 +1283,9 @@ begin
       HideBulb(AEditorWnd);
       Exit;
     end;
+    FProbe.FileName := FileName;
+    FProbe.Line     := Line;
+    ProbeLap(FProbe, bpCaret);
     // Erst die Lage, dann die Entscheidung: eine unsichtbare Zeile fragt
     // nie die Anbieter, stempelt aber den Stand - sonst plante der Takt
     // alle 250 ms neu, bis die Zeile wieder sichtbar ist.
@@ -1182,6 +1327,7 @@ begin
     if not B.Visible then
       B.Visible := True;
     FProbe.Outcome := boShown;
+    ProbeLap(FProbe, bpPlace);
   except
     on EStackExhausted do raise;
     on EAbort do raise;
@@ -1240,7 +1386,11 @@ var
   Line      : Integer;
   Model     : TFindingMenuModel;
   Item      : TMenuItem;
+  T0        : Int64;
 begin
+  T0 := 0;
+  if EditorPerfOn then
+    T0 := EditorPerfStamp;
   FMenu.Items.Clear;
   FActions := nil;
   try
@@ -1274,6 +1424,9 @@ begin
     Item.Enabled := False;
     FMenu.Items.Add(Item);
   end;
+  // Laufzeit-Log: Aufbau des Menues (Planung aller Hilfen der Zeile).
+  if T0 <> 0 then
+    EditorPerfEventUs('bulb.menu', EditorPerfUs(T0, EditorPerfStamp));
 end;
 
 procedure TFindingBulbManager.ActionClick(Sender: TObject);

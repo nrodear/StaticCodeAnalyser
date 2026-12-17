@@ -382,6 +382,7 @@ contains
   uFuzzyComboSearch in '..\SCA.SharedUI\sources\uFuzzyComboSearch.pas',
   uFuzzyMatch in '..\SCA.SharedUI\sources\uFuzzyMatch.pas',
   uHintTextLayout in '..\SCA.SharedUI\sources\uHintTextLayout.pas',
+  uEditorPerfLog in '..\SCA.SharedUI\sources\uEditorPerfLog.pas',
   uHitCacheRepair in '..\SCA.SharedUI\sources\uHitCacheRepair.pas',
   uIDEStatsTiles in '..\SCA.SharedUI\sources\uIDEStatsTiles.pas',
   uProfileViewer in '..\SCA.SharedUI\sources\uProfileViewer.pas',

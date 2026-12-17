@@ -387,11 +387,11 @@ msgstr ""
 msgid "%d file(s) - running..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1885
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1966
 msgid "%d findings"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1880
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1961
 msgid "%d findings on this line"
 msgstr ""
 
@@ -1128,7 +1128,7 @@ msgstr ""
 msgid "(no file)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1862
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1943
 msgid "(unnamed)"
 msgstr ""
 
@@ -1281,8 +1281,8 @@ msgstr ""
 msgid "Affects only the editor marker stripe, mini-infobar and hover overlay titlebar. Properties Panel + main grid remain at the default severity colors. Light/Dark variants are automatic. \"Text\" replaces the overlay window with a transparent one-line hint (badge + rule name, no description/fix block - see the findings panel); dismiss a finding by double-clicking its text. Takes effect on save."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:487
-#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:677
+#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:495
+#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:721
 msgid "After"
 msgstr ""
 
@@ -1327,7 +1327,7 @@ msgstr ""
 msgid "Allowed characters: letters, digits, hyphen, underscore and dot."
 msgstr ""
 
-#: SCA.SharedUI/sources/uHintTextLayout.pas:225
+#: SCA.SharedUI/sources/uHintTextLayout.pas:301
 msgid "Also at line(s): %s"
 msgstr ""
 
@@ -1515,7 +1515,7 @@ msgstr ""
 msgid "Baseline written: %s (%d findings)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:673
+#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:717
 msgid "Before"
 msgstr ""
 
@@ -2156,7 +2156,7 @@ msgstr ""
 msgid "Dialect: FPC/Lazarus"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:392
+#: StaticCodeAnalyserIDE/uIDEAnnotationOverlay.pas:400
 msgid "Dismiss this finding (remove marker)"
 msgstr ""
 
@@ -2195,7 +2195,7 @@ msgid "EAbort is swallowed on purpose - \"raise;\" would show the abort"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:515
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1729
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1810
 msgid "ERROR"
 msgstr ""
 
@@ -2408,7 +2408,7 @@ msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3279
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6330
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1296
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1449
 msgid "Finding action failed: %s"
 msgstr ""
 
@@ -2542,7 +2542,7 @@ msgid "Grouped variable/field declaration - one per line"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:517
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1731
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1812
 msgid "HINT"
 msgstr ""
 
@@ -3130,7 +3130,7 @@ msgstr ""
 msgid "Nil dereference: access through a possibly nil reference"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1273
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1423
 msgid "No actions for this line"
 msgstr ""
 
@@ -3468,7 +3468,7 @@ msgstr ""
 msgid "Quick-Fix: the reDelphix package is not loaded"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1732
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1813
 msgid "READ ERROR"
 msgstr ""
 
@@ -4099,7 +4099,7 @@ msgstr ""
 msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1089
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1231
 msgid "Static Code Analyser: actions for this line"
 msgstr ""
 
@@ -4470,7 +4470,7 @@ msgid "Vulnerability"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:516
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1730
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1811
 msgid "WARNING"
 msgstr ""
 

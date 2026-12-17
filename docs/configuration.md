@@ -196,6 +196,13 @@ rate.
 |---|---|---|---|
 | `Enabled` | Bool | `1` | Shows the entry "Analyse current file (silent)" in the editor right-click menu of the IDE plugin: it analyses the file being edited and marks the findings in the editor without opening the dock window. `0` hides the entry. Also on the options page of the plugin. |
 
+## `[Diagnostics]`
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `EditorPerfLog` | Bool | `0` | **Runtime log of the IDE plugin in the code editor** - for when scrolling or the light bulb feels sluggish on a particular machine. `1` writes `editor-perf.log` next to `analyser.ini` (`%APPDATA%\StaticCodeAnalyser\`). Takes effect **without an IDE restart**: the plugin checks the time stamp of `analyser.ini` at most every 3 seconds, so you can switch it on, scroll, and switch it off again. Contents: a header per session (Windows, CPU and cores, graphics adapter with resolution and refresh rate per display, DPI per monitor, IDE version, theme, editor font, the switched-on UI elements); single lines (`EVT`) for every event at or above `EditorPerfLogThresholdMs` - paint round of the editor (`paint`, wall clock including the IDE), own time in it (`paint.own`, `paint.deco`), scrolling (`scroll`), light bulb (`bulb.update`, `bulb.plan`, `bulb.dcc`, `bulb.place`, `bulb.menu`, `caret`), hover overlay (`overlay.show`), full repaints requested by the plugin (`invalidate`), hint layout (`hint.fit` with cache hit/miss) - with file **name** (never a path), line, line count of the buffer and number of findings/helps where known; a single line for the gap between two paint rounds (`frame`) only from 50 ms on; and every 5 seconds a summary per event kind (`SUM`: count, mean, p95, max, sum), so many small costs show up too. No source text. At 10 MB the file becomes `editor-perf.log.prev`. With `0` the plugin only compares a timer value. Evaluate with `python tools/editor_perf_report.py editor-perf.log`. |
+| `EditorPerfLogThresholdMs` | Integer | `4` | From how many milliseconds an event gets its own line in `editor-perf.log`. `0` logs every event (large file); negative values mean `4`. The summaries always count every event. |
+
 ## `[Repo]`
 
 | Key | Type | Default | Meaning |
