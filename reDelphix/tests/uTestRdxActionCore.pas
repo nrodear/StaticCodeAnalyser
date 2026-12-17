@@ -728,7 +728,9 @@ begin
   // TRdxAction.Execute, eines in TRdxActionEntry eine Entscheidung, ob es in
   // die TFindingAction gehoert (Recipe und Variant gehen nicht hinein) -
   // danach hier nachziehen.
-  Assert.AreEqual('Caption,Hint,Enabled,Execute,Kind,ChangesBehavior',
+  // EditKey (dcc Stufe 4, Entscheid E4): FindingActionOf setzt ihn aus
+  // Action.Edits (EditsKey).
+  Assert.AreEqual('Caption,Hint,Enabled,Execute,Kind,ChangesBehavior,EditKey',
     FieldNames(TypeInfo(TFindingAction)), 'TFindingAction');
   Assert.AreEqual('Kind,FileName,Span,Template,Edits',
     FieldNames(TypeInfo(TRdxActionData)), 'TRdxActionData');

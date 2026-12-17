@@ -55,6 +55,11 @@ type
     Text     : string;  // Text nach der Nummer (msbuild: ohne ' [x.dproj]')
     Args     : TArray<string>; // Inhalte in Anfuehrung; nur DE/EN, sonst nil
     Children : TArray<string>; // eingerueckte Folgezeilen, getrimmt
+    // Text der gemeldeten Zeile zum Zeitpunkt des Lesens - fuer den
+    // Zeilenabgleich, wenn sich die Datei seither geaendert hat (Stufe 3,
+    // uCompilerMessageResolve.CompilerMessagesAtLine). Der Zerleger laesst
+    // ihn leer; TCompilerMessageStore.NoteText setzt ihn.
+    LineText : string;
   end;
 
   TCompilerOutput = record

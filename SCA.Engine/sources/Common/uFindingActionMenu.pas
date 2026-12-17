@@ -63,6 +63,15 @@ unit uFindingActionMenu;
 // Anbieter (Kind = fakContext), abgesetzt durch Trenner und optionale
 // Kopfzeile; eine Caption, die schon im Modell steht, kommt nicht zweimal.
 // Die Gluehbirnen-Form (moAvailableFixesOnly) bekommt nie Kontextaktionen.
+//
+// Compiler-Meldungen (eigener Kanal E3, Editorhilfen fuer Compiler-
+// Meldungen Stufe 3/4): AppendCompilerMessageActions haengt hinter die
+// Fund-Aktionen und VOR die Kontextaktionen je Meldung der Zeile eine
+// Gruppe 'dcc H2443  Text' mit den Aktionen der Compiler-Meldungs-Anbieter
+// (uFindingActions.RegisterCompilerMessage). Eine Aktion mit derselben
+// Ersetzung (EditKey) wie eine Aktion, die schon im Modell steht, kommt
+// nicht zweimal (E4) - die Hilfe des SCA-Funds bleibt. Eine veraltete
+// Meldung steht nur als gesperrter Hinweis da, nie in der Gluehbirne.
 
 interface
 
@@ -210,6 +219,25 @@ procedure AppendContextActions(var AModel: TFindingMenuModel;
 // und EAbort) - die Fund-Aktionen bleiben.
 function BuildEditorMenuModel(const AContext: TEditorContext;
   AOptions: TFindingMenuOptions; const AContextHeader: string): TFindingMenuModel;
+
+// Haengt die Aktionen zu den Compiler-Meldungen AMsgs an AModel an (Kopf
+// der Unit) - VOR AppendContextActions aufzurufen, die Kontextaktionen
+// stehen immer am Ende. Je Meldung mit Aktionen: Trenner (wenn das Modell
+// schon Eintraege hat oder moLeadingSeparator gesetzt ist), mit moHeaders
+// die Kopfzeile CompilerMessageHeaderCaption, dann die Aktionen. Eine
+// Aktion mit nicht leerem EditKey, den schon eine Aktion des Modells oder
+// eine fruehere dieser Meldungen traegt, faellt weg (E4). fakSuppress eines
+// Anbieters zaehlt wie fakRefactor (nur Menue, E7). Mit
+// moAvailableFixesOnly (Gluehbirne) nur verfuegbare fakFix, keine
+// veraltete Meldung. Eine veraltete Meldung (Stale) bekommt ohne Anbieter
+// den gesperrten Eintrag _(MSG_DCC_STALE). Anbieterfehler kommen nach
+// Errors (EStackExhausted und EAbort laufen durch).
+procedure AppendCompilerMessageActions(var AModel: TFindingMenuModel;
+  const AMsgs: TArray<TCompilerMessageRef>; AOptions: TFindingMenuOptions);
+
+// Kopfzeile einer Compiler-Meldung: 'dcc H2443  Text' (Text gekuerzt wie
+// FindingHeaderCaption).
+function CompilerMessageHeaderCaption(const AMsg: TCompilerMessageRef): string;
 
 // AText ohne Leerraum aussen; laenger als AMaxChars Zeichen am letzten
 // Leerzeichen in der zweiten Haelfte gekuerzt (sonst hart), ohne ',', ';'
@@ -708,6 +736,122 @@ begin
   Result.Omitted := Length(AFindings) - Length(Asked);
 end;
 
+{ ---- Compiler-Meldungen (eigener Kanal E3) ---- }
+
+const
+  // Gesperrter Eintrag einer veralteten Meldung (Stale) und sein Hinweis.
+  MSG_DCC_STALE = 'Compiler message outdated - compile again';
+  // Der Kopf bis ' - ' steht als Grund in der Caption (FindingHintHead).
+  MSG_DCC_STALE_HINT = 'file changed - the compiler reported %s in line '
+    + '%d, and the line could not be found again safely';
+
+function CompilerMessageHeaderCaption(const AMsg: TCompilerMessageRef): string;
+begin
+  Result := Format('dcc %s  %s', [AMsg.Number,
+    ShortMenuText(AMsg.Text, MENU_HEADER_TITLE_CHARS)]);
+end;
+
+function EditKeyInModel(const AModel: TFindingMenuModel;
+  const AKey: string): Boolean;
+var
+  i : Integer;
+begin
+  Result := False;
+  if AKey = '' then Exit;
+  for i := 0 to High(AModel.Actions) do
+    if AModel.Actions[i].EditKey = AKey then
+      Exit(True);
+end;
+
+// Die Aktionen EINER Meldung, wie sie ins Modell gehen (ohne Dedup).
+function CompilerActionsOf(const AMsg: TCompilerMessageRef;
+  AOptions: TFindingMenuOptions; var AModel: TFindingMenuModel)
+  : TArray<TFindingAction>;
+var
+  Acts : TArray<TFindingAction>;
+  k, n : Integer;
+begin
+  Result := nil;
+  if AMsg.Stale then
+  begin
+    if moAvailableFixesOnly in AOptions then Exit;
+    SetLength(Result, 1);
+    Result[0] := Default(TFindingAction);
+    Result[0].Caption := _(MSG_DCC_STALE);
+    Result[0].Hint    := Format(_(MSG_DCC_STALE_HINT), [AMsg.Number, AMsg.Line]);
+    Result[0].Kind    := fakRefactor;   // nie Gluehbirne, nie Taste
+    Exit;
+  end;
+  try
+    Acts := TFindingActions.CompilerMessageActionsFor(AMsg);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // Wie BuildFindingMenuModel: ein werfender Anbieter kostet die
+    // Aktionen dieser Meldung, nie das Menue.
+    on E: Exception do
+    begin
+      Acts := nil;
+      SetLength(AModel.Errors, Length(AModel.Errors) + 1);
+      AModel.Errors[High(AModel.Errors)] := E.Message;
+    end;
+  end;
+  SetLength(Result, Length(Acts));
+  n := 0;
+  for k := 0 to High(Acts) do
+  begin
+    if Acts[k].Kind = fakSuppress then
+      Acts[k].Kind := fakRefactor;   // E7: Unterdruecken nur im Menue
+    if (moAvailableFixesOnly in AOptions) and not IsAvailableFix(Acts[k]) then
+      Continue;
+    Result[n] := Acts[k];
+    Inc(n);
+  end;
+  SetLength(Result, n);
+end;
+
+procedure AppendCompilerMessageActions(var AModel: TFindingMenuModel;
+  const AMsgs: TArray<TCompilerMessageRef>; AOptions: TFindingMenuOptions);
+var
+  i, k, n : Integer;
+  Acts    : TArray<TFindingAction>;
+  Keep    : TArray<TFindingAction>;
+  Dup     : Boolean;
+  s       : Integer;
+begin
+  for i := 0 to High(AMsgs) do
+  begin
+    Acts := CompilerActionsOf(AMsgs[i], AOptions, AModel);
+    SetLength(Keep, Length(Acts));
+    n := 0;
+    for k := 0 to High(Acts) do
+    begin
+      // E4: gleiche Ersetzung wie eine Aktion im Modell (die Hilfe eines
+      // SCA-Funds der Zeile, eine fruehere Meldung) oder wie eine schon
+      // behaltene dieser Meldung - nur einmal.
+      Dup := EditKeyInModel(AModel, Acts[k].EditKey);
+      s := 0;
+      while not Dup and (s < n) do
+      begin
+        Dup := (Acts[k].EditKey <> '') and (Keep[s].EditKey = Acts[k].EditKey);
+        Inc(s);
+      end;
+      if Dup then Continue;
+      Keep[n] := Acts[k];
+      Inc(n);
+    end;
+    if n = 0 then Continue;
+    SetLength(Keep, n);
+    if (Length(AModel.Entries) > 0) or (moLeadingSeparator in AOptions) then
+      AddEntry(AModel, mkSeparator, '-', '', False, -1);
+    if moHeaders in AOptions then
+      AddEntry(AModel, mkHeader, CompilerMessageHeaderCaption(AMsgs[i]), '',
+        False, -1);
+    AddActionsOf(AModel, Keep, nil);
+  end;
+end;
+
 { ---- Code-Aktionen ohne Fund (Charge B) ---- }
 
 function CaptionInModel(const AModel: TFindingMenuModel;
@@ -767,6 +911,7 @@ var
   Ctx : TArray<TFindingAction>;
 begin
   Result := BuildFindingMenuModel(AContext.Findings, AOptions);
+  AppendCompilerMessageActions(Result, AContext.CompilerMessages, AOptions);
   if moAvailableFixesOnly in AOptions then Exit;   // Anbieter gar nicht fragen
   try
     Ctx := TFindingActions.ContextActionsFor(AContext);

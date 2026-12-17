@@ -19,7 +19,17 @@ unit uIDECompilerMessages;
 //   2. im Lokalmenue des TMessageViewForm die Eintraege EditSelectAll und
 //      EditCopyItem klicken (nur ueber den Komponentennamen - sprach-
 //      unabhaengig; Beschriftungen raten wir nicht);
-//   3. Text aus der Zwischenablage.
+//   3. Text aus der Zwischenablage;
+//   4. (seit Stufe 3) die Ansicht zuruecksetzen: Markierung des Baums
+//      aufheben (ClearSelection ueber RTTI - die IDE nutzt einen
+//      VirtualTree, der Unit-Name ist intern), vorher aktiven Reiter wieder
+//      zeigen (Beschriftung des Reiters = Gruppenname, GetGroup +
+//      ShowMessageView; sonst TabIndex), die aktive Seite eines Andock-
+//      Reiters darueber zuruecksetzen, eine vorher unsichtbare Ansicht
+//      wieder verbergen und den Fokus zurueckgeben - sofort und noch einmal
+//      ueber eine gepostete Nachricht (die IDE verschiebt den Fokus nach
+//      ShowMessageView auch spaeter noch). Was davon greift, sagt die Spur
+//      ('view: ...').
 // Fehlt eines davon (IDE-Update benennt etwas um), meldet der Leser das
 // SICHTBAR: einmal je IDE-Sitzung eine Titelzeile in der eigenen Gruppe
 // 'Static Code Analyser' des Meldungsfensters, dazu jedes Mal Debug-Ausgabe
@@ -70,10 +80,32 @@ unit uIDECompilerMessages;
 // an %TEMP%\sca-dccmsg-trace.log: Rohtext-Zeilen, Laufart (Rahmen, IDE,
 // Ergebnis), Meldungen, aufgeloeste/unaufgeloeste Dateien, Ablage-Weg und
 // danach den Speicher je Datei (voller Pfad, Zahl, Zeilen, Hash). Kein Egress.
+// Seit Stufe 3 dazu je Meldung, was Birne und Kontextmenue an ihrer Zeile
+// anbieten ('offer ...': Herkunft, Gluehbirne ja/nein, Eintraege) - ueber
+// dieselbe Abfrage (CompilerMessagesAtEditorLine) und dasselbe Menuemodell.
+//
+// STUFE 3 - ABNEHMER (eigener Kanal E3): CompilerMessagesAtEditorLine
+// liefert Birne (uIDEFindingBulb) und Editor-Kontextmenue (uIDEAnalyser-
+// Form) die Meldungen einer Editorzeile als TCompilerMessageRef. Ist der
+// Text der Datei seit dem Lesen geaendert (Hash), gilt eine Meldung nur,
+// wenn ihr Zeilentext genau einmal wiedergefunden wird
+// (uCompilerMessageResolve.CompilerMessagesAtLine), sonst kommt sie als
+// veraltet. Kein IOTAEditLineTracker wie im Highlighter: der Zeilentext
+// prueft zugleich, dass die Zeile noch dieselbe ist, und es gibt keine
+// Tracker-Lebensdauer an Editor-Puffern.
+//
+// HANDTEST-SCHALTER (nur eigene Testinstanzen, Umgebungsvariable des
+// IDE-Prozesses wie SCA_COMPILER_MESSAGES): SCA_COMPILER_MESSAGES_APPLY=
+// H2443 fuehrt nach jedem Lesen die erste verfuegbare Hilfe jeder frischen
+// Meldung dieser Nummer aus (Editor-Puffer, ein Undo-Schritt) und schreibt
+// das Ergebnis in die Spur - damit laesst sich "Hilfe anwenden, neu
+// compilieren, Meldung weg" ohne Mausklick belegen. Ohne die Variable
+// passiert nichts.
 
 interface
 
 uses
+  uFindingActions,    // TCompilerMessageRef
   uCompilerMessageStore;
 
 // Anmelde-/Abbau-Seite des UI-Elements 'CompilerMessages'. Idempotent.
@@ -93,6 +125,17 @@ function CompilerMessagesForcedByEnvironment: Boolean;
 // Lesefehler. Nur im IDE-Hauptthread.
 function CompilerFileTextHash(const AFileName: string): string;
 
+// Text einer Datei wie fuer den Hash: Editor-Puffer, wenn offen, sonst die
+// Datei. False ohne Pfad oder bei Lesefehler. Nur im IDE-Hauptthread.
+function ReadCompilerFileText(const AFileName: string; out AText: string): Boolean;
+
+// Stufe 3: die Compiler-Meldungen an Editorzeile ALine von AFile (voller
+// Pfad), fuer Birne und Kontextmenue. Leer, solange das Element aus ist
+// oder die Datei keine Meldung hat. Liest dafuer den aktuellen Text (Puffer
+// oder Platte) - nur, wenn die Datei Meldungen hat. Nur im IDE-Hauptthread.
+function CompilerMessagesAtEditorLine(const AFile: string;
+  ALine: Integer): TArray<TCompilerMessageRef>;
+
 implementation
 
 // noinspection-file ExceptionTooGeneral
@@ -102,20 +145,23 @@ implementation
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes,
-  System.IOUtils, System.TypInfo, System.Diagnostics,
-  System.Generics.Collections, System.Generics.Defaults,
+  System.IOUtils, System.TypInfo, System.Diagnostics, System.Rtti,
+  System.Generics.Collections, System.Generics.Defaults, System.StrUtils,
   Vcl.Forms, Vcl.Controls, Vcl.Menus, Vcl.Clipbrd,
   ToolsAPI,
   uCrashDiag,             // EStackExhausted - nie verschlucken
   uLocalization,
   uCompilerMessageParse,
-  uCompilerMessageResolve;
+  uCompilerMessageResolve,
+  uFindingActionMenu;     // Spur 'offer': dasselbe Modell wie Birne/Menue
 
 const
   ENV_FORCE          = 'SCA_COMPILER_MESSAGES';
+  ENV_APPLY          = 'SCA_COMPILER_MESSAGES_APPLY';
   TRACE_SWITCH       = 'sca-dccmsg-trace.on';
   TRACE_FILE         = 'sca-dccmsg-trace.log';
   WM_READ_MESSAGES   = WM_USER + 1;  // eigenes Hilfsfenster - Wert frei
+  WM_RESTORE_FOCUS   = WM_USER + 2;
   MESSAGE_VIEW_FORM  = 'TMessageViewForm';
   MESSAGE_TREE_PART  = 'MessageTreeView';
   OWN_GROUP          = 'Static Code Analyser';
@@ -144,6 +190,26 @@ type
     SeqBefore : DWORD;
     SeqAfter  : DWORD;
     Group     : string;    // Name des gezeigten Build-Reiters
+    View      : string;    // was beim Zuruecksetzen der Ansicht griff (Spur)
+  end;
+
+  // Eine Andock-Seite ueber dem Meldungsfenster (Eigenschaft ActivePage).
+  TPageSnap = record
+    Host : TControl;
+    Page : TObject;
+  end;
+
+  // Die Ansicht vor dem Lesen (Schritt 4 im Kopf). Gilt nur innerhalb von
+  // Capture - Objektverweise ueberleben keinen Nachrichtenumlauf; nach
+  // aussen geht nur FocusWnd (ein Fenster-Handle, IsWindow prueft es).
+  TViewSnapshot = record
+    FormExisted : Boolean;
+    WasVisible  : Boolean;
+    TabHolder   : TWinControl;  // Reiterleiste ('Tabs' + 'TabIndex'), nil = keine
+    TabIndex    : Integer;
+    TabCaption  : string;       // Beschriftung des aktiven Reiters
+    Pages       : TArray<TPageSnap>;
+    FocusWnd    : HWND;
   end;
 
   TCompilerMessageReader = class
@@ -158,10 +224,16 @@ type
     FReported      : Boolean;           // sichtbare Meldung schon gezeigt
     FPreferPlain   : Boolean;           // 'nested' hat nie Text geliefert
     FRuns          : Integer;
+    FFocusWnd      : HWND;              // Fokus vor dem Lesen (WM_RESTORE_FOCUS)
     procedure WndProc(var AMsg: TMessage);
     procedure ReadNow;
     function Capture(out AText: string; out AInfo: TCaptureInfo;
       out AFailure: string): Boolean;
+    function CopyShownTab(AForm: TCustomForm; out AText: string;
+      var AInfo: TCaptureInfo; out AFailure: string;
+      out ATree: TWinControl): Boolean;
+    procedure RestoreFocusLate;
+    procedure ProbeOffers;
     procedure ReportFailure(const AReason: string);
     procedure CollectFiles(out ACandidates, AScope: TArray<string>);
     procedure TraceRun(const AText: string; const AParsedKind: TCompilerRunKind;
@@ -311,7 +383,7 @@ begin
   Result := True;
 end;
 
-function CompilerFileTextHash(const AFileName: string): string;
+function ReadCompilerFileText(const AFileName: string; out AText: string): Boolean;
 var
   Services : IOTAModuleServices;
   Module   : IOTAModule;
@@ -320,7 +392,8 @@ var
   Bytes    : TBytes;
   Stream   : TFileStream;
 begin
-  Result := '';
+  Result := False;
+  AText := '';
   if ExtractFilePath(AFileName) = '' then Exit;
   try
     if Supports(BorlandIDEServices, IOTAModuleServices, Services) then
@@ -331,9 +404,9 @@ begin
           if Supports(Module.ModuleFileEditors[I], IOTASourceEditor, Editor)
              and SameText(Editor.FileName, AFileName) then
           begin
-            if ReadSourceEditorBytes(Editor, Bytes) then
-              Exit(CompilerTextHashOfBuffer(Bytes));
-            Exit('');
+            if not ReadSourceEditorBytes(Editor, Bytes) then Exit;
+            AText := CompilerBufferText(Bytes);
+            Exit(True);
           end;
     end;
     if not FileExists(AFileName) then Exit;
@@ -346,15 +419,62 @@ begin
     finally
       Stream.Free;
     end;
-    Result := CompilerTextHashOfFile(Bytes);
+    AText := CompilerFileText(Bytes);
+    Result := True;
   except
     on EStackExhausted do raise;
     on EAbort do raise;
     on E: Exception do
     begin
-      DccLog('hash ' + AFileName + ': ' + E.Message);
-      Result := '';
+      DccLog('read ' + AFileName + ': ' + E.Message);
+      AText := '';
+      Result := False;
     end;
+  end;
+end;
+
+function CompilerFileTextHash(const AFileName: string): string;
+var
+  Text : string;
+begin
+  if ReadCompilerFileText(AFileName, Text) then
+    Result := CompilerTextHash(Text)
+  else
+    Result := '';
+end;
+
+function CompilerMessagesAtEditorLine(const AFile: string;
+  ALine: Integer): TArray<TCompilerMessageRef>;
+var
+  Store : TCompilerMessageStore;
+  Msgs  : TArray<TCompilerMessage>;
+  Hash  : string;
+  Text  : string;
+  At    : TCompilerMessageAt;
+  Ref   : TCompilerMessageRef;
+begin
+  Result := nil;
+  Store := CompilerMessageStore;
+  if not Assigned(Store) or (Store.FileCount = 0) or (AFile = '')
+     or (ALine < 1) then Exit;
+  Msgs := Store.MessagesForFile(AFile);
+  if Length(Msgs) = 0 then Exit;
+  Store.TryGetTextHash(AFile, Hash);
+  // Nicht lesbar: Text '' - der Hash weicht ab, kein Zeilentext findet
+  // sich, alles an seiner Zeile kommt als veraltet.
+  ReadCompilerFileText(AFile, Text);
+  for At in CompilerMessagesAtLine(Msgs, Hash, Text, ALine) do
+  begin
+    Ref := Default(TCompilerMessageRef);
+    Ref.FileName  := AFile;
+    Ref.Line      := At.Msg.Line;
+    Ref.Number    := At.Msg.Number;
+    Ref.Text      := At.Msg.Text;
+    Ref.ArgsKnown := At.Msg.Lang in [cmlGerman, cmlEnglish];
+    if Ref.ArgsKnown then
+      Ref.Args := Copy(At.Msg.Args);
+    Ref.Stale     := At.Place = cmpStale;
+    Result := Result + [Ref];
   end;
 end;
 
@@ -619,6 +739,187 @@ begin
     end;
 end;
 
+{ ---- Ansicht zuruecksetzen (Schritt 4 im Kopf) ---- }
+
+function HasProp(AObj: TObject; const AName: string; AKind: TTypeKind): Boolean;
+var
+  Info : PPropInfo;
+begin
+  Info := GetPropInfo(AObj, AName);
+  Result := Assigned(Info) and (Info^.PropType^.Kind = AKind);
+end;
+
+function FindTabHolder(AParent: TWinControl; ADepth: Integer): TWinControl;
+// Die Reiterleiste des Meldungsfensters: ein Steuerelement mit den
+// veroeffentlichten Eigenschaften Tabs (TStrings) und TabIndex - TTabSet
+// und TTabControl haben beide; welches die IDE nimmt, ist intern.
+var
+  I     : Integer;
+  Child : TControl;
+begin
+  Result := nil;
+  if (AParent = nil) or (ADepth > 8) then Exit;
+  for I := 0 to AParent.ControlCount - 1 do
+  begin
+    Child := AParent.Controls[I];
+    if not (Child is TWinControl) then Continue;
+    if HasProp(Child, 'Tabs', tkClass) and HasProp(Child, 'TabIndex', tkInteger)
+       and (GetObjectProp(Child, 'Tabs') is TStrings) then
+      Exit(TWinControl(Child));
+    Result := FindTabHolder(TWinControl(Child), ADepth + 1);
+    if Assigned(Result) then Exit;
+  end;
+end;
+
+function TakeViewSnapshot(AForm: TCustomForm): TViewSnapshot;
+var
+  Tabs : TStrings;
+  P    : TWinControl;
+  Page : TPageSnap;
+begin
+  Result := Default(TViewSnapshot);
+  Result.TabIndex := -1;
+  Result.FocusWnd := GetFocus;
+  if not Assigned(AForm) then Exit;
+  try
+    Result.FormExisted := True;
+    Result.WasVisible := AForm.Visible;
+    Result.TabHolder := FindTabHolder(AForm, 0);
+    if Assigned(Result.TabHolder) then
+    begin
+      Result.TabIndex := GetOrdProp(Result.TabHolder, 'TabIndex');
+      Tabs := TStrings(GetObjectProp(Result.TabHolder, 'Tabs'));
+      if (Result.TabIndex >= 0) and (Result.TabIndex < Tabs.Count) then
+        Result.TabCaption := Tabs[Result.TabIndex];
+    end;
+    // Angedockt: die Seite eines Andock-Reiters darueber (ActivePage).
+    P := AForm.Parent;
+    while Assigned(P) do
+    begin
+      if HasProp(P, 'ActivePage', tkClass) then
+      begin
+        Page.Host := P;
+        Page.Page := GetObjectProp(P, 'ActivePage');
+        Result.Pages := Result.Pages + [Page];
+      end;
+      P := P.Parent;
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      DccLog('view snapshot ' + E.Message);
+  end;
+end;
+
+function ClearTreeSelection(ATree: TWinControl): string;
+// '' = Markierung aufgehoben, sonst der Grund. Der Baum der IDE ist ein
+// VirtualTree (Stufe 0: TBetterHintWindowVirtualDrawTree); seine Unit ist
+// intern, darum ueber RTTI und nur die Form ohne Parameter.
+var
+  Ctx : TRttiContext;
+  T   : TRttiType;
+  M   : TRttiMethod;
+begin
+  if not Assigned(ATree) then Exit('no tree');
+  T := Ctx.GetType(ATree.ClassType);
+  if Assigned(T) then
+    for M in T.GetMethods('ClearSelection') do
+      if Length(M.GetParameters) = 0 then
+      begin
+        M.Invoke(ATree, []);
+        Exit('');
+      end;
+  Result := 'no ClearSelection in RTTI of ' + ATree.ClassName;
+end;
+
+function RestoreView(const ASnap: TViewSnapshot; AForm: TCustomForm;
+  ATree: TWinControl; const ABuildGroup: string): string;
+// Schritt 4 im Kopf ohne den Fokus (den gibt Capture zurueck). Liefert,
+// was griff - fuer die Spur.
+var
+  Parts    : TArray<string>;
+  Services : IOTAMessageServices;
+  Group    : IOTAMessageGroup;
+  Page     : TPageSnap;
+  Why      : string;
+
+  procedure Note(const AText: string);
+  begin
+    Parts := Parts + [AText];
+  end;
+
+begin
+  Parts := nil;
+  try
+    Why := ClearTreeSelection(ATree);
+    if Why = '' then
+      Note('deselected')
+    else
+      Note(Why);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      Note('deselect ' + E.ClassName + ': ' + E.Message);
+  end;
+  try
+    if ASnap.TabCaption = '' then
+      Note('tab unknown')
+    else if SameText(ASnap.TabCaption, ABuildGroup) then
+      Note('tab was build')
+    else
+    begin
+      Group := nil;
+      if Supports(BorlandIDEServices, IOTAMessageServices, Services) then
+        Group := Services.GetGroup(ASnap.TabCaption);
+      if Assigned(Group) then
+      begin
+        Services.ShowMessageView(Group);
+        Note('tab "' + ASnap.TabCaption + '" by group');
+      end
+      else if Assigned(ASnap.TabHolder) then
+      begin
+        SetOrdProp(ASnap.TabHolder, 'TabIndex', ASnap.TabIndex);
+        Note('tab "' + ASnap.TabCaption + '" by index');
+      end;
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      Note('tab ' + E.ClassName + ': ' + E.Message);
+  end;
+  for Page in ASnap.Pages do
+    try
+      if Assigned(Page.Page)
+         and (GetObjectProp(Page.Host, 'ActivePage') <> Page.Page) then
+      begin
+        SetObjectProp(Page.Host, 'ActivePage', Page.Page);
+        Note('dock page restored');
+      end;
+    except
+      on EStackExhausted do raise;
+      on EAbort do raise;
+      on E: Exception do
+        Note('dock page ' + E.ClassName + ': ' + E.Message);
+    end;
+  try
+    if Assigned(AForm) and AForm.Visible
+       and (not ASnap.FormExisted or not ASnap.WasVisible) then
+    begin
+      AForm.Hide;
+      Note('hidden again');
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      Note('hide ' + E.ClassName + ': ' + E.Message);
+  end;
+  Result := string.Join(' ', Parts);
+end;
+
 { ---- TCompileWatch ---- }
 
 procedure TCompileWatch.ProjectCompileStarted(const Project: IOTAProject;
@@ -758,8 +1059,40 @@ begin
     end;
     AMsg.Result := 0;
   end
+  else if AMsg.Msg = WM_RESTORE_FOCUS then
+  begin
+    try
+      RestoreFocusLate;
+    except
+      on EStackExhausted do raise;
+      on EAbort do raise;
+      on E: Exception do
+        DccLog('late focus ' + E.Message);
+    end;
+    AMsg.Result := 0;
+  end
   else
     AMsg.Result := DefWindowProc(FWnd, AMsg.Msg, AMsg.WParam, AMsg.LParam);
+end;
+
+procedure TCompilerMessageReader.RestoreFocusLate;
+// Zweiter Versuch (Schritt 4 im Kopf): hatte vor dem Lesen ein Fenster
+// dieses Threads den Fokus und hat ihn jetzt ein anderes, bekommt er ihn
+// zurueck. Ein inzwischen zerstoertes oder verborgenes Fenster nicht.
+var
+  Wnd  : HWND;
+  Ctrl : TWinControl;
+begin
+  Wnd := FFocusWnd;
+  FFocusWnd := 0;
+  if (Wnd = 0) or not IsWindow(Wnd) or not IsWindowVisible(Wnd) then Exit;
+  if GetFocus = Wnd then Exit;
+  Ctrl := FindControl(Wnd);
+  if Assigned(Ctrl) then
+    SafeFocus(Ctrl)
+  else
+    Winapi.Windows.SetFocus(Wnd);
+  TraceAppend('focus restored late');
 end;
 
 procedure TCompilerMessageReader.ReportFailure(const AReason: string);
@@ -791,15 +1124,57 @@ end;
 
 function TCompilerMessageReader.Capture(out AText: string;
   out AInfo: TCaptureInfo; out AFailure: string): Boolean;
-// Schritte 1-3 aus dem Kopf. False mit AFailure = Ausfall (sichtbar zu
+// Schritte 1-4 aus dem Kopf. False mit AFailure = Ausfall (sichtbar zu
 // melden); False mit AFailure = '' = voruebergehend (Ablage belegt).
 var
+  Snap      : TViewSnapshot;
   Form      : TCustomForm;
+  Tree      : TWinControl;
+  PrevFocus : TWinControl;
+begin
+  Result := False;
+  AText := '';
+  AFailure := '';
+  AInfo := Default(TCaptureInfo);
+  // Der Zustand VOR dem Umschalten (Schritt 4); die Ansicht kann noch nie
+  // erzeugt worden sein (Form nil).
+  Snap := TakeViewSnapshot(FindFormByClass(MESSAGE_VIEW_FORM));
+  PrevFocus := Screen.ActiveControl;
+  if not ShowBuildGroup(AInfo.Group) then
+  begin
+    AFailure := _('Build tab not found');
+    Exit;
+  end;
+  Form := nil;
+  Tree := nil;
+  try
+    Form := FindFormByClass(MESSAGE_VIEW_FORM);
+    if not Assigned(Form) then
+    begin
+      AFailure := _('message view not found');
+      Exit;
+    end;
+    Result := CopyShownTab(Form, AText, AInfo, AFailure, Tree);
+  finally
+    AInfo.View := RestoreView(Snap, Form, Tree, AInfo.Group);
+    SafeFocus(PrevFocus);
+    // Die IDE kann den Fokus nach ShowMessageView noch spaeter verschieben:
+    // ein zweites Mal, wenn sie ihre Nachrichtenschleife erreicht.
+    FFocusWnd := Snap.FocusWnd;
+    if (FFocusWnd <> 0) and (FWnd <> 0) then
+      PostMessage(FWnd, WM_RESTORE_FOCUS, 0, 0);
+  end;
+end;
+
+function TCompilerMessageReader.CopyShownTab(AForm: TCustomForm;
+  out AText: string; var AInfo: TCaptureInfo; out AFailure: string;
+  out ATree: TWinControl): Boolean;
+// Schritte 2-3 auf dem schon gezeigten Build-Reiter. ATree: der Baum, den
+// Schritt 4 entmarkiert (nil, wenn keiner gefunden wurde).
+var
   Menu      : TPopupMenu;
   SelectAll : TMenuItem;
   CopyItem  : TMenuItem;
-  Tree      : TWinControl;
-  PrevFocus : TWinControl;
   Saved     : TArray<TSavedClipFormat>;
   Mode      : TClipMode;
   Skipped   : Integer;
@@ -807,19 +1182,8 @@ begin
   Result := False;
   AText := '';
   AFailure := '';
-  AInfo := Default(TCaptureInfo);
-  if not ShowBuildGroup(AInfo.Group) then
-  begin
-    AFailure := _('Build tab not found');
-    Exit;
-  end;
-  Form := FindFormByClass(MESSAGE_VIEW_FORM);
-  if not Assigned(Form) then
-  begin
-    AFailure := _('message view not found');
-    Exit;
-  end;
-  Menu := PopupMenuOf(Form);
+  ATree := nil;
+  Menu := PopupMenuOf(AForm);
   if Assigned(Menu) and Assigned(Menu.OnPopup) then
     Menu.OnPopup(Menu);  // die IDE schaltet die Eintraege in OnPopup
   SelectAll := nil;
@@ -835,72 +1199,68 @@ begin
     Exit;
   end;
 
-  Tree := FindShowingTree(Form, 0);
-  PrevFocus := Screen.ActiveControl;
-  try
-    // Beide Eintraege wirken auf den fokussierten Baum.
-    SafeFocus(Tree);
-    for Mode := Low(TClipMode) to High(TClipMode) do
-    begin
-      if (Mode = cmNested) and FPreferPlain then
-        Continue;
-      AInfo.Mode := Mode;
-      AInfo.SeqBefore := GetClipboardSequenceNumber;
-      try
-        Clipboard.Open;
-      except
-        on EStackExhausted do raise;
-        on EAbort do raise;
-        on E: Exception do
-        begin
-          DccLog('clipboard busy: ' + E.Message);
-          TraceAppend('clipboard busy: ' + E.Message);
-          Exit;  // voruebergehend, keine sichtbare Meldung
-        end;
-      end;
-      try
-        Saved := SaveClipboardFormats(Skipped);
-        AInfo.Saved := Length(Saved);
-        AInfo.Skipped := Skipped;
-        if Mode = cmPlain then
-        begin
-          // Ohne Klammer: die IDE oeffnet die Ablage selbst.
-          Clipboard.Close;
-          try
-            SelectAll.Click;
-            CopyItem.Click;
-          finally
-            Clipboard.Open;
-          end;
-        end
-        else
-          try
-            SelectAll.Click;
-            CopyItem.Click;
-          except
-            // Kopiert die IDE an TClipboard vorbei, kann ihr Oeffnen der
-            // offenen Ablage scheitern - dann der Weg ohne Klammer.
-            on EStackExhausted do raise;
-            on EAbort do raise;
-            on E: Exception do
-              TraceAppend('nested copy raised ' + E.ClassName + ': ' + E.Message);
-          end;
-        AText := ReadClipboardUnicode;
-        RestoreClipboardFormats(Saved);
-      finally
-        FreeSavedFormats(Saved);
-        Clipboard.Close;
-      end;
-      AInfo.SeqAfter := GetClipboardSequenceNumber;
-      if AText <> '' then
+  ATree := FindShowingTree(AForm, 0);
+  // Beide Eintraege wirken auf den fokussierten Baum; den Fokus gibt
+  // Capture zurueck.
+  SafeFocus(ATree);
+  for Mode := Low(TClipMode) to High(TClipMode) do
+  begin
+    if (Mode = cmNested) and FPreferPlain then
+      Continue;
+    AInfo.Mode := Mode;
+    AInfo.SeqBefore := GetClipboardSequenceNumber;
+    try
+      Clipboard.Open;
+    except
+      on EStackExhausted do raise;
+      on EAbort do raise;
+      on E: Exception do
       begin
-        if Mode = cmPlain then
-          FPreferPlain := True;
-        Exit(True);
+        DccLog('clipboard busy: ' + E.Message);
+        TraceAppend('clipboard busy: ' + E.Message);
+        Exit;  // voruebergehend, keine sichtbare Meldung
       end;
     end;
-  finally
-    SafeFocus(PrevFocus);
+    try
+      Saved := SaveClipboardFormats(Skipped);
+      AInfo.Saved := Length(Saved);
+      AInfo.Skipped := Skipped;
+      if Mode = cmPlain then
+      begin
+        // Ohne Klammer: die IDE oeffnet die Ablage selbst.
+        Clipboard.Close;
+        try
+          SelectAll.Click;
+          CopyItem.Click;
+        finally
+          Clipboard.Open;
+        end;
+      end
+      else
+        try
+          SelectAll.Click;
+          CopyItem.Click;
+        except
+          // Kopiert die IDE an TClipboard vorbei, kann ihr Oeffnen der
+          // offenen Ablage scheitern - dann der Weg ohne Klammer.
+          on EStackExhausted do raise;
+          on EAbort do raise;
+          on E: Exception do
+            TraceAppend('nested copy raised ' + E.ClassName + ': ' + E.Message);
+        end;
+      AText := ReadClipboardUnicode;
+      RestoreClipboardFormats(Saved);
+    finally
+      FreeSavedFormats(Saved);
+      Clipboard.Close;
+    end;
+    AInfo.SeqAfter := GetClipboardSequenceNumber;
+    if AText <> '' then
+    begin
+      if Mode = cmPlain then
+        FPreferPlain := True;
+      Exit(True);
+    end;
   end;
   AFailure := _('nothing was copied');
 end;
@@ -1010,6 +1370,8 @@ var
   Candidates : TArray<string>;
   Scope      : TArray<string>;
   Stats      : TCompilerResolveStats;
+  Texts      : TDictionary<string, string>;
+  Pair       : TPair<string, string>;
 begin
   Watch := TStopwatch.StartNew;
   Inc(FRuns);
@@ -1032,8 +1394,106 @@ begin
   CollectFiles(Candidates, Scope);
   AddIncludeCandidates(Output, Candidates);
   ResolveCompilerOutputPaths(Output, Candidates, Stats);
-  FStore.ApplyScoped(Output, CompilerFileTextHash, Scope);
+  // Je ersetzter Datei EIN Lesen: der Text gibt den Hash und (NoteText) die
+  // Zeilentexte fuer den Zeilenabgleich der Stufe 3.
+  Texts := TDictionary<string, string>.Create(TIStringComparer.Ordinal);
+  try
+    FStore.ApplyScoped(Output,
+      function(const AFileName: string): string
+      var
+        FileText : string;
+      begin
+        if ReadCompilerFileText(AFileName, FileText) then
+        begin
+          Texts.AddOrSetValue(AFileName, FileText);
+          Result := CompilerTextHash(FileText);
+        end
+        else
+          Result := '';
+      end, Scope);
+    for Pair in Texts do
+      FStore.NoteText(Pair.Key, Pair.Value);
+  finally
+    Texts.Free;
+  end;
   TraceRun(Text, ParsedKind, Output, Stats, Info, Watch.ElapsedMilliseconds);
+  ProbeOffers;
+end;
+
+procedure TCompilerMessageReader.ProbeOffers;
+// Spur 'offer' und Handtest-Schalter ENV_APPLY (Kopf): je Meldung des
+// Speichers mit Zeile, was Birne und Kontextmenue an ihrer Zeile zeigen -
+// ueber CompilerMessagesAtEditorLine und dasselbe Menuemodell.
+var
+  Apply  : string;
+  FN     : string;
+  Lines  : TList<Integer>;
+  M      : TCompilerMessage;
+  Line   : Integer;
+  Refs   : TArray<TCompilerMessageRef>;
+  Ref    : TCompilerMessageRef;
+  Bulb   : TFindingMenuModel;
+  Menu   : TFindingMenuModel;
+  E      : TFindingMenuEntry;
+  SB     : TStringBuilder;
+  Acts   : TArray<TFindingAction>;
+  A      : TFindingAction;
+begin
+  Apply := Trim(GetEnvironmentVariable(ENV_APPLY));
+  if not TraceOn and (Apply = '') then Exit;
+  SB := TStringBuilder.Create;
+  Lines := TList<Integer>.Create;
+  try
+    for FN in FStore.FileNames do
+    begin
+      Lines.Clear;
+      for M in FStore.MessagesForFile(FN) do
+        if (M.Line >= 1) and not Lines.Contains(M.Line) then
+          Lines.Add(M.Line);
+      for Line in Lines do
+      begin
+        Refs := CompilerMessagesAtEditorLine(FN, Line);
+        Bulb := Default(TFindingMenuModel);
+        AppendCompilerMessageActions(Bulb, Refs, [moAvailableFixesOnly]);
+        Menu := Default(TFindingMenuModel);
+        AppendCompilerMessageActions(Menu, Refs, [moHeaders]);
+        SB.AppendFormat('offer %s:%d bulb=%s', [ExtractFileName(FN), Line,
+          BoolToStr(not Bulb.IsEmpty, True)]);
+        for E in Menu.Entries do
+          if E.Kind in [mkHeader, mkAction] then
+            SB.Append(' | ').Append(E.Caption)
+              .Append(IfThen(E.Kind = mkAction, IfThen(E.Enabled, ' [on]',
+                ' [off]'), ''));
+        SB.AppendLine;
+        if Apply = '' then Continue;
+        for Ref in Refs do
+        begin
+          if Ref.Stale or not SameText(Ref.Number, Apply) then Continue;
+          Acts := TFindingActions.CompilerMessageActionsFor(Ref);
+          for A in Acts do
+            if (A.Kind = fakFix) and A.Enabled and Assigned(A.Execute) then
+            begin
+              try
+                A.Execute(nil);
+                SB.AppendFormat('applied %s at %s:%d: %s',
+                  [Ref.Number, ExtractFileName(FN), Ref.Line, A.Caption]).AppendLine;
+              except
+                on EStackExhausted do raise;
+                on EAbort do raise;
+                on Ex: Exception do
+                  SB.AppendFormat('apply failed %s at %s:%d: %s',
+                    [Ref.Number, ExtractFileName(FN), Ref.Line, Ex.Message]).AppendLine;
+              end;
+              Break;
+            end;
+        end;
+      end;
+    end;
+    TraceAppend(TrimRight(SB.ToString));
+  finally
+    Lines.Free;
+    SB.Free;
+  end;
 end;
 
 procedure TCompilerMessageReader.TraceRun(const AText: string;
@@ -1064,6 +1524,7 @@ begin
       RESULT_NAMES[FResult], Length(AOutput.Messages),
       BoolToStr(AOutput.HasErrors, True), MODE_NAMES[AInfo.Mode], AInfo.Saved,
       AInfo.Skipped, AInfo.SeqBefore, AInfo.SeqAfter, AMs]).AppendLine;
+    SB.Append('  view: ').Append(AInfo.View).AppendLine;
     SB.AppendFormat('  resolved=%d unknown=%d ambiguous=%d compiled=%s',
       [Length(AStats.Resolved), Length(AStats.Unknown),
       Length(AStats.Ambiguous), FCompiled.CommaText]).AppendLine;

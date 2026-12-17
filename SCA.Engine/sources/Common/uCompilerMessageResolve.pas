@@ -14,9 +14,12 @@ unit uCompilerMessageResolve;
 //     Compile-Notifier meldet, werden zusammengefuehrt. Widersprechen sie
 //     sich, gilt Make - das Schwaechere (wie im Zerleger).
 //   - Text-Hash: derselbe Hash fuer den Editor-Puffer (UTF-8 ohne BOM) und
-//     die Datei auf der Platte (BOM, UTF-8 oder ANSI). Stufe 4 vergleicht
-//     ihn beim Anwenden einer Hilfe ("Meldung veraltet") und muss ihn genau
-//     so bilden - deshalb steht er hier und nicht im Plugin.
+//     die Datei auf der Platte (BOM, UTF-8 oder ANSI). Stufe 3 vergleicht
+//     ihn bei jeder Abfrage einer Editorzeile ("Meldung veraltet") und muss
+//     ihn genau so bilden - deshalb steht er hier und nicht im Plugin.
+//   - Zeilenabgleich (Stufe 3, CompilerMessagesAtLine): welche Meldungen
+//     einer Datei gehoeren JETZT an eine Editorzeile - bei gleichem Hash die
+//     gemeldete Zeile, sonst nur ueber einen eindeutigen Zeilentext.
 //
 // EIGENER KANAL (E3): nichts hiervon erreicht Scan, SARIF, Baseline oder
 // Fundzahlen. Nur plattformneutrale RTL.
@@ -59,10 +62,49 @@ function CompilerTextHashOfBuffer(const AUtf8: TBytes): string;
 // wenn die Bytes gueltiges UTF-8 sind, sonst ANSI. Gleicher Text -> gleicher
 // Hash wie CompilerTextHashOfBuffer.
 function CompilerTextHashOfFile(const ARaw: TBytes): string;
+// Hash eines schon dekodierten Texts - dieselbe Bildung wie die beiden
+// oben (die dekodieren und rufen sie).
+function CompilerTextHash(const AText: string): string;
+// Text eines Editor-Puffers (UTF-8, BOM wird uebergangen) bzw. einer Datei
+// (rohe Bytes, Erkennung wie CompilerTextHashOfFile).
+function CompilerBufferText(const AUtf8: TBytes): string;
+function CompilerFileText(const ARaw: TBytes): string;
+// Die Zeilen eines Texts (CRLF, LF und CR trennen); '' -> keine Zeile.
+function CompilerTextLines(const AText: string): TArray<string>;
+
+type
+  // Wo eine Meldung JETZT steht (CompilerMessagesAtLine).
+  TCompilerMessagePlace = (
+    cmpFresh,   // Text unveraendert seit dem Lesen: gemeldete Zeile
+    cmpMoved,   // Text geaendert, Zeilentext genau einmal wiedergefunden
+    cmpStale);  // Text geaendert, Ort unsicher: nur Hinweis "veraltet"
+
+  TCompilerMessageAt = record
+    Msg   : TCompilerMessage;  // Line = die Zeile jetzt (bei cmpStale die gemeldete)
+    Place : TCompilerMessagePlace;
+  end;
+
+// Die Meldungen AMessages EINER Datei, die an die Zeile ALine ihres
+// aktuellen Texts ACurrentText gehoeren. AStoredHash ist der Hash beim
+// Lesen (TCompilerMessageStore.TryGetTextHash).
+//   - Gleicher Hash (und nicht leer): jede Meldung mit Line = ALine
+//     (cmpFresh).
+//   - Sonst je Meldung ihr Zeilentext (LineText, ohne Leerraum aussen):
+//     steht er im aktuellen Text GENAU EINMAL, steht die Meldung jetzt
+//     dort (cmpMoved, Line umgesetzt) - mehrfach (eine zweite gleiche
+//     Zeile, 'end;') oder gar nicht ist der Ort unsicher: die Meldung
+//     kommt an ihrer GEMELDETEN Zeile als cmpStale (der Host zeigt
+//     "veraltet - neu compilieren", keine Hilfe). Ein leerer Zeilentext
+//     (nicht gelesen) zaehlt als unsicher.
+// Meldungen ohne Zeile (Line < 1) gehoeren nie an eine Editorzeile.
+function CompilerMessagesAtLine(const AMessages: TArray<TCompilerMessage>;
+  const AStoredHash, ACurrentText: string;
+  ALine: Integer): TArray<TCompilerMessageAt>;
 
 implementation
 
 uses
+  System.Classes,
   System.Hash,
   System.Generics.Collections,
   System.Generics.Defaults;
@@ -240,19 +282,103 @@ begin
   Result := TEncoding.ANSI.GetString(ARaw);
 end;
 
-function CompilerTextHashOfBuffer(const AUtf8: TBytes): string;
+function CompilerBufferText(const AUtf8: TBytes): string;
 var
   Start : Integer;
 begin
   StripUtf8Bom(AUtf8, Start);
   if Length(AUtf8) - Start <= 0 then
-    Exit(HashOfText(''));
-  Result := HashOfText(TEncoding.UTF8.GetString(AUtf8, Start, Length(AUtf8) - Start));
+    Exit('');
+  Result := TEncoding.UTF8.GetString(AUtf8, Start, Length(AUtf8) - Start);
+end;
+
+function CompilerFileText(const ARaw: TBytes): string;
+begin
+  Result := DecodeFileText(ARaw);
+end;
+
+function CompilerTextHash(const AText: string): string;
+begin
+  Result := HashOfText(AText);
+end;
+
+function CompilerTextHashOfBuffer(const AUtf8: TBytes): string;
+begin
+  Result := HashOfText(CompilerBufferText(AUtf8));
 end;
 
 function CompilerTextHashOfFile(const ARaw: TBytes): string;
 begin
   Result := HashOfText(DecodeFileText(ARaw));
+end;
+
+function CompilerTextLines(const AText: string): TArray<string>;
+var
+  SL : TStringList;
+begin
+  // TStrings.Text trennt an CRLF, LF und CR - wie der Editor zaehlt.
+  SL := TStringList.Create;
+  try
+    SL.Text := AText;
+    Result := SL.ToStringArray;
+  finally
+    SL.Free;
+  end;
+end;
+
+function CompilerMessagesAtLine(const AMessages: TArray<TCompilerMessage>;
+  const AStoredHash, ACurrentText: string;
+  ALine: Integer): TArray<TCompilerMessageAt>;
+var
+  Fresh    : Boolean;
+  Lines    : TArray<string>;
+  Msg      : TCompilerMessage;
+  At       : TCompilerMessageAt;
+  Key      : string;
+  i, Found : Integer;
+  Hits     : Integer;
+begin
+  Result := nil;
+  if (ALine < 1) or (Length(AMessages) = 0) then Exit;
+  Fresh := (AStoredHash <> '') and (CompilerTextHash(ACurrentText) = AStoredHash);
+  if not Fresh then
+    Lines := CompilerTextLines(ACurrentText);
+  for Msg in AMessages do
+  begin
+    if Msg.Line < 1 then Continue;
+    At.Msg := Msg;
+    if Fresh then
+    begin
+      if Msg.Line <> ALine then Continue;
+      At.Place := cmpFresh;
+    end
+    else
+    begin
+      Key := Trim(Msg.LineText);
+      Hits := 0;
+      Found := 0;
+      if Key <> '' then
+        for i := 0 to High(Lines) do
+          if Trim(Lines[i]) = Key then
+          begin
+            Inc(Hits);
+            Found := i + 1;
+            if Hits > 1 then Break;
+          end;
+      if Hits = 1 then
+      begin
+        if Found <> ALine then Continue;
+        At.Msg.Line := Found;
+        At.Place := cmpMoved;
+      end
+      else
+      begin
+        if Msg.Line <> ALine then Continue;
+        At.Place := cmpStale;
+      end;
+    end;
+    Result := Result + [At];
+  end;
 end;
 
 end.

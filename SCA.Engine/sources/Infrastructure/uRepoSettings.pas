@@ -1238,7 +1238,7 @@ const
     ';   SharedUiHooks, DockForm, LineHighlighter, EditorBulb,'#13#10 +
     ';   AnnotationOverlay, WatchMode, WarmUpCaches, ViewMenuItem,'#13#10 +
     ';   EditorContextMenu, EditorContextActions, OptionsPageSCA,'#13#10 +
-    ';   FindingsProperties, AboutBox, ToolsMenuItem'#13#10 +
+    ';   FindingsProperties, AboutBox, ToolsMenuItem, CompilerMessages'#13#10 +
     '; PackageWizard is deliberately NOT switchable - it carries the'#13#10 +
     '; teardown of every other element on unload.'#13#10 +
     '; Dependent degradation: DockForm=0 also removes the View menu entry;'#13#10 +
@@ -1249,6 +1249,13 @@ const
     '; EditorContextActions=0 removes the code actions without a finding'#13#10 +
     '; from the editor context menu (finding actions stay);'#13#10 +
     '; EditorContextMenu=0 silences EditorContextActions too.'#13#10 +
+    '; CompilerMessages is the only element that is OFF by default'#13#10 +
+    '; (Element.CompilerMessages=1 switches it on): after each compile it'#13#10 +
+    '; reads the compiler messages (H/W numbers) from the Messages view'#13#10 +
+    '; and offers editor helps for them in the light bulb and the context'#13#10 +
+    '; menu (H2443: unit into uses, H2164: remove the unused variable,'#13#10 +
+    '; context menu only: suppress a proven warning with {$WARN}). The'#13#10 +
+    '; messages never become findings (no list, SARIF, baseline or count).'#13#10 +
     ';'#13#10 +
     ';Element.AnnotationOverlay=0'#13#10 +
     ''#13#10 +

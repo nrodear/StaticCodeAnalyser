@@ -126,7 +126,7 @@ function ApplyEditorBlock(var ACtx: TEditorContext;
   const ABlock: TEditorBlockChars): Boolean;
 
 // Fragt das Editor-Kontextmenue ueberhaupt Anbieter? Ja, wenn ein Fund-
-// Anbieter angemeldet ist oder - nur mit AContextActionsOn (Not-Aus
+// oder Compiler-Meldungs-Anbieter angemeldet ist oder - nur mit AContextActionsOn (Not-Aus
 // [UI] Element.EditorContextActions) - ein Kontext-Anbieter.
 function EditorMenuWanted(AContextActionsOn: Boolean): Boolean;
 
@@ -231,6 +231,7 @@ end;
 function EditorMenuWanted(AContextActionsOn: Boolean): Boolean;
 begin
   Result := (TFindingActions.ProviderCount > 0)
+    or (TFindingActions.CompilerMessageProviderCount > 0)
     or (AContextActionsOn and (TFindingActions.ContextProviderCount > 0));
 end;
 
@@ -246,7 +247,12 @@ begin
   if AContextActionsOn then
     Result := BuildEditorMenuModel(ACtx, EDITOR_MENU_OPTIONS, AHeader)
   else
+  begin
     Result := BuildFindingMenuModel(ACtx.Findings, EDITOR_MENU_OPTIONS);
+    // Compiler-Meldungen (eigener Kanal E3) auch ohne Kontextaktionen.
+    AppendCompilerMessageActions(Result, ACtx.CompilerMessages,
+      EDITOR_MENU_OPTIONS);
+  end;
 end;
 
 function OmittedLineIndex(const AModel: TFindingMenuModel): Integer;

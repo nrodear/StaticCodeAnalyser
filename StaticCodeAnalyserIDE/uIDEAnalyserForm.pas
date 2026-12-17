@@ -750,6 +750,7 @@ uses
   uProfileViewer,               // ShowProfileViewer - Hamburger-Item
   // Nur hier gebraucht (Review nach Bereichen 2026-10-10, Nit 42):
   uFindingActionMenu,           // das eine Menue-Modell zu den Aktionen (Stufe C), FirstRunnable
+  uIDECompilerMessages,         // CompilerMessagesAtEditorLine (Kontextmenue, eigener Kanal E3)
   uEditorContextModel,          // Editor-Kontextmenue mit Code-Aktionen ohne Fund (Charge B, V2)
   uIDEFindingActionMenu,        // Modell -> TMenuItems
   uIDEFindingBulb,              // Gluehbirne an der Caret-Zeile (Element EditorBulb)
@@ -6283,9 +6284,13 @@ begin
     Ctx := TEditorContext.At(FilePath, Line, 1);
   end;
   Ctx.Findings := FindingsAtEditorLine(Ctx.FileName, Ctx.Line);
-  // Ohne Kontextaktionen und ohne Fund gibt es nichts zu fragen (wie bis
-  // Charge B) - das Modell waere ohnehin leer.
-  if (not CtxOn) and (Length(Ctx.Findings) = 0) then Exit;
+  // Compiler-Meldungen der Zeile (eigener Kanal E3, Stufe 3) - leer, solange
+  // das UI-Element 'CompilerMessages' aus ist.
+  Ctx.CompilerMessages := CompilerMessagesAtEditorLine(Ctx.FileName, Ctx.Line);
+  // Ohne Kontextaktionen, ohne Fund und ohne Compiler-Meldung gibt es nichts
+  // zu fragen (wie bis Charge B) - das Modell waere ohnehin leer.
+  if (not CtxOn) and (Length(Ctx.Findings) = 0)
+     and (Length(Ctx.CompilerMessages) = 0) then Exit;
 
   Model := BuildEditorPopupModel(Ctx, CtxOn, _('Code actions'));
   for i := 0 to High(Model.Errors) do

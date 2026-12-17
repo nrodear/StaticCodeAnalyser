@@ -80,6 +80,11 @@ type
     // Alle Meldungen einer Datei in gemeldeter Reihenfolge; leer fuer eine
     // unbekannte Datei. Liefert eine Kopie.
     function MessagesForFile(const AFileName: string): TArray<TCompilerMessage>;
+    // Stufe 3: setzt LineText jeder Meldung von AFileName aus AText (dem
+    // Text, aus dem der Hash dieser Datei entstand - der Aufrufer liest ihn
+    // einmal fuer beides). Zeilen ausserhalb des Texts bleiben leer. Ohne
+    // Eintrag ein No-op.
+    procedure NoteText(const AFileName, AText: string);
     // Hash beim letzten Ersetzen dieser Datei; False, wenn die Datei keinen
     // Eintrag hat.
     function TryGetTextHash(const AFileName: string; out AHash: string): Boolean;
@@ -96,7 +101,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  uCompilerMessageResolve;   // CompilerTextLines (NoteText)
 
 constructor TCompilerMessageStore.Create;
 begin
@@ -218,6 +224,25 @@ begin
     Result := Copy(Entry.Messages)
   else
     Result := nil;
+end;
+
+procedure TCompilerMessageStore.NoteText(const AFileName, AText: string);
+var
+  Entry : TCompilerFileMessages;
+  Lines : TArray<string>;
+  i     : Integer;
+begin
+  if not FFiles.TryGetValue(AFileName, Entry) then Exit;
+  Lines := CompilerTextLines(AText);
+  // Eigene Kopie: das Array im Woerterbuch teilt sonst den Speicher mit
+  // Entry (kein copy-on-write fuer dynamische Arrays).
+  Entry.Messages := Copy(Entry.Messages);
+  for i := 0 to High(Entry.Messages) do
+    if (Entry.Messages[i].Line >= 1) and (Entry.Messages[i].Line <= Length(Lines)) then
+      Entry.Messages[i].LineText := Lines[Entry.Messages[i].Line - 1]
+    else
+      Entry.Messages[i].LineText := '';
+  FFiles.AddOrSetValue(AFileName, Entry);
 end;
 
 function TCompilerMessageStore.TryGetTextHash(const AFileName: string;

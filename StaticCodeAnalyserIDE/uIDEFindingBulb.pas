@@ -46,6 +46,14 @@ unit uIDEFindingBulb;
 //   * Birnen ohne Owner und ohne Name; beim Abmelden alle freigeben, bevor
 //     das Paket geht (ihre VMT liegt hier).
 //
+// COMPILER-MELDUNGEN (Editorhilfen fuer Compiler-Meldungen, Stufe 3, E3
+// eigener Kanal): neben den Funden fragt die Birne die Compiler-Meldungen
+// der Zeile ab (uIDECompilerMessages.CompilerMessagesAtEditorLine - leer,
+// solange das UI-Element 'CompilerMessages' aus ist). Sie gehen in den
+// Fingerabdruck der Zeile (FindingsSignature + DccSignature) und ins Modell
+// (uFindingActionMenu.AppendCompilerMessageActions, nur verfuegbare
+// Hilfen; "Warnung unterdruecken" und "veraltet" nie in der Birne).
+//
 // BEKANNTE GRENZE: die Zeilen der Funde wandern bei Aenderungen oberhalb
 // nicht mit, bis neu gescannt wird - wie beim Editor-Kontextmenue
 // (FindingsAtEditorLine liest die Zeilen des Scans; je Datei aus der
@@ -134,6 +142,7 @@ uses
   uFindingActionMenu,     // das eine Menue-Modell (Stufe C), FindingIdentityKey
   uIDEFindingActionMenu,  // Modell -> TMenuItems
   uIDEEditorIntegration,  // ViewFileAndLine - eine Fassung mit dem Kontextmenue
+  uIDECompilerMessages,   // CompilerMessagesAtEditorLine (eigener Kanal E3)
   uLocalization,
   uBulbDecision,          // ob die Birne erscheint (getestet)
   uEditorBulbGeometry, uEditorBulbButton;
@@ -233,7 +242,8 @@ type
       out ALine: Integer): Boolean;
     function WantsBulb(AEditorWnd: HWND; const AFile: string; ALine: Integer;
       const ALineText: string): Boolean;
-    function HasAvailableFixes(const AFound: TArray<TLeakFinding>): Boolean;
+    function HasAvailableFixes(const AFound: TArray<TLeakFinding>;
+      const ADcc: TArray<TCompilerMessageRef>): Boolean;
     function FindCaretRect(AEditor: TWinControl; ACaretLine: Integer;
       out ALineRect: TRect; out ACodeLeft: Integer;
       out ALineText: string): Boolean;
@@ -940,6 +950,18 @@ begin
   end;
 end;
 
+// Fingerabdruck der Compiler-Meldungen einer Zeile (zu FindingsSignature):
+// Nummer, Zeile und ob veraltet - aendert sich einer, fragt die Birne neu.
+function DccSignature(const AMsgs: TArray<TCompilerMessageRef>): string;
+var
+  M : TCompilerMessageRef;
+begin
+  Result := '';
+  for M in AMsgs do
+    Result := Result + 'dcc:' + M.Number + ':' + IntToStr(M.Line) + ':'
+      + BoolToStr(M.Stale, True) + SIG_SEP;
+end;
+
 function TFindingBulbManager.WantsBulb(AEditorWnd: HWND; const AFile: string;
   ALine: Integer; const ALineText: string): Boolean;
 // Treiber der Entscheidung (uBulbDecision): liefert Uhr, Funde und die
@@ -948,19 +970,23 @@ var
   D        : TBulbDecision;
   NowMs    : UInt64;
   Found    : TArray<TLeakFinding>;
+  Dcc      : TArray<TCompilerMessageRef>;
   FoundNow : Boolean;
 begin
   NowMs := GetTickCount64;
   if not FDecisions.TryGetValue(AEditorWnd, D) then
     D.Reset;
   Found    := nil;
+  Dcc      := nil;
   FoundNow := False;
   if D.WantsFindings(AFile, ALine, NowMs) then
   begin
     FoundNow := True;
     if Assigned(FFindingsAt) then
       Found := FFindingsAt(AFile, ALine);
-    D.NoteFindings(AFile, ALine, FindingsSignature(Found), NowMs);
+    Dcc := CompilerMessagesAtEditorLine(AFile, ALine);
+    D.NoteFindings(AFile, ALine, FindingsSignature(Found) + DccSignature(Dcc),
+      NowMs);
   end;
   if D.BeginProviderCheck(ALineText, NowMs) then
   begin
@@ -969,22 +995,28 @@ begin
     // alle 250 ms erneut - ohne Schutzseite endet der zweite Ueberlauf hart.
     FDecisions.AddOrSetValue(AEditorWnd, D);
     // Die Funde aus Stufe 1 dieser Runde, sonst frisch (Minor 22).
-    if not FoundNow and Assigned(FFindingsAt) then
-      Found := FFindingsAt(AFile, ALine);
-    D.NoteProviderAnswer(HasAvailableFixes(Found));
+    if not FoundNow then
+    begin
+      if Assigned(FFindingsAt) then
+        Found := FFindingsAt(AFile, ALine);
+      Dcc := CompilerMessagesAtEditorLine(AFile, ALine);
+    end;
+    D.NoteProviderAnswer(HasAvailableFixes(Found, Dcc));
   end;
   FDecisions.AddOrSetValue(AEditorWnd, D);
   Result := D.ShowsBulb;
 end;
 
 function TFindingBulbManager.HasAvailableFixes(
-  const AFound: TArray<TLeakFinding>): Boolean;
+  const AFound: TArray<TLeakFinding>;
+  const ADcc: TArray<TCompilerMessageRef>): Boolean;
 var
   Model : TFindingMenuModel;
 begin
   Result := False;
-  if Length(AFound) = 0 then Exit;
+  if (Length(AFound) = 0) and (Length(ADcc) = 0) then Exit;
   Model := BuildFindingMenuModel(AFound, [moAvailableFixesOnly]);
+  AppendCompilerMessageActions(Model, ADcc, [moAvailableFixesOnly]);
   LogProviderErrors(Model.Errors);
   Result := not Model.IsEmpty;
 end;
@@ -1217,6 +1249,9 @@ begin
     if Assigned(Ed) and Assigned(FFindingsAt) and CaretOf(Ed, FileName, Line) then
     begin
       Model := BuildFindingMenuModel(FFindingsAt(FileName, Line),
+        [moHeaders, moAvailableFixesOnly]);
+      AppendCompilerMessageActions(Model,
+        CompilerMessagesAtEditorLine(FileName, Line),
         [moHeaders, moAvailableFixesOnly]);
       LogProviderErrors(Model.Errors);
       FActions := Model.Actions;
