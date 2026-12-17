@@ -82,6 +82,7 @@
         <DCCReference Include="uLegacyImport.pas"/>
         <DCCReference Include="uOrderStatus.pas"/>
         <DCCReference Include="uOrderEvents.pas"/>
+        <DCCReference Include="uShowcaseMonster.pas"/>
         <DCCReference Include="uOrderForm.pas">
             <Form>frmOrders</Form>
         </DCCReference>

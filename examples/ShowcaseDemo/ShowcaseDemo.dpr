@@ -8,6 +8,7 @@ uses
   uLegacyImport in 'uLegacyImport.pas',
   uOrderStatus in 'uOrderStatus.pas',
   uOrderEvents in 'uOrderEvents.pas',
+  uShowcaseMonster in 'uShowcaseMonster.pas',
   uOrderForm in 'uOrderForm.pas' {frmOrders};
 
 {$R *.res}
