@@ -26,6 +26,8 @@ type
     [Test] procedure H2443_ForeignLanguage_NoFix;
     [Test] procedure H2443_LineWithoutFunction_Disabled;
     [Test] procedure H2443_ArgNotAUnitName_NoFix;
+    [Test] procedure H2443_PropertySetter_Enabled;
+    [Test] procedure LineHasIdent_Accessor;
     [Test] procedure H2164_RemovesDeclaration;
     [Test] procedure H2164_ForeignLanguage_NoFix;
     [Test] procedure Stale_NoFix;
@@ -90,6 +92,7 @@ type
     // E5 am echten Zerleger: deutscher und englischer Meldungstext geben
     // dieselbe Hilfe, ein franzoesischer keine.
     [Test] procedure H2443_GermanEnglishFrenchText;
+    [Test] procedure H2443_PropertySetter_GermanText;
     // Stufe 5: W1010 reintroduce wie SCA149 (E4), Kennzeichnung im Kern,
     // W1010/W1000 aus echten Meldungszeilen.
     [Test] procedure Dedup_W1010_SameEditAsSca149;
@@ -306,6 +309,42 @@ begin
   Assert.IsTrue(TRdxDccFixes.IsUnitName('UITypes'));
   Assert.IsFalse(TRdxDccFixes.IsUnitName('.UITypes'));
   Assert.IsFalse(TRdxDccFixes.IsUnitName('1Unit'));
+end;
+
+procedure TTestRdxDccFixes.H2443_PropertySetter_Enabled;
+var
+  Src : string;
+  F   : TArray<TRdxDccFix>;
+  Out_: string;
+begin
+  // Nico 2026-12-17: der Compiler nennt den Setter der Property
+  // ('TFDParam.SetAsInteger'), in der Zeile steht nur '.AsInteger :='.
+  Src := Join(['unit u;', 'interface', 'implementation', 'uses',
+    '  FireDAC.Comp.Client;',
+    'procedure P(Q: TFDQuery); begin Q.ParamByName(''ID'').AsInteger := 1; end;',
+    'end.']);
+  F := FixesOn(Src, Msg('H2443', 6,
+    ['TFDParam.SetAsInteger', 'FireDAC.Stan.Param']));
+  Assert.AreEqual<Integer>(1, Length(F), 'eine Hilfe');
+  Assert.IsTrue(F[0].Enabled, F[0].Hint);
+  Assert.AreEqual<Integer>(1, Length(F[0].Edits));
+  Out_ := Flat(Apply(Src, F[0].Edits[0]));
+  Assert.IsTrue(Pos('uses'#10'  FireDAC.Stan.Param, FireDAC.Comp.Client;',
+    Out_) > 0, Out_);
+end;
+
+procedure TTestRdxDccFixes.LineHasIdent_Accessor;
+begin
+  Assert.IsTrue(TRdxDccFixes.LineHasIdent('Q.Params[0].AsInteger := 1;',
+    'TFDParam.SetAsInteger'), 'Setter -> Property');
+  Assert.IsTrue(TRdxDccFixes.LineHasIdent('X := P.AsString;',
+    'TParam.GetAsString'), 'Getter -> Property');
+  Assert.IsTrue(TRdxDccFixes.LineHasIdent('SetAsInteger(1);',
+    'TFDParam.SetAsInteger'), 'Aufruf des Zugriffers selbst');
+  Assert.IsFalse(TRdxDccFixes.LineHasIdent('Q.AsIntegerX := 1;',
+    'TFDParam.SetAsInteger'), 'nur ganze Woerter');
+  Assert.IsFalse(TRdxDccFixes.LineHasIdent('X := 1;', 'TFoo.Set'),
+    '"Set" allein hat keinen Rest');
 end;
 
 const
@@ -1281,6 +1320,23 @@ begin
   Result.Text      := M.Text;
   Result.Args      := M.Args;
   Result.ArgsKnown := M.Lang in [cmlGerman, cmlEnglish];
+end;
+
+procedure TTestRdxDccFixesDelphi.H2443_PropertySetter_GermanText;
+var
+  Src : string;
+  F   : TArray<TRdxDccFix>;
+begin
+  // Wortlaut aus Nicos Meldungsfenster (2026-12-17), Zeile angepasst.
+  Src := Join(['unit u;', 'interface', 'implementation', 'uses',
+    '  FireDAC.Comp.Client;',
+    'procedure P(Q: TFDQuery); begin Q.ParamByName(''ID'').AsInteger := 1; end;',
+    'end.']);
+  F := FixesOn(Src, RefOfLine('[dcc32 Hinweis] u.pas(6): H2443 '
+    + 'Inline-Funktion ''TFDParam.SetAsInteger'' wurde nicht expandiert, '
+    + 'weil Unit ''FireDAC.Stan.Param'' in der USES-Liste nicht angegeben ist', 6));
+  Assert.AreEqual<Integer>(1, Length(F), 'eine Hilfe');
+  Assert.IsTrue(F[0].Enabled, F[0].Hint);
 end;
 
 procedure TTestRdxDccFixesDelphi.H2443_GermanEnglishFrenchText;

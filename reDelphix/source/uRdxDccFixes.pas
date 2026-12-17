@@ -141,7 +141,10 @@ type
     class function ReplacementOf(const ADeprecation: string): string; static;
 
     // Steht der Bezeichner AName (letzter Teil eines Punkt-Namens) als
-    // ganzes Wort in ALineText? Gross/klein egal.
+    // ganzes Wort in ALineText? Gross/klein egal. Heisst der letzte Teil
+    // SetX oder GetX, zaehlt auch X: der Compiler nennt bei einer Property
+    // den Zugriffer ('TFDParam.SetAsInteger'), im Quelltext steht die
+    // Property ('.AsInteger := 1').
     class function LineHasIdent(const ALineText, AName: string): Boolean;
       static;
     // 'System.UITypes', 'UITypes' - nur Bezeichner mit Punkten dazwischen.
@@ -1164,26 +1167,40 @@ begin
   Result := not Start;      // kein Punkt am Ende
 end;
 
+// True, wenn AName (gross geschrieben) als ganzes Wort in AUp steht.
+function UpHasWord(const AUp, AName: string): Boolean;
+var
+  P, E : Integer;
+begin
+  Result := False;
+  if AName = '' then Exit;
+  P := Pos(AName, AUp);
+  while P > 0 do
+  begin
+    E := P + Length(AName);
+    if ((P = 1) or not IsIdentChar(AUp[P - 1]))
+       and ((E > Length(AUp)) or not IsIdentChar(AUp[E])) then
+      Exit(True);
+    P := Pos(AName, AUp, P + 1);
+  end;
+end;
+
 class function TRdxDccFixes.LineHasIdent(const ALineText,
   AName: string): Boolean;
 var
   Name  : string;
   Up    : string;
-  P, E  : Integer;
 begin
   Result := False;
   Name := UpperCase(LastSegment(AName));
   if Name = '' then Exit;
   Up := UpperCase(ALineText);
-  P := Pos(Name, Up);
-  while P > 0 do
-  begin
-    E := P + Length(Name);
-    if ((P = 1) or not IsIdentChar(Up[P - 1]))
-       and ((E > Length(Up)) or not IsIdentChar(Up[E])) then
-      Exit(True);
-    P := Pos(Name, Up, P + 1);
-  end;
+  if UpHasWord(Up, Name) then Exit(True);
+  // Zugriffer einer Property: SetAsInteger -> AsInteger (nur mit Rest,
+  // 'Set' allein bleibt 'Set').
+  if (Length(Name) > 3)
+     and ((Copy(Name, 1, 3) = 'SET') or (Copy(Name, 1, 3) = 'GET')) then
+    Result := UpHasWord(Up, Copy(Name, 4, MaxInt));
 end;
 
 class function TRdxDccFixes.ReplacementOf(const ADeprecation: string): string;
