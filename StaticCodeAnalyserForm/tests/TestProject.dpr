@@ -131,6 +131,7 @@ uses
   uTestCustomRuleDetector in 'uTestCustomRuleDetector.pas',
   uTestConcatToFormat in 'uTestConcatToFormat.pas',
   uTestCrashDiag in 'uTestCrashDiag.pas',
+  uTestLinuxParity in 'uTestLinuxParity.pas',
   uTestWithStatement in 'uTestWithStatement.pas',
   uTestGotoStatement in 'uTestGotoStatement.pas',
   uTestTabulationCharacter in 'uTestTabulationCharacter.pas',
