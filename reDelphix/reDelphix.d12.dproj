@@ -205,6 +205,7 @@
         <DCCReference Include="source\uRdxFormatterMarkerFix.pas"/>
         <DCCReference Include="source\uRdxFilterQuoteFix.pas"/>
         <DCCReference Include="source\uRdxFilterTemplate.pas"/>
+        <DCCReference Include="source\uRdxDccFixes.pas"/>
         <DCCReference Include="source\uRdxCondExpr.pas"/>
         <DCCReference Include="source\uRdxIfFixes.pas"/>
         <DCCReference Include="source\uRdxCondFixes.pas"/>

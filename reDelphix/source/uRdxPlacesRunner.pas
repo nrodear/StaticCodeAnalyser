@@ -237,6 +237,26 @@ type
       const AShortName, AQualifiedName: string;
       AAtLine: Integer = 0; AAtEndLine: Integer = 0): TRdxUsesPlan; static;
 
+    // Compiler-Meldung H2443 (Editorhilfen fuer Compiler-Meldungen, Stufe
+    // 4, Entscheid Nico 2026-12-17 E9): die Unit AUnitName (wie der
+    // Compiler sie nennt, 'System.UITypes') an den ANFANG der uses-Klausel
+    // des Abschnitts, in dem AAtLine liegt - implementation, sonst
+    // interface; eine Datei ohne beide (Programm) die Programm-Klausel.
+    // Am Anfang, damit der neue Name keinen gleichnamigen Bezeichner einer
+    // schon eingebundenen Unit verdeckt (der letzte Eintrag gewinnt).
+    // Steht die Unit schon in einer Klausel (Baum oder Text, wie PlanUses,
+    // auch nur bedingt in jedem Zweig um AAtLine): Needed False - dann
+    // gibt es keine Hilfe. Nur bedingt: Reason (CondLine wie PlanUses).
+    // Name: ein RTL-Unit-Name im Stil der Datei (UsesNameFor, FPC-Weiche:
+    // Kurzname); jeder andere woertlich - 'MyLib.Utils' ist ein Unit-Name,
+    // kein Scope. Hat der Abschnitt keine Klausel, wird hinter seinem
+    // Schluesselwort eine angelegt (Sperren wie PlanUses ohne Klausel, der
+    // Text nur im Abschnitt gesucht). Eine Klausel mit Direktiven nur, wenn
+    // 'uses' und der erste Eintrag ausserhalb jedes Zweigs stehen
+    // (UnconditionalPlace mit genau dieser Stelle) - sonst Reason.
+    class function PlanUsesAtStart(APlaces: TSourcePlaces;
+      const AUnitName: string; AAtLine: Integer): TRdxUsesPlan; static;
+
     // Der Grund fuer den Benutzer zu einem gesperrten Plan (Needed, Reason
     // gesetzt) der Unit AQualifiedName: mit CondLine R_USES_ONLY_CONDITIONAL
     // ("steht nur unter bedingter Uebersetzung"), sonst '%s is missing in
@@ -1442,7 +1462,10 @@ end;
 // Die Zeile des ersten Schluesselworts 'uses' im Code; 0 ohne. PlanNewClause:
 // sah der Baum keine Klausel, steht sie dann in einem Zweig, den er nicht
 // las.
-function TextUsesKeywordLine(APlaces: TSourcePlaces): Integer;
+// AFrom/ATo (Zeilen, einschliesslich) grenzen die Suche ein - fuer
+// PlanUsesAtStart auf einen Abschnitt; PlanNewClause sucht in der Datei.
+function TextUsesKeywordLine(APlaces: TSourcePlaces; AFrom: Integer = 0;
+  ATo: Integer = MaxInt): Integer;
 var
   Lines : TStringList;
   Map   : TRdxCodeMap;
@@ -1456,7 +1479,8 @@ begin
       T := NextTokenOnLineWith(Map, Default(TRdxToken), 'uses');
       while T.Low <> '' do
       begin
-        if (T.Low = 'uses') and IsKeywordAfter(T, Before(Map, T)) then
+        if (T.Low = 'uses') and IsKeywordAfter(T, Before(Map, T))
+           and (T.Line >= AFrom) and (T.Line <= ATo) then
           Exit(T.Line);
         T := NextTokenOnLineWith(Map, T, 'uses');
       end;
@@ -1495,10 +1519,12 @@ end;
 // Keine uses-Klausel (PlanUses): eine neue hinter 'implementation', sonst
 // hinter 'interface' anlegen - als Ersetzung der Schluesselwort-Zeile. Ein
 // Programm oder eine Library hat keinen der beiden Abschnitte: Reason.
+procedure PlanNewClauseAt(APlaces: TSourcePlaces; ALine, AFrom,
+  ATo: Integer; var APlan: TRdxUsesPlan); forward;
+
 procedure PlanNewClause(APlaces: TSourcePlaces; var APlan: TRdxUsesPlan);
 var
-  Line, CondLine : Integer;
-  Text           : string;
+  Line : Integer;
 begin
   Line := APlaces.SectionLine(TUsesSection.usImplementation);
   if Line = 0 then
@@ -1508,12 +1534,25 @@ begin
     APlan.Reason := _('no uses clause and no interface/implementation');
     Exit;
   end;
+  PlanNewClauseAt(APlaces, Line, 0, MaxInt, APlan);
+end;
+
+// Die neue Klausel hinter dem Abschnitts-Schluesselwort in Zeile ALine
+// (PlanNewClause, PlanUsesAtStart); den Text nach einer Klausel, die der
+// Baum nicht sah, sucht sie in den Zeilen AFrom..ATo.
+procedure PlanNewClauseAt(APlaces: TSourcePlaces; ALine, AFrom,
+  ATo: Integer; var APlan: TRdxUsesPlan);
+var
+  Line, CondLine : Integer;
+  Text           : string;
+begin
+  Line := ALine;
   // Der Baum sah keine Klausel, der Text traegt eine: sie steht in einem
   // Zweig, den der Baum nicht las (rwE31, cnwizards CnAICoderConfig.pas:
   // 'implementation' / '{$IFDEF CNWIZARDS_CNAICODERWIZARD}' / 'uses
   // CnSM4, ..' - die neue Klausel kam zwischen 'implementation' und den
   // Zweig, zwei Klauseln hintereinander, E2029).
-  CondLine := TextUsesKeywordLine(APlaces);
+  CondLine := TextUsesKeywordLine(APlaces, AFrom, ATo);
   if CondLine > 0 then
   begin
     APlan.Reason := _('the uses clause in line %d is not read here (it lies '
@@ -1599,6 +1638,120 @@ begin
     PlanIntoClause(APlaces, Entries, Result)
   else
     PlanNewClause(APlaces, Result);
+end;
+
+class function TRdxPlacesRunner.PlanUsesAtStart(APlaces: TSourcePlaces;
+  const AUnitName: string; AAtLine: Integer): TRdxUsesPlan;
+var
+  AllNames : TArray<string>;
+  Entries  : TArray<TRefactorSpan>;
+  Short    : string;
+  Li       : Integer;
+  Cond     : Boolean;
+  Section  : TUsesSection;
+  ImplLine : Integer;
+  IntfLine : Integer;
+  Dir      : Integer;
+  E        : TRefactorSpan;
+  Append   : Boolean;
+  Old      : string;
+begin
+  Result := Default(TRdxUsesPlan);
+  if not Assigned(APlaces) or not APlaces.IsOpen then
+  begin
+    Result.Needed := True;
+    Result.Reason := MsgNoFileOpen;
+    Exit;
+  end;
+  Short := AUnitName;
+  Li := LastDelimiter('.', Short);
+  if Li > 0 then
+    Short := Copy(Short, Li + 1, MaxInt);
+  // Schon da - im Baum, im Text oder bedingt in jedem Zweig um die Stelle:
+  // die Meldung ist veraltet, keine Hilfe (E9).
+  AllNames := UsesNamesOf(APlaces);
+  if TRdxRecipes.HasUnit(AllNames, Short) then Exit;
+  Li := TextUsesLine(APlaces, Short, Cond);
+  if (Li > 0) and not Cond then Exit;
+  if (Li > 0) and (AAtLine > 0)
+     and TextCovers(APlaces, Short, AAtLine, AAtLine) then
+    Exit;
+  Result.Needed := True;
+  if Li > 0 then
+  begin
+    Result.Reason := _(R_USES_CONDITIONAL, [Li, MsgByHand]);
+    Result.CondLine := Li;
+    Exit;
+  end;
+  if not TRdxRecipes.IsRtlScopedName(AUnitName) then
+    Result.Name := AUnitName
+  else if SourceLooksFpcAware(APlaces) then
+    Result.Name := Short
+  else
+    Result.Name := TRdxRecipes.UsesNameFor(AllNames, Short, AUnitName);
+
+  // Der Abschnitt der Stelle (E9).
+  ImplLine := APlaces.SectionLine(TUsesSection.usImplementation);
+  IntfLine := APlaces.SectionLine(TUsesSection.usInterface);
+  if (ImplLine > 0) and (AAtLine > ImplLine) then
+    Section := TUsesSection.usImplementation
+  else if (IntfLine > 0) and (AAtLine > IntfLine) then
+    Section := TUsesSection.usInterface
+  else if (ImplLine = 0) and (IntfLine = 0) then
+    Section := TUsesSection.usAny
+  else
+  begin
+    Result.Reason := _('line %d lies before the interface section', [AAtLine]);
+    Exit;
+  end;
+  Entries := APlaces.UsesEntries(Section);
+  if Length(Entries) = 0 then
+  begin
+    case Section of
+      TUsesSection.usImplementation:
+        PlanNewClauseAt(APlaces, ImplLine, ImplLine, MaxInt, Result);
+      TUsesSection.usInterface:
+        if ImplLine > 0 then
+          PlanNewClauseAt(APlaces, IntfLine, IntfLine, ImplLine - 1, Result)
+        else
+          PlanNewClauseAt(APlaces, IntfLine, IntfLine, MaxInt, Result);
+    else
+      Result.Reason := _('no uses clause and no interface/implementation');
+    end;
+    Exit;
+  end;
+
+  // In die Klausel, vor ihren ersten Eintrag.
+  E := Entries[0];
+  Append := False;
+  Dir := DirectiveLineIn(APlaces, Entries);
+  if Dir > 0 then
+  begin
+    // Wie PlanIntoClause: in einer Klausel mit Zweigen der Kurzname, wenn
+    // die Datei Unit-Scopes nicht ausserhalb jedes Zweigs beweist.
+    if TRdxRecipes.IsRtlScopedName(Result.Name)
+       and not UnitScopesProven(APlaces) then
+      Result.Name := Copy(Result.Name, Pos('.', Result.Name) + 1, MaxInt);
+    // Nur genau am Anfang (E9) - waehlt UnconditionalPlace eine andere
+    // Stelle, gehoert die Einfuegung in Handarbeit.
+    if not UnconditionalPlace(APlaces, Entries, E, Append) or Append
+       or (E.StartLine <> Entries[0].StartLine)
+       or (E.StartCol <> Entries[0].StartCol) then
+    begin
+      Result.Reason := _('uses clause contains compiler directives (line %d)',
+        [Dir]);
+      Exit;
+    end;
+  end;
+  Old := APlaces.TextOf(E);
+  if Old = '' then
+  begin
+    Result.Reason := _('uses entry in line %d not readable', [E.StartLine]);
+    Exit;
+  end;
+  Result.Edit.Span     := E;
+  Result.Edit.Expected := Old;
+  Result.Edit.NewText  := Result.Name + ', ' + Old;
 end;
 
 class function TRdxPlacesRunner.UsesReason(const APlan: TRdxUsesPlan;
