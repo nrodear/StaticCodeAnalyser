@@ -1498,7 +1498,7 @@ msgstr ""
 msgid "Build Format() from concatenation"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:812
+#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:813
 msgid "Build tab not found"
 msgstr ""
 
@@ -3769,7 +3769,7 @@ msgstr ""
 msgid "Security holes (SQL injection, hardcoded secrets ...)."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:833
+#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:834
 msgid "Select All or Copy is missing in the message view menu"
 msgstr ""
 
@@ -3937,7 +3937,7 @@ msgstr ""
 msgid "StartsText, ContainsText and EndsText ignore case - if foCaseInsensitive is not set, use StartsStr, ContainsStr and EndsStr"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:779
+#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:780
 msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
 msgstr ""
 
@@ -5905,7 +5905,7 @@ msgstr ""
 msgid "local routines nested too deeply"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:818
+#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:819
 msgid "message view not found"
 msgstr ""
 
@@ -6763,7 +6763,7 @@ msgstr ""
 msgid "nothing to offer"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:904
+#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:905
 msgid "nothing was copied"
 msgstr ""
 
@@ -9784,7 +9784,7 @@ msgstr ""
 msgid "unexpected code after the empty block"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:756
+#: StaticCodeAnalyserIDE/uIDECompilerMessages.pas:757
 msgid "unexpected error (%s)"
 msgstr ""
 
