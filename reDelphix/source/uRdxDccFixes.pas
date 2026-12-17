@@ -19,6 +19,9 @@ unit uRdxDccFixes;
 //          -> U am ANFANG der uses-Klausel des Abschnitts der Zeile
 //             (Entscheid E9, TRdxPlacesRunner.PlanUsesAtStart). Steht U
 //             schon in einer Klausel: keine Hilfe (die Meldung ist veraltet).
+//             Die Zeile muss F NICHT nennen (s. ECHTE MELDUNGEN): die
+//             Ersetzung haengt nur am Abschnitt, eine veraltete Zeile faengt
+//             der Zeilenabgleich des Speichers (uCompilerMessageResolve).
 //   H2164  "Variable 'X' wurde deklariert, aber in 'P' nicht verwendet"
 //          -> der Planer der Fund-Hilfe SCA053 (TRdxCleanupFixes.
 //             UnusedLocalVar) ueber einen Adapter (FA_NAME).
@@ -55,6 +58,25 @@ unit uRdxDccFixes;
 //   W1057/W1058  "Implizite String-Umwandlung [mit Datenverlust] von 'A' zu
 //          'B'" -> 'X := Y;' allein auf der Zeile: 'X := B(Y);' (nur die
 //          eingebauten String-Typen).
+//
+// ECHTE MELDUNGEN (gemessen D13 Win32, deutsche IDE, 2026-12-17; Fixture
+// mit allen Namensformen, Tests TTestRdxDccFixesDelphi.Real_*):
+//   - Namen: dcc nennt Routinen qualifiziert ('TFoo.Bar', 'THintRec.Rec'),
+//     bei generischen Typen mit Unit und Typparameter ('uX.TGen<T>.Bar',
+//     'TFoo.Bar<T>', Basistyp 'TGen<Integer>'), Operatoren als
+//     'TRec.&op_Implicit', anonyme Methoden als 'P.[0]', &-escapte Namen
+//     OHNE '&' ('Type' fuer '&Type'). ShortName bildet daraus den Namen im
+//     Quelltext; was nicht passt, bekommt keine Hilfe.
+//   - H2443: bei einer Property der Zugriffer ('TFDParam.SetAsInteger' fuer
+//     '.AsInteger := 1', 'TObj.GetItem' fuer 'O[2]'), bei for-in drei
+//     Meldungen (GetEnumerator, MoveNext, GetCurrent) auf der for-Zeile.
+//     Steht in der Routine ein {$I}, stimmt die ZEILE nicht: Aufrufe davor
+//     ruecken um die Zeilenzahl der Include-Datei nach oben, ein Aufruf IN
+//     der Include-Datei kommt in der .pas eine Zeile vor dem {$I}.
+//   - H2077 auf Result nennt die Funktion ('TFoo.Bar'), nicht 'Result'.
+//   - H2164 einer inline-Variable steht auf der Zeile des 'end' ihres
+//     Blocks, nicht auf der Deklaration. W1035 steht auf dem 'end' der
+//     Funktion.
 //
 // SPRACHE (Entscheid E5): Argumente nur aus deutschem oder englischem
 // Meldungstext (TCompilerMessageRef.ArgsKnown). Sonst gibt es nur Hilfen,
@@ -140,10 +162,12 @@ type
     // Namen. Nur die Form, kein Beweis.
     class function ReplacementOf(const ADeprecation: string): string; static;
 
-    // Steht der Bezeichner AName (letzter Teil eines Punkt-Namens) als
-    // ganzes Wort in ALineText? Gross/klein egal.
-    class function LineHasIdent(const ALineText, AName: string): Boolean;
-      static;
+    // Der Name im Quelltext zu einem Namen, wie dcc ihn meldet: das letzte
+    // Glied (Punkte in spitzen Klammern zaehlen nicht), ohne Typparameter
+    // und ohne '&' - 'uX.TGen<T>.Bar' -> 'Bar', 'TFoo.Bar<T>' -> 'Bar',
+    // 'TRec.&op_Implicit' -> 'op_Implicit', 'P.[0]' -> '[0]' (kein
+    // Bezeichner: der Aufrufer gibt dann keine Hilfe).
+    class function ShortName(const AName: string): string; static;
     // 'System.UITypes', 'UITypes' - nur Bezeichner mit Punkten dazwischen.
     class function IsUnitName(const AName: string): Boolean; static;
   end;
@@ -211,6 +235,10 @@ const
   // NICHT verschwunden und darum NICHT hier: W1010 HIDDEN_VIRTUAL (Zeile
   // der Methode in der Klasse) und W1036 USE_BEFORE_DEF (Zeile des
   // Lesens) - der Compiler prueft sie offenbar ausserhalb der Zeile.
+  // Nachmessung 2026-12-17 (Fixture aller Namensformen): W1000, W1050,
+  // W1057 verschwinden auch in lokalen Routinen und anonymen Methoden;
+  // W1035 dort NICHT (dcc prueft sie mit der Routine aussen herum) - das
+  // Unterdruecken ist dort gesperrt (RetvalSuppressReason).
   // W1001-W1003 (library/platform/experimental) sind nicht gemessen.
   DCC_WARN_HIGH = 5;
   DCC_WARN_NUMBERS: array[0..DCC_WARN_HIGH] of string = (
@@ -295,16 +323,6 @@ begin
   Result := -1;
 end;
 
-function LastSegment(const AName: string): string;
-var
-  P : Integer;
-begin
-  Result := AName;
-  P := LastDelimiter('.', Result);
-  if P > 0 then
-    Result := Copy(Result, P + 1, MaxInt);
-end;
-
 function LeadingBlanks(const S: string): string;
 var
   i : Integer;
@@ -319,6 +337,36 @@ end;
 function IsPlainIdent(const AName: string): Boolean;
 begin
   Result := TRdxDccFixes.IsUnitName(AName) and (Pos('.', AName) = 0);
+end;
+
+// Steht AName auf ALine mit '&' davor ('&Type')? dcc meldet den Namen ohne
+// '&' - die Planer suchen ihn als Wort und faenden das Schluesselwort.
+function EscapedOnLine(ALines: TStrings; ALine: Integer;
+  const AName: string): Boolean;
+var
+  Up, N : string;
+  P, E  : Integer;
+begin
+  Result := False;
+  if not Assigned(ALines) or (ALine < 1) or (ALine > ALines.Count)
+     or (AName = '') then Exit;
+  Up := UpperCase(ALines[ALine - 1]);
+  N := '&' + UpperCase(AName);
+  P := Pos(N, Up);
+  while P > 0 do
+  begin
+    E := P + Length(N);
+    if (E > Length(Up)) or not IsIdentChar(Up[E]) then
+      Exit(True);
+    P := Pos(N, Up, P + 1);
+  end;
+end;
+
+// Grund fuer einen &-escapten Namen (s. EscapedOnLine).
+function EscapedReason(ALine: Integer; const AName: string): string;
+begin
+  Result := _('%s stands as "&%s" on line %d - the quick fix does not '
+    + 'rewrite escaped names; %s', [AName, AName, ALine, MsgByHand]);
 end;
 
 // Eine neue Hilfe zur Zeile ARow mit Menuetext aus AArgs (uebersetzt, mit
@@ -611,29 +659,44 @@ begin
 end;
 
 // 'AName := <Literal>;' allein auf ALine loeschen. False = keine Hilfe
-// (die Zeile ist keine solche Zuweisung an AName).
+// (die Zeile ist keine solche Zuweisung an AName). AName ist der Name wie
+// gemeldet: '&X' steht als 'X' darin, Result als Name der Funktion.
 function PlanDeadAssign(ALines: TStrings; ALine: Integer;
   const AName: string; out AFix: TRdxDccFix): Boolean;
 var
-  Map    : TRdxCodeMap;
-  Toks   : TArray<TRdxToken>;
-  Semi   : TRdxToken;
-  R      : TRdxRoutine;
-  T      : TRdxToken;
-  Edit   : TRdxEdit;
-  Reason : string;
+  Map      : TRdxCodeMap;
+  Toks     : TArray<TRdxToken>;
+  Semi     : TRdxToken;
+  R        : TRdxRoutine;
+  T        : TRdxToken;
+  Edit     : TRdxEdit;
+  Reason   : string;
+  Short    : string;
+  First    : Integer;
+  IsResult : Boolean;
 begin
   AFix := Default(TRdxDccFix);
   Result := False;
-  if not IsPlainIdent(AName) then Exit;
+  Short := TRdxDccFixes.ShortName(AName);
+  if not IsPlainIdent(Short) then Exit;
   if not Assigned(ALines) or (ALine < 1) or (ALine > ALines.Count) then Exit;
   Reason := '';
   Map := TRdxCodeMap.Acquire(ALines);
   try
     Toks := LineTokens(Map, ALine);
-    if (Length(Toks) < 3) or not SameIdent(Toks[0].Low, LowerCase(AName))
-       or (Toks[1].Low <> ':=') then
+    // dcc nennt bei Result die Funktion ('TFoo.Bar'), bei '&Type' den Namen
+    // ohne '&' - beides auf der Zeile wiederfinden.
+    First := 0;
+    if (Length(Toks) > 1) and (Toks[0].Low = '&') then
+      First := 1;
+    IsResult := (First = 0) and (Length(Toks) > 0)
+      and (Toks[0].Low = 'result');
+    if Length(Toks) < First + 3 then Exit;
+    // Ein Punkt-Name ausser bei Result (ein Feld 'TFoo.X'?): keine Hilfe.
+    if not IsResult and (not SameIdent(Toks[First].Low, LowerCase(Short))
+       or (Pos('.', AName) > 0)) then
       Exit;
+    if Toks[First + 1].Low <> ':=' then Exit;
     Result := True;
     AFix := NewFix(ROW_H2077, [AName]);
     Semi := Toks[High(Toks)];
@@ -643,12 +706,16 @@ begin
     else if not InList(Before(Map, Toks[0]).Low, LIST_BEFORE) then
       Reason := _('the assignment is the branch of "%s" - removing it would '
         + 'change the structure; %s', [Before(Map, Toks[0]).Low, MsgByHand])
-    else if Map.HasComment(ALine, Toks[1].EndCol, Semi.Col - 1)
-       or not IsLiteralAt(Map, ALine, Toks[1].EndCol, Semi.Col) then
+    else if Map.HasComment(ALine, Toks[First + 1].EndCol, Semi.Col - 1)
+       or not IsLiteralAt(Map, ALine, Toks[First + 1].EndCol, Semi.Col) then
       Reason := _('the right side is not a literal - a call can have side '
         + 'effects; %s', [MsgByHand])
     else if BeginBodyAround(Map, Toks[0], R) <> rbfFound then
       Reason := _('the assignment does not stand in the body of a routine')
+    else if IsResult and not SameIdent(LowerCase(LastPart(R.Name)),
+       LowerCase(Short)) then
+      Reason := _('line %d assigns Result of %s, the message names %s - '
+        + 'compile again', [ALine, R.Name, AName])
     else if DirectiveInLines(Map, R.Head.Line, R.EndTok.Line) then
       Reason := _('compiler directive in %s - an inactive branch can read %s; '
         + '%s', [R.Name, AName, MsgByHand])
@@ -693,6 +760,9 @@ begin
   AFix := Default(TRdxDccFix);
   Result := False;
   if not IsPlainIdent(AMethod) then Exit;
+  // Generische Basis ('TGen<Integer>'): override nur mit Beweis, und der
+  // vergliche die Form gegen TGen<T> - kein Eintrag; reintroduce bleibt.
+  if (ARow = ROW_OVERRIDE) and (Pos('<', ABase) > 0) then Exit;
   if ARow = ROW_OVERRIDE then
     Directive := DIRECTIVE_OVERRIDE
   else
@@ -706,8 +776,8 @@ begin
   end;
   Map := TRdxCodeMap.Acquire(ALines);
   try
-    Ok := TRdxDeclFixes.HiddenVirtual(Map, ALine, AMethod, LastSegment(ABase),
-      Directive, Edit, Reason);
+    Ok := TRdxDeclFixes.HiddenVirtual(Map, ALine, AMethod,
+      TRdxDccFixes.ShortName(ABase), Directive, Edit, Reason);
   finally
     TRdxCodeMap.Release(Map);
   end;
@@ -725,7 +795,8 @@ end;
 
 { ---- W1035 / W1036 ---- }
 
-// W1035 (AVar = '') bzw. W1036: die erste Anweisung der Routine.
+// W1035 (AName = die Funktion, wie gemeldet: 'TFoo.Bar', 'uX.TGen<T>.Bar')
+// bzw. W1036 (AName = die Variable): die erste Anweisung der Routine.
 function PlanInitAtStart(ALines: TStrings; ALine, ARow: Integer;
   const AName: string; out AFix: TRdxDccFix): Boolean;
 var
@@ -733,9 +804,16 @@ var
   Plan   : TRdxResultPlan;
   Reason : string;
   Ok     : Boolean;
+  Short  : string;
 begin
   AFix := Default(TRdxDccFix);
-  Result := IsPlainIdent(AName);
+  // W1035: der Planer prueft den letzten Namen gegen die Routine um das
+  // 'end' der Zeile; eine anonyme Methode ('P.[0]') hat keinen.
+  if ARow = ROW_W1035 then
+    Short := TRdxDccFixes.ShortName(AName)
+  else
+    Short := AName;
+  Result := IsPlainIdent(Short);
   if not Result then Exit;
   AFix := NewFix(ARow, [AName]);
   AFix.ChangesBehavior := True;
@@ -744,10 +822,15 @@ begin
     Disable(AFix, MsgNoFileOpen);
     Exit;
   end;
+  if (ARow = ROW_W1036) and EscapedOnLine(ALines, ALine, AName) then
+  begin
+    Disable(AFix, EscapedReason(ALine, AName));
+    Exit;
+  end;
   Map := TRdxCodeMap.Acquire(ALines);
   try
     if ARow = ROW_W1035 then
-      Ok := TRdxResultFixes.ResultMaybeUndefined(Map, ALine, AName, Plan,
+      Ok := TRdxResultFixes.ResultMaybeUndefined(Map, ALine, Short, Plan,
         Reason)
     else
       Ok := TRdxResultFixes.LocalMaybeUninitialized(Map, ALine, AName, Plan,
@@ -761,6 +844,65 @@ begin
     Enable(AFix, Plan.Edits, _(DCC_HINTS[ARow], [Plan.Name]))
   else
     Enable(AFix, Plan.Edits, _(DCC_HINTS[ARow], [AName, Plan.Name]));
+end;
+
+// W1035 (E7): wirkt '{$WARN NO_RETVAL OFF}' vor dem 'end' auf ALine? Nur
+// bei einer Routine auf Unit-Ebene (auch Methode) - vor dem 'end' einer
+// lokalen Routine oder anonymen Methode nicht (gemessen, s. DCC_WARN_*).
+// AFunc ist der Name wie gemeldet ('' ohne Argumente). '' oder der Grund.
+function RetvalSuppressReason(ALines: TStrings; ALine: Integer;
+  const AFunc: string): string;
+var
+  Map   : TRdxCodeMap;
+  T     : TRdxToken;
+  S     : TRdxHeadStep;
+  Found : Boolean;
+  Own   : string;
+begin
+  if (AFunc <> '') and not IsPlainIdent(TRdxDccFixes.ShortName(AFunc)) then
+    Exit(_('%s is an anonymous method - the compiler checks it together with '
+      + 'the routine around it, {$WARN} around this line has no effect',
+      [AFunc]));
+  Result := '';
+  Found := False;
+  Own := '';
+  Map := TRdxCodeMap.Acquire(ALines);
+  try
+    T := Default(TRdxToken);
+    T.Line := ALine + 1;
+    T.Col := 1;
+    while TRdxBlocks.HeadBefore(Map, T, UNIT_BOUNDS, S) do
+    begin
+      if S.Stop then Break;
+      if S.Reason <> '' then
+        Exit(_('routine in line %d: %s', [S.Tok.Line, S.Reason]));
+      if S.Routine.Body.Low = '' then Continue;
+      if not Found then
+      begin
+        if S.Routine.EndTok.Line = ALine then
+        begin
+          Found := True;
+          Own := S.Routine.Name;
+        end
+        else if (S.Routine.Body.Line <= ALine)
+           and (ALine <= S.Routine.EndTok.Line) then
+          Exit(_('line %d ends no routine of its own (an anonymous method in '
+            + '%s?) - {$WARN} around this line has no effect',
+            [ALine, S.Routine.Name]));
+      end
+      // Lokale Routinen stehen zwischen Kopf und begin der aeusseren.
+      else if (S.Tok.Line < ALine) and (ALine < S.Routine.EndTok.Line) then
+        Exit(_('%s is a local routine of %s - the compiler checks it together '
+          + 'with %s, {$WARN} around this line has no effect',
+          [Own, S.Routine.Name, S.Routine.Name]));
+      // Kopf in Spalte 1: Unit-Ebene (Konvention wie CallScopeReason).
+      if Found and (S.Tok.Col = 1) then Exit;
+    end;
+  finally
+    TRdxCodeMap.Release(Map);
+  end;
+  if not Found then
+    Result := _('line %d ends no routine - compile again', [ALine]);
 end;
 
 { ---- H2219 ---- }
@@ -1164,26 +1306,25 @@ begin
   Result := not Start;      // kein Punkt am Ende
 end;
 
-class function TRdxDccFixes.LineHasIdent(const ALineText,
-  AName: string): Boolean;
+class function TRdxDccFixes.ShortName(const AName: string): string;
 var
-  Name  : string;
-  Up    : string;
-  P, E  : Integer;
+  i, Depth, Cut : Integer;
 begin
-  Result := False;
-  Name := UpperCase(LastSegment(AName));
-  if Name = '' then Exit;
-  Up := UpperCase(ALineText);
-  P := Pos(Name, Up);
-  while P > 0 do
-  begin
-    E := P + Length(Name);
-    if ((P = 1) or not IsIdentChar(Up[P - 1]))
-       and ((E > Length(Up)) or not IsIdentChar(Up[E])) then
-      Exit(True);
-    P := Pos(Name, Up, P + 1);
-  end;
+  // Das letzte '.' ausserhalb spitzer Klammern ('TArray.Sort<System.Integer>').
+  Depth := 0;
+  Cut := 0;
+  for i := 1 to Length(AName) do
+    case AName[i] of
+      '<': Inc(Depth);
+      '>': if Depth > 0 then Dec(Depth);
+      '.': if Depth = 0 then Cut := i;
+    end;
+  Result := Copy(AName, Cut + 1, MaxInt);
+  i := Pos('<', Result);
+  if i > 0 then
+    Result := Copy(Result, 1, i - 1);
+  if (Result <> '') and (Result[1] = '&') then
+    Delete(Result, 1, 1);
 end;
 
 class function TRdxDccFixes.ReplacementOf(const ADeprecation: string): string;
@@ -1237,14 +1378,15 @@ begin
   Result := False;
   if not IsUnitName(AUnit) then Exit;
   AFix.Caption := _(DCC_CAPTIONS[ROW_H2443], [AUnit]) + OriginSuffix(AFix.Number);
-  // Die Zeile muss die Funktion noch nennen - sonst passt die Meldung nicht
-  // mehr zum Text (der Zeilenabgleich des Speichers ist Text-genau, hier
-  // nur die Gegenprobe).
-  if not Assigned(ALines) or (ALine < 1) or (ALine > ALines.Count)
-     or not LineHasIdent(ALines[ALine - 1], AFunc) then
+  // KEINE Gegenprobe "die Zeile nennt AFunc": dcc nennt Zugriffer und
+  // Operatoren statt des Quelltexts ('TObj.GetItem' fuer 'O[2]',
+  // 'TRec.&op_Implicit' fuer 'R := 7') und verschiebt die Zeile, wenn die
+  // Routine ein {$I} enthaelt (s. Kopf). Die Ersetzung braucht nur den
+  // Abschnitt der Zeile; eine veraltete Meldung kommt gar nicht hierher
+  // (AMsg.Stale, Zeilenabgleich in uCompilerMessageResolve).
+  if not Assigned(ALines) or (ALine < 1) or (ALine > ALines.Count) then
   begin
-    AFix.Hint := _('line %d no longer contains %s - compile again',
-      [ALine, AFunc]);
+    AFix.Hint := MsgNoFileOpen;
     Exit(True);
   end;
   if not Assigned(APlaces) or not APlaces.IsOpen then
@@ -1283,9 +1425,23 @@ begin
     Exit;
   Result := True;
   AFix.Caption := _(DCC_CAPTIONS[ROW_H2164], [AName]) + OriginSuffix(AFix.Number);
-  if not Assigned(ALines) then
+  if not Assigned(ALines) or (ALine < 1) or (ALine > ALines.Count) then
   begin
     AFix.Hint := MsgNoFileOpen;
+    Exit;
+  end;
+  if EscapedOnLine(ALines, ALine, AName) then
+  begin
+    AFix.Hint := EscapedReason(ALine, AName);
+    Exit;
+  end;
+  // Eine inline-Variable meldet dcc auf dem 'end' ihres Blocks, nicht auf
+  // der Deklaration - die Zeile nennt sie dann nicht.
+  if not HasIdentWord(LowerCase(ALines[ALine - 1]), LowerCase(AName)) then
+  begin
+    AFix.Hint := _('line %d does not declare %s - for an inline variable the '
+      + 'compiler reports the end of its block; %s', [ALine, AName,
+      MsgByHand]);
     Exit;
   end;
   // Der Adapter: der Planer liest den Namen aus FA_NAME (Fix-Datenfeld),
@@ -1443,7 +1599,12 @@ begin
     Fix.Number   := N;
     Fix.MenuOnly := True;
     Fix.Caption  := _(CAP_SUPPRESS, [Ident]) + OriginSuffix(Fix.Number);
-    if SuppressEdit(ALines, L, Ident, Edit, Reason) then
+    Reason := '';
+    if (N = 'W1035') and Assigned(ALines) and (L <= ALines.Count) then
+      Reason := RetvalSuppressReason(ALines, L, Arg(0));
+    if Reason <> '' then
+      Fix.Hint := Reason
+    else if SuppressEdit(ALines, L, Ident, Edit, Reason) then
     begin
       Fix.Enabled := True;
       Fix.Hint    := _(HINT_SUPPRESS, [Ident, Ident]);

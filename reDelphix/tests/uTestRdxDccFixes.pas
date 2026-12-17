@@ -8,6 +8,10 @@ unit uTestRdxDccFixes;
 // W1035, W1000 (Tabelle und Text der Direktive), H2219, W1050 (CharInSet),
 // H2077, W1036, W1057/W1058 - je Positiv- und Negativfaelle. Kein
 // TLeakFinding - der Kanal kennt keinen (E3).
+// Real_*: ECHTE Meldungen (D13, deutsche IDE, 2026-12-17) aus einer
+// Fixture mit allen Namensformen (qualifiziert, generisch, Zugriffer,
+// Operatoren, for-in, &-Escape, lokal, anonym, {$I}) auf Ausschnitten
+// ihres Quelltexts - je Meldung, welche Hilfe kommt und was sie schreibt.
 
 interface
 
@@ -24,8 +28,10 @@ type
     [Test] procedure H2443_UnitAlreadyThere_NoFix;
     [Test] procedure H2443_UnitAlreadyThereInOtherSection_NoFix;
     [Test] procedure H2443_ForeignLanguage_NoFix;
-    [Test] procedure H2443_LineWithoutFunction_Disabled;
+    [Test] procedure H2443_LineWithoutFunction_Offered;
     [Test] procedure H2443_ArgNotAUnitName_NoFix;
+    [Test] procedure H2443_PropertySetter_Enabled;
+    [Test] procedure ShortName_RealForms;
     [Test] procedure H2164_RemovesDeclaration;
     [Test] procedure H2164_ForeignLanguage_NoFix;
     [Test] procedure Stale_NoFix;
@@ -72,6 +78,10 @@ type
     [Test] procedure W1058_CastToAnsiString;
     [Test] procedure W1057_Expression_OnlySuppress;
     [Test] procedure W1057_NamedTarget_OnlySuppress;
+    // Echte Meldungen (s. Kopf), Argumente wie der Zerleger sie liest.
+    [Test] procedure Real_H2443_AllNameForms;
+    [Test] procedure Real_HintsAndW1035;
+    [Test] procedure Real_Warnings;
   end;
 
 {$IFNDEF FPC}
@@ -90,11 +100,16 @@ type
     // E5 am echten Zerleger: deutscher und englischer Meldungstext geben
     // dieselbe Hilfe, ein franzoesischer keine.
     [Test] procedure H2443_GermanEnglishFrenchText;
+    [Test] procedure H2443_PropertySetter_GermanText;
     // Stufe 5: W1010 reintroduce wie SCA149 (E4), Kennzeichnung im Kern,
     // W1010/W1000 aus echten Meldungszeilen.
     [Test] procedure Dedup_W1010_SameEditAsSca149;
     [Test] procedure Core_ChangesBehavior_Override;
     [Test] procedure W1010_W1000_GermanEnglishText;
+    // Real_*: dieselben echten Zeilen durch den Zerleger - gleiche
+    // Argumente, gleiche Hilfen.
+    [Test] procedure Real_ParsedText_SameArgsAndFixes;
+    [Test] procedure Real_UmlautText_Parsed;
   end;
 {$ENDIF}
 
@@ -285,14 +300,17 @@ begin
     'Argumente, aber Sprache unbekannt');
 end;
 
-procedure TTestRdxDccFixes.H2443_LineWithoutFunction_Disabled;
+procedure TTestRdxDccFixes.H2443_LineWithoutFunction_Offered;
 var
   F : TArray<TRdxDccFix>;
 begin
-  F := FixesOn(SrcImpl, Msg('H2443', 12, ['MessageDlg', 'System.UITypes']));
+  // Die Zeile muss die Funktion nicht nennen: dcc verschiebt sie in einer
+  // Routine mit {$I} und nennt Zugriffer/Operatoren (s. Real_H2443_*).
+  // Die Ersetzung haengt nur am Abschnitt der Zeile.
+  F := FixesOn(SrcImpl, Msg('H2443', 13, ['MessageDlg', 'System.UITypes']));
   Assert.AreEqual<Integer>(1, Length(F));
-  Assert.IsFalse(F[0].Enabled, 'gesperrt');
-  Assert.AreEqual<Integer>(0, Length(F[0].Edits));
+  Assert.IsTrue(F[0].Enabled, F[0].Hint);
+  Assert.AreEqual('System.UITypes, System.SysUtils', F[0].Edits[0].NewText);
   Assert.IsTrue(Pos('MessageDlg', F[0].Hint) > 0, F[0].Hint);
 end;
 
@@ -306,6 +324,48 @@ begin
   Assert.IsTrue(TRdxDccFixes.IsUnitName('UITypes'));
   Assert.IsFalse(TRdxDccFixes.IsUnitName('.UITypes'));
   Assert.IsFalse(TRdxDccFixes.IsUnitName('1Unit'));
+end;
+
+procedure TTestRdxDccFixes.H2443_PropertySetter_Enabled;
+var
+  Src : string;
+  F   : TArray<TRdxDccFix>;
+  Out_: string;
+begin
+  // Nico 2026-12-17: der Compiler nennt den Setter der Property
+  // ('TFDParam.SetAsInteger'), in der Zeile steht nur '.AsInteger :='.
+  Src := Join(['unit u;', 'interface', 'implementation', 'uses',
+    '  FireDAC.Comp.Client;',
+    'procedure P(Q: TFDQuery); begin Q.ParamByName(''ID'').AsInteger := 1; end;',
+    'end.']);
+  F := FixesOn(Src, Msg('H2443', 6,
+    ['TFDParam.SetAsInteger', 'FireDAC.Stan.Param']));
+  Assert.AreEqual<Integer>(1, Length(F), 'eine Hilfe');
+  Assert.IsTrue(F[0].Enabled, F[0].Hint);
+  Assert.AreEqual<Integer>(1, Length(F[0].Edits));
+  Out_ := Flat(Apply(Src, F[0].Edits[0]));
+  Assert.IsTrue(Pos('uses'#10'  FireDAC.Stan.Param, FireDAC.Comp.Client;',
+    Out_) > 0, Out_);
+end;
+
+procedure TTestRdxDccFixes.ShortName_RealForms;
+begin
+  // Namen, wie D13 sie meldet (Kopf von uRdxDccFixes, ECHTE MELDUNGEN).
+  Assert.AreEqual('SetAsInteger',
+    TRdxDccFixes.ShortName('TFDParam.SetAsInteger'));
+  Assert.AreEqual('GenFunc',
+    TRdxDccFixes.ShortName('uRealHints.THintGen<T>.GenFunc'));
+  Assert.AreEqual('GenW1035', TRdxDccFixes.ShortName('THintObj.GenW1035<T>'));
+  Assert.AreEqual('op_Implicit',
+    TRdxDccFixes.ShortName('TLibRec.&op_Implicit'));
+  Assert.AreEqual('TWarnGenBase',
+    TRdxDccFixes.ShortName('TWarnGenBase<Integer>'));
+  Assert.AreEqual('[0]', TRdxDccFixes.ShortName('W1035Anon.[0]'));
+  Assert.AreEqual('Begin', TRdxDccFixes.ShortName('Begin'));
+  // Punkte in spitzen Klammern trennen nicht (Form nicht gemessen).
+  Assert.AreEqual('Sort', TRdxDccFixes.ShortName('TArray.Sort<System.Integer>'));
+  Assert.AreEqual('TBase', TRdxDccFixes.ShortName(
+    'uX.TBase<System.Generics.Collections.TList<System.Integer>>'));
 end;
 
 const
@@ -1123,6 +1183,783 @@ begin
     Msg('W1057', 9, ['AnsiString', 'string'], False)))));
 end;
 
+{ ---- Echte Meldungen (D13, deutsche IDE, 2026-12-17) ---- }
+
+type
+  // Eine echte Meldung aus dem Meldungsfenster auf einem Ausschnitt der
+  // Fixture aller Namensformen. Outcome je Hilfe 'E' (frei) oder 'D'
+  // (gesperrt), dahinter 'M' fuer nur Kontextmenue; Hilfen mit ','
+  // getrennt, '' = keine Hilfe. After: ein Stueck des Texts (LF) nach der
+  // ersten freien Tabellen-Hilfe, '' = nicht geprueft. Args: wie der
+  // Zerleger sie liest, mit '|' - FPC hat keinen Zerleger, der
+  // Delphi-Test vergleicht sie mit dem Text. Umlaute im Text als 'oe'
+  // ('moeglicherweise'): FPC 3.2 nimmt Nicht-ASCII in typisierten
+  // Record-Konstanten nicht; der Zerleger braucht sie nicht (Real_Umlauts
+  // prueft den Wortlaut mit Umlauten).
+  TRealCase = record
+    Line    : Integer;
+    Number  : string;
+    Outcome : string;
+    Args    : string;
+    Text    : string;
+    After   : string;
+  end;
+
+const
+  // Ausschnitt der Fixture (uRealH2443.pas), Zeilen wie gemeldet.
+  SRC_REAL_H2443: array[0..30] of string = (
+    'unit uRealH2443;',
+    'interface',
+    'procedure RunH2443;',
+    'implementation',
+    'uses',                                                     // 5
+    '  System.SysUtils,',
+    '  uDccLib;',
+    'var',
+    '  Sink: Integer;',
+    'procedure Calls;',                                         // 10
+    'var',
+    '  O: TLibObj;',
+    '  R: TLibRec;',
+    '  E: Integer;',
+    'begin',                                                    // 15
+    '  O.Value := 1;',
+    '  Sink := O[2];',
+    '  for E in O do',
+    '    Inc(Sink);',
+    '  R := 7;',                                                // 20
+    '  if R = R then',
+    '    Inc(Sink);',
+    '  Sink := Sink + O.Triple;',
+    '  Sink := Sink + &Begin(10);',
+    '  {$I uRealH2443.inc}',                                    // 25
+    'end;',
+    'procedure RunH2443;',
+    'begin',
+    '  Calls;',
+    'end;',                                                     // 30
+    'end.');
+
+  // Ausschnitt der Fixture (uRealRtl.pas), Zeilen wie gemeldet.
+  SRC_REAL_RTL: array[0..22] of string = (
+    'unit uRealRtl;',
+    'interface',
+    'uses',
+    '  FireDAC.Comp.Client;',
+    'procedure FillParams(Q: TFDQuery);',                       // 5
+    'implementation',
+    'uses',
+    '  System.SysUtils,',
+    '  Vcl.Dialogs;',
+    'var',                                                      // 10
+    '  Sink: Integer;',
+    '  SinkS: string;',
+    'procedure FillParams(Q: TFDQuery);',
+    'begin',
+    '  Q.ParamByName(''ID'').AsInteger := 1;',                  // 15
+    '  SinkS := Q.ParamByName(''NAME'').AsString;',
+    '  Q.Params[0].AsInteger := 2;',
+    '  if Q.IsEmpty then',
+    '    Inc(Sink);',
+    '  Sink := Sink + Q.FieldCount;',                           // 20
+    '  MessageDlg(''x'', mtInformation, [mbOK], 0);',
+    'end;',
+    'end.');
+
+  // Ausschnitt der Fixture (uRealHints.pas), Zeilen wie gemeldet.
+  SRC_REAL_HINTS: array[0..180] of string = (
+    'unit uRealHints;',
+    'interface',
+    'type',
+    '  THintObj = class',
+    '  private',                                                // 5
+    '    procedure PrivUnused;',
+    '    procedure PrivOver(A: Integer); overload;',
+    '    procedure PrivOver(const A: string); overload;',
+    '  public',
+    '    procedure Used;',                                      // 10
+    '    procedure MethodH2164;',
+    '    function MethodW1035(A: Integer): Integer;',
+    '  end;',
+    '  THintGen<T> = class',
+    '    procedure GenH2164;',                                  // 15
+    '    function GenFunc(A: Integer): Integer;',
+    '  end;',
+    'implementation',
+    'uses',
+    '  System.SysUtils;',                                       // 20
+    'var',
+    '  Sink: Integer;',
+    'procedure H2164Plain;',
+    'var',
+    '  Unused1: Integer;',                                      // 25
+    'begin',
+    'end;',
+    'procedure H2164Multi;',
+    'var',
+    '  UsedA, UnusedB: Integer;',                               // 30
+    'begin',
+    '  UsedA := 1;',
+    '  Sink := UsedA;',
+    'end;',
+    'procedure H2164Escaped;',                                  // 35
+    'var',
+    '  &Type: Integer;',
+    'begin',
+    'end;',
+    'procedure H2164Inline;',                                   // 40
+    'begin',
+    '  var UnusedInl: Integer;',
+    'end;',
+    'procedure H2164Anon;',
+    'var',                                                      // 45
+    '  P: TProc;',
+    'begin',
+    '  P := procedure',
+    '    var',
+    '      UnusedAnon: Integer;',                               // 50
+    '    begin',
+    '    end;',
+    '  P();',
+    'end;',
+    'procedure THintObj.MethodH2164;',                          // 55
+    'var',
+    '  UnusedM: Integer;',
+    'begin',
+    'end;',
+    'procedure THintGen<T>.GenH2164;',                          // 60
+    'var',
+    '  UnusedG: Integer;',
+    'begin',
+    'end;',
+    'procedure H2077Plain;',                                    // 65
+    'var',
+    '  V: Integer;',
+    'begin',
+    '  V := 1;',
+    '  V := 2;',                                                // 70
+    '  Sink := V;',
+    'end;',
+    'procedure H2077Inline;',
+    'begin',
+    '  var Z := 1;',                                            // 75
+    '  Z := 2;',
+    '  Sink := Z;',
+    'end;',
+    'function H2077Result: Integer;',
+    'begin',                                                    // 80
+    '  Result := 1;',
+    '  Result := 2;',
+    'end;',
+    'procedure H2077Escaped;',
+    'var',                                                      // 85
+    '  &Type: Integer;',
+    'begin',
+    '  &Type := 1;',
+    '  &Type := 2;',
+    '  Sink := &Type;',                                         // 90
+    'end;',
+    'procedure H2077Call;',
+    'var',
+    '  C: Integer;',
+    'begin',                                                    // 95
+    '  C := H2077Result;',
+    '  C := 3;',
+    '  Sink := C;',
+    'end;',
+    'procedure OpOuter;',                                       // 100
+    '',
+    '  function OpInner: Integer;',
+    '  begin',
+    '    Result := 1;',
+    '    Result := 2;',                                         // 105
+    '  end;',
+    '',
+    'begin',
+    '  Sink := OpInner;',
+    'end;',                                                     // 110
+    'function W1036Plain: Integer;',
+    'var',
+    '  I: Integer;',
+    'begin',
+    '  Result := I;',                                           // 115
+    'end;',
+    'procedure W1036Inline;',
+    'begin',
+    '  var M: Integer;',
+    '  Sink := M;',                                             // 120
+    'end;',
+    'procedure W1036Escaped;',
+    'var',
+    '  &Type: Integer;',
+    'begin',                                                    // 125
+    '  Sink := &Type;',
+    'end;',
+    'function W1035Plain(A: Integer): Integer;',
+    'begin',
+    '  if A > 0 then',                                          // 130
+    '    Result := 1;',
+    'end;',
+    'function THintObj.MethodW1035(A: Integer): Integer;',
+    'begin',
+    '  if A > 0 then',                                          // 135
+    '    Result := 1;',
+    'end;',
+    'function THintGen<T>.GenFunc(A: Integer): Integer;',
+    'begin',
+    '  if A > 0 then',                                          // 140
+    '    Result := 1;',
+    'end;',
+    'procedure W1035Outer;',
+    '',
+    '  function W1035Inner(A: Integer): Integer;',              // 145
+    '  begin',
+    '    if A > 0 then',
+    '      Result := 1;',
+    '  end;',
+    '',                                                         // 150
+    'begin',
+    '  Sink := W1035Inner(1);',
+    'end;',
+    'function W1035Anon: Integer;',
+    'var',                                                      // 155
+    '  F: TFunc<Integer, Integer>;',
+    'begin',
+    '  F := function(A: Integer): Integer',
+    '    begin',
+    '      if A > 0 then',                                      // 160
+    '        Result := 1;',
+    '    end;',
+    '  Result := F(1);',
+    'end;',
+    'procedure THintObj.PrivUnused;',                           // 165
+    'begin',
+    '  Sink := 1;',
+    'end;',
+    'procedure THintObj.PrivOver(A: Integer);',
+    'begin',                                                    // 170
+    '  Sink := A;',
+    'end;',
+    'procedure THintObj.PrivOver(const A: string);',
+    'begin',
+    '  Sink := Length(A);',                                     // 175
+    'end;',
+    'procedure THintObj.Used;',
+    'begin',
+    '  PrivOver(1);',
+    'end;',                                                     // 180
+    'end.');
+
+  // Ausschnitt der Fixture (uRealWarn.pas), Zeilen wie gemeldet.
+  SRC_REAL_WARN: array[0..107] of string = (
+    'unit uRealWarn;',
+    'interface',
+    'uses',
+    '  System.Classes;',
+    'type',                                                     // 5
+    '  TWarnBase = class',
+    '  public',
+    '    procedure Paint; virtual;',
+    '    function Calc: Integer; virtual; abstract;',
+    '  end;',                                                   // 10
+    '  TWarnDerived = class(TWarnBase)',
+    '  public',
+    '    procedure Paint;',
+    '  end;',
+    '  TWarnFromRtl = class(TStringList)',                      // 15
+    '  public',
+    '    procedure Clear;',
+    '  end;',
+    '  TWarnGenBase<T> = class',
+    '  public',                                                 // 20
+    '    procedure Paint; virtual;',
+    '  end;',
+    '  TWarnGenDerived = class(TWarnGenBase<Integer>)',
+    '  public',
+    '    procedure Paint;',                                     // 25
+    '  end;',
+    '  TWarnThread = class(TThread)',
+    '  protected',
+    '    procedure Execute; override;',
+    '  end;',                                                   // 30
+    'procedure OldRoutine; deprecated ''use NewRoutine'';',
+    'procedure NewRoutine;',
+    'implementation',
+    'uses',
+    '  System.SysUtils;',                                       // 35
+    'var',
+    '  Sink: Integer;',
+    'procedure TWarnBase.Paint;',
+    'begin',
+    'end;',                                                     // 40
+    'procedure TWarnDerived.Paint;',
+    'begin',
+    'end;',
+    'procedure TWarnFromRtl.Clear;',
+    'begin',                                                    // 45
+    'end;',
+    'procedure TWarnGenBase<T>.Paint;',
+    'begin',
+    'end;',
+    'procedure TWarnGenDerived.Paint;',                         // 50
+    'begin',
+    'end;',
+    'procedure TWarnThread.Execute;',
+    'begin',
+    'end;',                                                     // 55
+    'procedure OldRoutine;',
+    'begin',
+    'end;',
+    'procedure NewRoutine;',
+    'begin',                                                    // 60
+    'end;',
+    'procedure UseDeprecated;',
+    'var',
+    '  T: TWarnThread;',
+    'begin',                                                    // 65
+    '  OldRoutine;',
+    '  T := TWarnThread.Create(True);',
+    '  T.Resume;',
+    '  T.WaitFor;',
+    '  T.Free;',                                                // 70
+    '  Sink := FileAge(''x.txt'');',
+    'end;',
+    'procedure UseCharSets;',
+    'var',
+    '  C: Char;',                                               // 75
+    '  S: string;',
+    '  I: Integer;',
+    'begin',
+    '  S := ''abc'';',
+    '  C := S[1];',                                             // 80
+    '  I := 1;',
+    '  if S[I] in [''0''..''9'', ''_''] then',
+    '    Inc(Sink);',
+    '  if (C in [''a'']) and (S[I] in [''b'']) then',
+    '    Inc(Sink);',                                           // 85
+    'end;',
+    'procedure UseStrings;',
+    'var',
+    '  A: AnsiString;',
+    '  S: string;',                                             // 90
+    '  U8: UTF8String;',
+    '  W: WideString;',
+    'begin',
+    '  A := ''x'';',
+    '  S := A;',                                                // 95
+    '  A := S;',
+    '  U8 := S;',
+    '  A := W;',
+    '  S := S + A;',
+    'end;',                                                     // 100
+    'procedure UseAbstract;',
+    'var',
+    '  B: TWarnBase;',
+    'begin',
+    '  B := TWarnBase.Create;',                                 // 105
+    '  B.Free;',
+    'end;',
+    'end.');
+
+  REAL_H2443: array[0..9] of TRealCase = (
+    (Line: 15; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibObj.SetValue|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(15): H2443 Inline-Funktio'
+       + 'n ''TLibObj.SetValue'' wurde nicht expandiert, weil Unit '''
+       + 'uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 16; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibObj.SetValue|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(16): H2443 Inline-Funktio'
+       + 'n ''TLibObj.SetValue'' wurde nicht expandiert, weil Unit '''
+       + 'uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 17; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibObj.GetItem|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(17): H2443 Inline-Funktio'
+       + 'n ''TLibObj.GetItem'' wurde nicht expandiert, weil Unit ''u'
+       + 'DccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 18; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibObj.GetEnumerator|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(18): H2443 Inline-Funktio'
+       + 'n ''TLibObj.GetEnumerator'' wurde nicht expandiert, weil U'
+       + 'nit ''uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 18; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibEnum.MoveNext|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(18): H2443 Inline-Funktio'
+       + 'n ''TLibEnum.MoveNext'' wurde nicht expandiert, weil Unit '
+       + '''uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 18; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibEnum.GetCurrent|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(18): H2443 Inline-Funktio'
+       + 'n ''TLibEnum.GetCurrent'' wurde nicht expandiert, weil Uni'
+       + 't ''uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 20; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibRec.&op_Implicit|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(20): H2443 Inline-Funktio'
+       + 'n ''TLibRec.&op_Implicit'' wurde nicht expandiert, weil Un'
+       + 'it ''uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 21; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibRec.&op_Equality|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(21): H2443 Inline-Funktio'
+       + 'n ''TLibRec.&op_Equality'' wurde nicht expandiert, weil Un'
+       + 'it ''uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 23; Number: 'H2443'; Outcome: 'E';
+     Args: 'TLibObjHelper.Triple|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(23): H2443 Inline-Funktio'
+       + 'n ''TLibObjHelper.Triple'' wurde nicht expandiert, weil Un'
+       + 'it ''uDccDep'' in der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'),
+    (Line: 24; Number: 'H2443'; Outcome: 'E';
+     Args: 'Begin|uDccDep';
+     Text: '[dcc32 Hinweis] uRealH2443.pas(24): H2443 Inline-Funktio'
+       + 'n ''Begin'' wurde nicht expandiert, weil Unit ''uDccDep'' in'
+       + ' der USES-Liste nicht angegeben ist';
+     After: 'uDccDep, System.SysUtils'));
+
+  REAL_RTL: array[0..5] of TRealCase = (
+    (Line: 15; Number: 'H2443'; Outcome: 'E';
+     Args: 'TFDParam.SetAsInteger|FireDAC.Stan.Param';
+     Text: '[dcc32 Hinweis] uRealRtl.pas(15): H2443 Inline-Funktion '
+       + '''TFDParam.SetAsInteger'' wurde nicht expandiert, weil Uni'
+       + 't ''FireDAC.Stan.Param'' in der USES-Liste nicht angegeben'
+       + ' ist';
+     After: 'FireDAC.Stan.Param, System.SysUtils'),
+    (Line: 16; Number: 'H2443'; Outcome: 'E';
+     Args: 'TFDParam.GetAsString|FireDAC.Stan.Param';
+     Text: '[dcc32 Hinweis] uRealRtl.pas(16): H2443 Inline-Funktion '
+       + '''TFDParam.GetAsString'' wurde nicht expandiert, weil Unit'
+       + ' ''FireDAC.Stan.Param'' in der USES-Liste nicht angegeben '
+       + 'ist';
+     After: 'FireDAC.Stan.Param, System.SysUtils'),
+    (Line: 17; Number: 'H2443'; Outcome: 'E';
+     Args: 'TFDParams.GetItem|System.Classes';
+     Text: '[dcc32 Hinweis] uRealRtl.pas(17): H2443 Inline-Funktion '
+       + '''TFDParams.GetItem'' wurde nicht expandiert, weil Unit ''S'
+       + 'ystem.Classes'' in der USES-Liste nicht angegeben ist';
+     After: 'System.Classes, System.SysUtils'),
+    (Line: 18; Number: 'H2443'; Outcome: 'E';
+     Args: 'TDataSet.IsEmpty|Data.DB';
+     Text: '[dcc32 Hinweis] uRealRtl.pas(18): H2443 Inline-Funktion '
+       + '''TDataSet.IsEmpty'' wurde nicht expandiert, weil Unit ''Da'
+       + 'ta.DB'' in der USES-Liste nicht angegeben ist';
+     After: 'Data.DB, System.SysUtils'),
+    (Line: 20; Number: 'H2443'; Outcome: 'E';
+     Args: 'TDataSet.GetFieldCount|Data.DB';
+     Text: '[dcc32 Hinweis] uRealRtl.pas(20): H2443 Inline-Funktion '
+       + '''TDataSet.GetFieldCount'' wurde nicht expandiert, weil Un'
+       + 'it ''Data.DB'' in der USES-Liste nicht angegeben ist';
+     After: 'Data.DB, System.SysUtils'),
+    (Line: 21; Number: 'H2443'; Outcome: 'E';
+     Args: 'MessageDlg|System.UITypes';
+     Text: '[dcc32 Hinweis] uRealRtl.pas(21): H2443 Inline-Funktion '
+       + '''MessageDlg'' wurde nicht expandiert, weil Unit ''System.U'
+       + 'ITypes'' in der USES-Liste nicht angegeben ist';
+     After: 'System.UITypes, System.SysUtils'));
+
+  REAL_HINTS: array[0..22] of TRealCase = (
+    (Line: 25; Number: 'H2164'; Outcome: 'E';
+     Args: 'Unused1|H2164Plain';
+     Text: '[dcc32 Hinweis] uRealHints.pas(25): H2164 Variable ''Unus'
+       + 'ed1'' wurde deklariert, aber in ''H2164Plain'' nicht verwen'
+       + 'det';
+     After: 'procedure H2164Plain;'#10'begin'),
+    (Line: 30; Number: 'H2164'; Outcome: 'E';
+     Args: 'UnusedB|H2164Multi';
+     Text: '[dcc32 Hinweis] uRealHints.pas(30): H2164 Variable ''Unus'
+       + 'edB'' wurde deklariert, aber in ''H2164Multi'' nicht verwen'
+       + 'det';
+     After: '  UsedA: Integer;'),
+    (Line: 37; Number: 'H2164'; Outcome: 'D';
+     Args: 'Type|H2164Escaped';
+     Text: '[dcc32 Hinweis] uRealHints.pas(37): H2164 Variable ''Type'
+       + ''' wurde deklariert, aber in ''H2164Escaped'' nicht verwend'
+       + 'et';
+     After: ''),
+    (Line: 43; Number: 'H2164'; Outcome: 'D';
+     Args: 'UnusedInl|H2164Inline';
+     Text: '[dcc32 Hinweis] uRealHints.pas(43): H2164 Variable ''Unus'
+       + 'edInl'' wurde deklariert, aber in ''H2164Inline'' nicht ver'
+       + 'wendet';
+     After: ''),
+    (Line: 50; Number: 'H2164'; Outcome: 'D';
+     Args: 'UnusedAnon|H2164Anon.[0]';
+     Text: '[dcc32 Hinweis] uRealHints.pas(50): H2164 Variable ''Unus'
+       + 'edAnon'' wurde deklariert, aber in ''H2164Anon.[0]'' nicht '
+       + 'verwendet';
+     After: ''),
+    (Line: 57; Number: 'H2164'; Outcome: 'E';
+     Args: 'UnusedM|THintObj.MethodH2164';
+     Text: '[dcc32 Hinweis] uRealHints.pas(57): H2164 Variable ''Unus'
+       + 'edM'' wurde deklariert, aber in ''THintObj.MethodH2164'' ni'
+       + 'cht verwendet';
+     After: 'procedure THintObj.MethodH2164;'#10'begin'),
+    (Line: 62; Number: 'H2164'; Outcome: 'E';
+     Args: 'UnusedG|uRealHints.THintGen<T>.GenH2164';
+     Text: '[dcc32 Hinweis] uRealHints.pas(62): H2164 Variable ''Unus'
+       + 'edG'' wurde deklariert, aber in ''uRealHints.THintGen<T>.G'
+       + 'enH2164'' nicht verwendet';
+     After: 'procedure THintGen<T>.GenH2164;'#10'begin'),
+    (Line: 69; Number: 'H2077'; Outcome: 'E';
+     Args: 'V';
+     Text: '[dcc32 Hinweis] uRealHints.pas(69): H2077 Auf ''V'' zugewi'
+       + 'esener Wert wird niemals benutzt';
+     After: 'begin'#10'  V := 2;'),
+    (Line: 75; Number: 'H2077'; Outcome: '';
+     Args: 'Z';
+     Text: '[dcc32 Hinweis] uRealHints.pas(75): H2077 Auf ''Z'' zugewi'
+       + 'esener Wert wird niemals benutzt';
+     After: ''),
+    (Line: 81; Number: 'H2077'; Outcome: 'E';
+     Args: 'H2077Result';
+     Text: '[dcc32 Hinweis] uRealHints.pas(81): H2077 Auf ''H2077Resu'
+       + 'lt'' zugewiesener Wert wird niemals benutzt';
+     After: 'begin'#10'  Result := 2;'),
+    (Line: 88; Number: 'H2077'; Outcome: 'E';
+     Args: 'Type';
+     Text: '[dcc32 Hinweis] uRealHints.pas(88): H2077 Auf ''Type'' zug'
+       + 'ewiesener Wert wird niemals benutzt';
+     After: 'begin'#10'  &Type := 2;'),
+    (Line: 96; Number: 'H2077'; Outcome: 'D';
+     Args: 'C';
+     Text: '[dcc32 Hinweis] uRealHints.pas(96): H2077 Auf ''C'' zugewi'
+       + 'esener Wert wird niemals benutzt';
+     After: ''),
+    (Line: 104; Number: 'H2077'; Outcome: 'E';
+     Args: 'OpInner';
+     Text: '[dcc32 Hinweis] uRealHints.pas(104): H2077 Auf ''OpInner'''
+       + ' zugewiesener Wert wird niemals benutzt';
+     After: '  begin'#10'    Result := 2;'),
+    (Line: 115; Number: 'W1036'; Outcome: 'E';
+     Args: 'I';
+     Text: '[dcc32 Warnung] uRealHints.pas(115): W1036 Variable ''I'' '
+       + 'ist moeglicherweise nicht initialisiert worden';
+     After: 'begin'#10'  I := 0;'#10'  Result := I;'),
+    (Line: 120; Number: 'W1036'; Outcome: 'D';
+     Args: 'M';
+     Text: '[dcc32 Warnung] uRealHints.pas(120): W1036 Variable ''M'' '
+       + 'ist moeglicherweise nicht initialisiert worden';
+     After: ''),
+    (Line: 126; Number: 'W1036'; Outcome: 'D';
+     Args: 'Type';
+     Text: '[dcc32 Warnung] uRealHints.pas(126): W1036 Variable ''Typ'
+       + 'e'' ist moeglicherweise nicht initialisiert worden';
+     After: ''),
+    (Line: 132; Number: 'W1035'; Outcome: 'E,EM';
+     Args: 'W1035Plain';
+     Text: '[dcc32 Warnung] uRealHints.pas(132): W1035 Rueckgabewert'
+       + ' der Funktion ''W1035Plain'' koennte undefiniert sein';
+     After: 'begin'#10'  Result := 0;'#10'  if A > 0'),
+    (Line: 137; Number: 'W1035'; Outcome: 'E,EM';
+     Args: 'THintObj.MethodW1035';
+     Text: '[dcc32 Warnung] uRealHints.pas(137): W1035 Rueckgabewert'
+       + ' der Funktion ''THintObj.MethodW1035'' koennte undefiniert'
+       + ' sein';
+     After: 'begin'#10'  Result := 0;'#10'  if A > 0'),
+    (Line: 142; Number: 'W1035'; Outcome: 'E,EM';
+     Args: 'uRealHints.THintGen<T>.GenFunc';
+     Text: '[dcc32 Warnung] uRealHints.pas(142): W1035 Rueckgabewert'
+       + ' der Funktion ''uRealHints.THintGen<T>.GenFunc'' koennte u'
+       + 'ndefiniert sein';
+     After: 'begin'#10'  Result := 0;'#10'  if A > 0'),
+    (Line: 149; Number: 'W1035'; Outcome: 'E,DM';
+     Args: 'W1035Inner';
+     Text: '[dcc32 Warnung] uRealHints.pas(149): W1035 Rueckgabewert'
+       + ' der Funktion ''W1035Inner'' koennte undefiniert sein';
+     After: '  begin'#10'    Result := 0;'#10'    if A > 0'),
+    (Line: 162; Number: 'W1035'; Outcome: 'DM';
+     Args: 'W1035Anon.[0]';
+     Text: '[dcc32 Warnung] uRealHints.pas(162): W1035 Rueckgabewert'
+       + ' der Funktion ''W1035Anon.[0]'' koennte undefiniert sein';
+     After: ''),
+    (Line: 6; Number: 'H2219'; Outcome: 'E';
+     Args: 'PrivUnused';
+     Text: '[dcc32 Hinweis] uRealHints.pas(6): H2219 Das private-Sym'
+       + 'bol ''PrivUnused'' wurde deklariert, aber nie verwendet';
+     After: '  private'#10'    procedure PrivOver(A: Integer); overload;'),
+    (Line: 8; Number: 'H2219'; Outcome: 'D';
+     Args: 'PrivOver';
+     Text: '[dcc32 Hinweis] uRealHints.pas(8): H2219 Das private-Sym'
+       + 'bol ''PrivOver'' wurde deklariert, aber nie verwendet';
+     After: ''));
+
+  REAL_WARN: array[0..13] of TRealCase = (
+    (Line: 13; Number: 'W1010'; Outcome: 'E,E';
+     Args: 'Paint|TWarnBase';
+     Text: '[dcc32 Warnung] uRealWarn.pas(13): W1010 Methode ''Paint'''
+       + ' verbirgt virtuelle Methode vom Basistyp ''TWarnBase''';
+     After: '    procedure Paint; reintroduce;'),
+    (Line: 17; Number: 'W1010'; Outcome: 'E';
+     Args: 'Clear|TStringList';
+     Text: '[dcc32 Warnung] uRealWarn.pas(17): W1010 Methode ''Clear'''
+       + ' verbirgt virtuelle Methode vom Basistyp ''TStringList''';
+     After: '    procedure Clear; reintroduce;'),
+    (Line: 25; Number: 'W1010'; Outcome: 'E';
+     Args: 'Paint|TWarnGenBase<Integer>';
+     Text: '[dcc32 Warnung] uRealWarn.pas(25): W1010 Methode ''Paint'''
+       + ' verbirgt virtuelle Methode vom Basistyp ''TWarnGenBase<I'
+       + 'nteger>''';
+     After: '    procedure Paint; reintroduce;'),
+    (Line: 66; Number: 'W1000'; Outcome: 'E,EM';
+     Args: 'OldRoutine|use NewRoutine';
+     Text: '[dcc32 Warnung] uRealWarn.pas(66): W1000 Symbol ''OldRout'
+       + 'ine'' ist veraltet: ''use NewRoutine''';
+     After: '  NewRoutine;'),
+    (Line: 68; Number: 'W1000'; Outcome: 'E,EM';
+     Args: 'Resume';
+     Text: '[dcc32 Warnung] uRealWarn.pas(68): W1000 Symbol ''Resume'''
+       + ' ist veraltet';
+     After: '  T.Start;'),
+    (Line: 71; Number: 'W1000'; Outcome: 'EM';
+     Args: 'FileAge';
+     Text: '[dcc32 Warnung] uRealWarn.pas(71): W1000 Symbol ''FileAge'
+       + ''' ist veraltet';
+     After: ''),
+    (Line: 82; Number: 'W1050'; Outcome: 'E,EM';
+     Args: 'CharInSet|SysUtils';
+     Text: '[dcc32 Warnung] uRealWarn.pas(82): W1050 WideChar reduce'
+       + 'd to byte char in set expressions.  Consider using ''Char'
+       + 'InSet'' function in ''SysUtils'' unit.';
+     After: 'if CharInSet(S[I], [''0''..''9'', ''_'']) then'),
+    (Line: 84; Number: 'W1050'; Outcome: 'EM';
+     Args: 'CharInSet|SysUtils';
+     Text: '[dcc32 Warnung] uRealWarn.pas(84): W1050 WideChar reduce'
+       + 'd to byte char in set expressions.  Consider using ''Char'
+       + 'InSet'' function in ''SysUtils'' unit.';
+     After: ''),
+    (Line: 95; Number: 'W1057'; Outcome: 'E,EM';
+     Args: 'AnsiString|string';
+     Text: '[dcc32 Warnung] uRealWarn.pas(95): W1057 Implizite Strin'
+       + 'g-Umwandlung von ''AnsiString'' zu ''string''';
+     After: '  S := string(A);'),
+    (Line: 96; Number: 'W1058'; Outcome: 'E,EM';
+     Args: 'string|AnsiString';
+     Text: '[dcc32 Warnung] uRealWarn.pas(96): W1058 Implizite Strin'
+       + 'g-Umwandlung mit potenziellem Datenverlust von ''string'' '
+       + 'zu ''AnsiString''';
+     After: '  A := AnsiString(S);'),
+    (Line: 97; Number: 'W1057'; Outcome: 'E,EM';
+     Args: 'string|UTF8String';
+     Text: '[dcc32 Warnung] uRealWarn.pas(97): W1057 Implizite Strin'
+       + 'g-Umwandlung von ''string'' zu ''UTF8String''';
+     After: '  U8 := UTF8String(S);'),
+    (Line: 98; Number: 'W1058'; Outcome: 'E,EM';
+     Args: 'WideString|AnsiString';
+     Text: '[dcc32 Warnung] uRealWarn.pas(98): W1058 Implizite Strin'
+       + 'g-Umwandlung mit potenziellem Datenverlust von ''WideStri'
+       + 'ng'' zu ''AnsiString''';
+     After: '  A := AnsiString(W);'),
+    (Line: 99; Number: 'W1057'; Outcome: 'EM';
+     Args: 'AnsiString|string';
+     Text: '[dcc32 Warnung] uRealWarn.pas(99): W1057 Implizite Strin'
+       + 'g-Umwandlung von ''AnsiString'' zu ''string''';
+     After: ''),
+    (Line: 105; Number: 'W1020'; Outcome: 'EM';
+     Args: 'TWarnBase|TWarnBase.Calc';
+     Text: '[dcc32 Warnung] uRealWarn.pas(105): W1020 Instanz von ''T'
+       + 'WarnBase'' mit der abstrakten Methode ''TWarnBase.Calc'' wi'
+       + 'rd angelegt';
+     After: ''));
+
+function OutcomeOf(const AFixes: TArray<TRdxDccFix>): string;
+var
+  i : Integer;
+begin
+  Result := '';
+  for i := 0 to High(AFixes) do
+  begin
+    if i > 0 then
+      Result := Result + ',';
+    if AFixes[i].Enabled then
+      Result := Result + 'E'
+    else
+      Result := Result + 'D';
+    if AFixes[i].MenuOnly then
+      Result := Result + 'M';
+  end;
+end;
+
+function SplitArgs(const S: string): TArray<string>;
+var
+  i : Integer;
+  W : string;
+begin
+  Result := nil;
+  if S = '' then Exit;
+  W := '';
+  for i := 1 to Length(S) + 1 do
+    if (i > Length(S)) or (S[i] = '|') then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := W;
+      W := '';
+    end
+    else
+      W := W + S[i];
+end;
+
+// Die Hilfen AFixes zu AC auf ASrc: Outcome und das Stueck After.
+procedure CheckRealCase(const ASrc: string; const AC: TRealCase;
+  const AFixes: TArray<TRdxDccFix>);
+var
+  T    : TArray<TRdxDccFix>;
+  i    : Integer;
+  Out_ : string;
+begin
+  Assert.AreEqual(AC.Outcome, OutcomeOf(AFixes), AC.Text);
+  if AC.After = '' then Exit;
+  T := TableFixes(AFixes);
+  for i := 0 to High(T) do
+    if T[i].Enabled then
+    begin
+      Out_ := Flat(Apply(ASrc, T[i].Edits));
+      Assert.IsTrue(Pos(AC.After, Out_) > 0, AC.Text + ' -> ' + Out_);
+      Exit;
+    end;
+  Assert.IsTrue(False, 'keine freie Hilfe: ' + AC.Text);
+end;
+
+procedure CheckRealCases(const ASrc: array of string;
+  const ACases: array of TRealCase);
+var
+  Src : string;
+  i   : Integer;
+begin
+  Src := Join(ASrc);
+  for i := 0 to High(ACases) do
+    CheckRealCase(Src, ACases[i], FixesOn(Src, Msg(ACases[i].Number,
+      ACases[i].Line, SplitArgs(ACases[i].Args))));
+end;
+
+procedure TTestRdxDccFixes.Real_H2443_AllNameForms;
+begin
+  // Zugriffer ('TObj.GetItem' fuer 'O[2]'), for-in, Operatoren, Helfer,
+  // '&Begin', FireDAC/Data.DB/VCL - und die Zeile 'begin': dcc verschob
+  // den Aufruf darunter wegen des {$I} in der Routine.
+  CheckRealCases(SRC_REAL_H2443, REAL_H2443);
+  CheckRealCases(SRC_REAL_RTL, REAL_RTL);
+end;
+
+procedure TTestRdxDccFixes.Real_HintsAndW1035;
+begin
+  // H2164, H2077, W1036, W1035, H2219 - lokale Routinen, Methoden,
+  // Generika, anonyme Methoden, inline var, '&Type', Result.
+  CheckRealCases(SRC_REAL_HINTS, REAL_HINTS);
+end;
+
+procedure TTestRdxDccFixes.Real_Warnings;
+begin
+  // W1010 (Basis in der Datei, aus der RTL, generisch), W1000, W1050,
+  // W1057/W1058, W1020.
+  CheckRealCases(SRC_REAL_WARN, REAL_WARN);
+end;
+
 {$IFNDEF FPC}
 
 { TTestRdxDccFixesDelphi }
@@ -1283,6 +2120,23 @@ begin
   Result.ArgsKnown := M.Lang in [cmlGerman, cmlEnglish];
 end;
 
+procedure TTestRdxDccFixesDelphi.H2443_PropertySetter_GermanText;
+var
+  Src : string;
+  F   : TArray<TRdxDccFix>;
+begin
+  // Wortlaut aus Nicos Meldungsfenster (2026-12-17), Zeile angepasst.
+  Src := Join(['unit u;', 'interface', 'implementation', 'uses',
+    '  FireDAC.Comp.Client;',
+    'procedure P(Q: TFDQuery); begin Q.ParamByName(''ID'').AsInteger := 1; end;',
+    'end.']);
+  F := FixesOn(Src, RefOfLine('[dcc32 Hinweis] u.pas(6): H2443 '
+    + 'Inline-Funktion ''TFDParam.SetAsInteger'' wurde nicht expandiert, '
+    + 'weil Unit ''FireDAC.Stan.Param'' in der USES-Liste nicht angegeben ist', 6));
+  Assert.AreEqual<Integer>(1, Length(F), 'eine Hilfe');
+  Assert.IsTrue(F[0].Enabled, F[0].Hint);
+end;
+
 procedure TTestRdxDccFixesDelphi.H2443_GermanEnglishFrenchText;
 var
   De, En, Fr : TArray<TRdxDccFix>;
@@ -1399,6 +2253,58 @@ begin
   Assert.IsTrue(De[0].Enabled, 'DE: ' + De[0].Hint);
   Assert.IsTrue(En[0].Enabled, 'EN: ' + En[0].Hint);
   Assert.AreEqual(De[0].Edits[0].NewText, En[0].Edits[0].NewText);
+end;
+
+procedure TTestRdxDccFixesDelphi.Real_ParsedText_SameArgsAndFixes;
+
+  procedure Run(const ASrc: array of string; const ACases: array of TRealCase);
+  var
+    Src  : string;
+    i, k : Integer;
+    R    : TCompilerMessageRef;
+    A    : string;
+  begin
+    Src := Join(ASrc);
+    for i := 0 to High(ACases) do
+    begin
+      R := RefOfLine(ACases[i].Text, ACases[i].Line);
+      Assert.AreEqual(ACases[i].Number, R.Number, ACases[i].Text);
+      Assert.IsTrue(R.ArgsKnown, 'deutsch: ' + ACases[i].Text);
+      A := '';
+      for k := 0 to High(R.Args) do
+      begin
+        if k > 0 then
+          A := A + '|';
+        A := A + R.Args[k];
+      end;
+      Assert.AreEqual(ACases[i].Args, A, ACases[i].Text);
+      CheckRealCase(Src, ACases[i], FixesOn(Src, R));
+    end;
+  end;
+
+begin
+  Run(SRC_REAL_H2443, REAL_H2443);
+  Run(SRC_REAL_RTL, REAL_RTL);
+  Run(SRC_REAL_HINTS, REAL_HINTS);
+  Run(SRC_REAL_WARN, REAL_WARN);
+end;
+
+procedure TTestRdxDccFixesDelphi.Real_UmlautText_Parsed;
+var
+  Src : string;
+  F   : TArray<TRdxDccFix>;
+begin
+  // Der Wortlaut mit Umlauten, wie das Meldungsfenster ihn liefert (die
+  // Tabellen oben schreiben 'oe', s. TRealCase).
+  Src := Join(SRC_REAL_HINTS);
+  F := FixesOn(Src, RefOfLine('[dcc32 Warnung] uRealHints.pas(132): W1035 '
+    + 'R'#$00FC'ckgabewert der Funktion ''W1035Plain'' k'#$00F6'nnte '
+    + 'undefiniert sein', 132));
+  Assert.AreEqual('E,EM', OutcomeOf(F));
+  F := FixesOn(Src, RefOfLine('[dcc32 Warnung] uRealHints.pas(115): W1036 '
+    + 'Variable ''I'' ist m'#$00F6'glicherweise nicht initialisiert worden',
+    115));
+  Assert.AreEqual('E', OutcomeOf(F));
 end;
 
 {$ENDIF}
