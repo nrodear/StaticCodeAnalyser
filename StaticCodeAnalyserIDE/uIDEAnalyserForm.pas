@@ -710,7 +710,12 @@ procedure ShowAnalyserDockableForm;
 // Gelesen wird genau EINMAL, wenn RegisterAll den Schalter abfragt -
 // beim Paketladen, nie im Zeichenpfad. Ein Umschalten wirkt deshalb erst
 // nach IDE-Neustart; das ist fuer einen Not-Aus die richtige Semantik.
-function UiElementEnabledFromIni(const AName: string): TUiElementEnabledFunc;
+//
+// ADefault gilt, wenn der Schluessel fehlt: True fuer alle Elemente mit
+// Not-Aus; False fuer ein Element, das man erst einschalten muss
+// (CompilerMessages, Editorhilfen fuer Compiler-Meldungen Stufe 2).
+function UiElementEnabledFromIni(const AName: string;
+  ADefault: Boolean = True): TUiElementEnabledFunc;
 
 // Konsistente Titel-Konstruktion fuer alle UI-Stellen (Hover-Overlay,
 // Plugin-Frame-Grid, Properties-Panel, IDE-Messages-View): kombiniert
@@ -745,6 +750,7 @@ uses
   uProfileViewer,               // ShowProfileViewer - Hamburger-Item
   // Nur hier gebraucht (Review nach Bereichen 2026-10-10, Nit 42):
   uFindingActionMenu,           // das eine Menue-Modell zu den Aktionen (Stufe C), FirstRunnable
+  uIDECompilerMessages,         // CompilerMessagesAtEditorLine (Kontextmenue, eigener Kanal E3)
   uEditorContextModel,          // Editor-Kontextmenue mit Code-Aktionen ohne Fund (Charge B, V2)
   uIDEFindingActionMenu,        // Modell -> TMenuItems
   uIDEFindingBulb,              // Gluehbirne an der Caret-Zeile (Element EditorBulb)
@@ -6278,9 +6284,13 @@ begin
     Ctx := TEditorContext.At(FilePath, Line, 1);
   end;
   Ctx.Findings := FindingsAtEditorLine(Ctx.FileName, Ctx.Line);
-  // Ohne Kontextaktionen und ohne Fund gibt es nichts zu fragen (wie bis
-  // Charge B) - das Modell waere ohnehin leer.
-  if (not CtxOn) and (Length(Ctx.Findings) = 0) then Exit;
+  // Compiler-Meldungen der Zeile (eigener Kanal E3, Stufe 3) - leer, solange
+  // das UI-Element 'CompilerMessages' aus ist.
+  Ctx.CompilerMessages := CompilerMessagesAtEditorLine(Ctx.FileName, Ctx.Line);
+  // Ohne Kontextaktionen, ohne Fund und ohne Compiler-Meldung gibt es nichts
+  // zu fragen (wie bis Charge B) - das Modell waere ohnehin leer.
+  if (not CtxOn) and (Length(Ctx.Findings) = 0)
+     and (Length(Ctx.CompilerMessages) = 0) then Exit;
 
   Model := BuildEditorPopupModel(Ctx, CtxOn, _('Code actions'));
   for i := 0 to High(Model.Errors) do
@@ -6467,7 +6477,8 @@ end;
 // uebersprungen wurde - AddViewMenuItem prueft deshalb GDockableForm.
 // ---------------------------------------------------------------------------
 
-function UiElementEnabledFromIni(const AName: string): TUiElementEnabledFunc;
+function UiElementEnabledFromIni(const AName: string;
+  ADefault: Boolean): TUiElementEnabledFunc;
 // Vertrag steht an der Deklaration.
 //
 // Die Closure captured nur den STRING - keinen IDE-Dienst, kein Objekt.
@@ -6486,7 +6497,7 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := TRepoSettings.QuickReadBool('UI', Key, True);
+      Result := TRepoSettings.QuickReadBool('UI', Key, ADefault);
     end;
 end;
 

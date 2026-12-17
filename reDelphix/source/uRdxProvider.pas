@@ -133,6 +133,7 @@ type
     FScopes      : TRdxScopeTable;
     FToken       : Integer;
     FContextToken: Integer;          // Kontext-Anbieter (Charge B), 0 = ab
+    FCompilerToken: Integer;         // Compiler-Meldungen (dcc Stufe 4), 0 = ab
     // Die Zeilen der zuletzt gelesenen Datei samt geteilter Code-Sicht
     // (Charge P5, s. SharedLines): Name, Herkunft und Text, aus dem sie
     // entstanden, und der Aenderungszaehler der Zeilen, als sie entstanden
@@ -201,6 +202,13 @@ type
     // Diagnose (F4) - Kind setzt die Registry (fakContext).
     function ProvideContext(
       const AContext: TEditorContext): TArray<TFindingAction>;
+    // Hilfen zu einer Compiler-Meldung (EIGENER KANAL, Entscheid E3;
+    // TFindingActions.RegisterCompilerMessage): den Text wie Provide
+    // (Puffer, sonst Platte), die Eintraege rechnet der Kern
+    // (DescribeCompilerMessage). Keine Diagnose-Eintraege - eine Meldung
+    // ohne Hilfe zeigt nichts.
+    function ProvideCompilerMessage(
+      const AMsg: TCompilerMessageRef): TArray<TFindingAction>;
   public
     // Create baut die Scope-Tabelle und den Kern (Rezeptlisten,
     // Quellstellen-Dienst); Destroy meldet ab (UnregisterAtHost) und gibt
@@ -329,6 +337,9 @@ begin
     FToken := TFindingActions.Register(Provide);
   if FContextToken = 0 then
     FContextToken := TFindingActions.RegisterContext(ProvideContext);
+  if FCompilerToken = 0 then
+    FCompilerToken := TFindingActions.RegisterCompilerMessage(
+      ProvideCompilerMessage);
   RdxLog('registriert, Token %d, Anbieter gesamt %d, Scope-Tabelle %d '
     + 'Eintraege aus %s',
     [FToken, TFindingActions.ProviderCount, FScopes.Count, FScopes.Source]);
@@ -347,6 +358,11 @@ begin
   begin
     TFindingActions.Unregister(FContextToken);
     FContextToken := 0;
+  end;
+  if FCompilerToken <> 0 then
+  begin
+    TFindingActions.Unregister(FCompilerToken);
+    FCompilerToken := 0;
   end;
 end;
 
@@ -507,6 +523,27 @@ begin
     AddEntry(Result, Entry);
 end;
 
+function TRdxProvider.ProvideCompilerMessage(
+  const AMsg: TCompilerMessageRef): TArray<TFindingAction>;
+var
+  Text    : string;
+  Source  : TRdxTextSource;
+  Lines   : TStrings;
+  Entries : TArray<TRdxActionEntry>;
+  Entry   : TRdxActionEntry;
+begin
+  Result := nil;
+  FActions.BeginBatch;
+  if AMsg.Stale or (AMsg.FileName = '') or (AMsg.Line < 1) then Exit;
+  Source := TRdxEditor.ReadBuffer(AMsg.FileName, Text);
+  if Source = txBlocked then Exit;
+  if (Source = txDisk) and not FileExists(AMsg.FileName) then Exit;
+  Lines := SharedLines(AMsg.FileName, Source, Text);
+  if Lines = nil then Exit;
+  Entries := FCore.DescribeCompilerMessage(AMsg, Lines, Source, Text);
+  for Entry in Entries do
+    AddEntry(Result, Entry);
+end;
 
 function TRdxProvider.ContextPlaces(const AFileName,
   AText: string): TSourcePlaces;

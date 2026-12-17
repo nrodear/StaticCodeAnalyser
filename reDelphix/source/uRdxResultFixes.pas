@@ -220,6 +220,27 @@ type
     class function ManagedResultInit(AMap: TRdxCodeMap; ALine: Integer;
       const AMessage: TRdxFindingText; out APlan: TRdxResultPlan;
       out AReason: string): Boolean; static;
+
+    // dcc W1035 (uRdxDccFixes, Compiler-Meldungen Stufe 5): die Funktion
+    // AName, deren Rumpf ALine umfasst (der Compiler meldet die Zeile ihres
+    // end) - 'Result := <Wert>;' als erste Anweisung, Wert wie SCA121
+    // (Literal fuer RTL-Typen, sonst Default(T) mit den Sperren von
+    // TypedValueReason). Anders als SCA121 darf die Funktion Result schon
+    // schreiben: W1035 heisst, nur nicht auf jedem Weg. APlan.Name ist der
+    // Wert, APlan.Changes immer True.
+    class function ResultMaybeUndefined(AMap: TRdxCodeMap; ALine: Integer;
+      const AName: string; out APlan: TRdxResultPlan;
+      out AReason: string): Boolean; static;
+
+    // dcc W1036: die Variable AName der Routine, deren Rumpf die Lese-Zeile
+    // ALine umfasst - 'AName := <Wert>;' als erste Anweisung. Nur fuer eine
+    // Variable aus dem var-Abschnitt der Routine selbst (nicht einer
+    // aeusseren, keine Inline-Variable im Rumpf, kein absolute), der Typ in
+    // einer Zeile ohne Kommentar; Wert wie W1035. APlan.Name ist der Wert,
+    // APlan.Changes immer True.
+    class function LocalMaybeUninitialized(AMap: TRdxCodeMap; ALine: Integer;
+      const AName: string; out APlan: TRdxResultPlan;
+      out AReason: string): Boolean; static;
   end;
 
 // ---- Geteilt mit uRdxInheritedFixes (SCA096/SCA097) ----
@@ -1372,10 +1393,30 @@ begin
       [S, Li, MsgByHand]);
 end;
 
-// SCA121: der Wert fuer 'Result := <Wert>;' zur Funktion R in AValue
-// (InitValueFor); Default(T) nur mit einfachem Typbezeichner
-// (TypeTextReason), ohne Spuren alter Compiler (OldCompilerReason) und
-// nicht in einem Skript bzw. Include (ScriptReason). '' oder der Grund.
+// SCA121, dcc W1035/W1036: der Anfangswert fuer den Typ ATypeTx (Text wie
+// in der Deklaration) im Rumpf von R in AValue (InitValueFor); Default(T)
+// nur mit einfachem Typbezeichner (TypeTextReason), ohne Spuren alter
+// Compiler (OldCompilerReason) und nicht in einem Skript bzw. Include
+// (ScriptReason). '' oder der Grund. Bis Stufe 5 der Compiler-Meldungen
+// Teil von ValueReason.
+function TypedValueReason(var AScan: TRdxScan; const R: TRdxRoutine;
+  const ATypeTx: string; out AValue: string): string;
+begin
+  AValue := '';
+  Result := InitValueFor(AScan, R, ATypeTx, AValue);
+  if (Result <> '') or (AValue <> 'Default(' + ATypeTx + ')') then Exit;
+  Result := TypeTextReason(ATypeTx);
+  if Result = '' then
+    Result := OldCompilerReason(AScan.Map);
+  // Skript bzw. Include: nur Default() kennt der Interpreter nicht - ein
+  // Literal geht (bis Review Woche G08-07 sperrte ScriptReason vor der
+  // Wertwahl jede Skript-Unit).
+  if Result = '' then
+    Result := ScriptReason(AScan.Map, FEATURE_DEFAULT);
+end;
+
+// SCA121: der Wert fuer 'Result := <Wert>;' zur Funktion R in AValue -
+// der Rueckgabetyp (ResultTypeOf) in TypedValueReason. '' oder der Grund.
 function ValueReason(var AScan: TRdxScan; const R: TRdxRoutine;
   out AValue: string): string;
 var
@@ -1385,16 +1426,7 @@ begin
   TypeTx := '';
   Result := ResultTypeOf(AScan, R, TypeTx);
   if Result = '' then
-    Result := InitValueFor(AScan, R, TypeTx, AValue);
-  if (Result <> '') or (AValue <> 'Default(' + TypeTx + ')') then Exit;
-  Result := TypeTextReason(TypeTx);
-  if Result = '' then
-    Result := OldCompilerReason(AScan.Map);
-  // Skript bzw. Include: nur Default() kennt der Interpreter nicht - ein
-  // Literal geht (bis Review Woche G08-07 sperrte ScriptReason vor der
-  // Wertwahl jede Skript-Unit).
-  if Result = '' then
-    Result := ScriptReason(AScan.Map, FEATURE_DEFAULT);
+    Result := TypedValueReason(AScan, R, TypeTx, AValue);
 end;
 
 // SCA196: gleicher Typ wie in der Meldung (ohne Leerraum, Gross/klein
@@ -1764,6 +1796,194 @@ begin
     APlan.NeedsVariants := Vars;
     AReason := FirstEdits(AMap, Ctx.Routine, Stmt + ';', Edits);
   end;
+  Result := FinishPlan(APlan, Edits, AReason);
+end;
+
+{ ---- dcc W1035/W1036 (Compiler-Meldungen Stufe 5) ---- }
+
+class function TRdxResultFixes.ResultMaybeUndefined(AMap: TRdxCodeMap;
+  ALine: Integer; const AName: string; out APlan: TRdxResultPlan;
+  out AReason: string): Boolean;
+var
+  Scan  : TRdxScan;
+  R     : TRdxRoutine;
+  Value : string;
+  Edits : TArray<TRdxEdit>;
+begin
+  APlan := Default(TRdxResultPlan);
+  APlan.Changes := True;
+  Edits := nil;
+  Value := '';
+  AReason := '';
+  Scan := NewScan(AMap);
+  if AName = '' then
+    AReason := _('the message has no function name');
+  // Der Compiler meldet die Zeile des end - die innerste Routine, deren
+  // begin..end sie umfasst (lokale Routinen stehen vor dem begin).
+  if AReason = '' then
+    AReason := EnclosingRoutine(AMap, ALine, R);
+  if (AReason = '') and not InList(R.Keyword.Low, ['function', 'operator']) then
+    AReason := MsgMovedSuffix(_('the routine %s around the reported line is '
+      + 'no function', [R.Name]));
+  if AReason = '' then
+    AReason := NameReason(R, AName);
+  if AReason = '' then
+    AReason := BodyReason(AMap, R);
+  if AReason = '' then
+    AReason := ResultModeReason(AMap);
+  if AReason = '' then
+  begin
+    AReason := ValueReason(Scan, R, Value);
+    APlan.Name := Value;
+  end;
+  if AReason = '' then
+    AReason := FirstEdits(AMap, R, 'Result := ' + Value + ';', Edits);
+  Result := FinishPlan(APlan, Edits, AReason);
+end;
+
+// dcc W1036: hinter T bis zum ';' der Gruppe auf Klammertiefe 0 (das ';'
+// selbst; Low = '' am Dateiende bzw. vor AStop).
+function GroupEnd(AMap: TRdxCodeMap; const T, AStop: TRdxToken): TRdxToken;
+var
+  Depth : Integer;
+begin
+  Result := T;
+  Depth := 0;
+  while (Result.Low <> '') and not SameTok(Result, AStop) do
+  begin
+    if InList(Result.Low, ['(', '[']) then
+      Inc(Depth)
+    else if InList(Result.Low, [')', ']']) then
+      Dec(Depth)
+    else if (Result.Low = ';') and (Depth <= 0) then
+      Exit;
+    Result := After(AMap, Result);
+  end;
+  Result := Default(TRdxToken);
+end;
+
+// dcc W1036: der Typ der Variablen AName aus dem var-Abschnitt von R selbst
+// (zwischen Kopf und begin; lokale Routinen werden uebersprungen) als Text
+// der Deklaration in AType - eine Zeile, ohne Kommentar, ohne absolute.
+// '' oder der Grund.
+function LocalVarType(AMap: TRdxCodeMap; const R: TRdxRoutine;
+  const AName: string; out AType: string): string;
+var
+  T, Sub, Colon, Semi : TRdxToken;
+  SubR                : TRdxRoutine;
+  InVar, Hit          : Boolean;
+  Low                 : string;
+begin
+  AType := '';
+  Low := LowerCase(AName);
+  InVar := False;
+  T := After(AMap, R.HeaderEnd);
+  while (T.Low <> '') and not SameTok(T, R.Body) do
+  begin
+    if IsRoutineHead(AMap, T) then
+    begin
+      Result := TRdxBlocks.ReadRoutine(AMap, HeadStart(AMap, T), SubR);
+      if Result <> '' then
+        Exit(_('local routine in line %d: %s', [T.Line, Result]));
+      InVar := False;
+      T := After(AMap, SubR.Last);
+      Continue;
+    end;
+    if InList(T.Low, ['var', 'threadvar']) then
+      InVar := True
+    else if InList(T.Low, ['const', 'type', 'label', 'resourcestring']) then
+      InVar := False
+    else if InVar then
+    begin
+      // Eine Gruppe 'A, B: T;' - die Namen, dann der Typ bis zum ';'.
+      Hit := False;
+      while T.IsWord do
+      begin
+        if SameIdent(T.Low, Low) then
+          Hit := True;
+        T := After(AMap, T);
+        if T.Low <> ',' then Break;
+        T := After(AMap, T);
+      end;
+      Colon := T;
+      Semi := GroupEnd(AMap, T, R.Body);
+      if Semi.Low = '' then
+        Exit(_('declaration of %s without ";" before begin', [AName]));
+      if Hit then
+      begin
+        Sub := After(AMap, Colon);
+        if (Colon.Low <> ':') or (Sub.Line <> Semi.Line)
+           or (Colon.Line <> Semi.Line) then
+          Exit(_('the declaration of %s (line %d) spans more than the name '
+            + 'and a type on one line; %s', [AName, Colon.Line, MsgByHand]));
+        if AMap.HasNonCode(Semi.Line, Sub.Col, Semi.Col - 1) then
+          Exit(_('comment or directive in the type of %s - %s',
+            [AName, MsgByHand]));
+        AType := Trim(Copy(AMap.Raw(Semi.Line), Sub.Col, Semi.Col - Sub.Col));
+        if HasAsciiWord(LowerCase(AType), 'absolute') then
+          Exit(_('%s is declared "absolute" - it shares its memory; %s',
+            [AName, MsgByHand]));
+        Exit('');
+      end;
+      T := Semi;
+    end;
+    T := After(AMap, T);
+  end;
+  Result := MsgMovedSuffix(_('%s is not declared in the var section of %s '
+    + '(an inline variable or one of an outer routine)', [AName, R.Name]));
+end;
+
+// dcc W1036: 'var' im Rumpf von R (Inline-Variable, Delphi 10.3) - dann
+// kann der Name dort eine andere Variable meinen. '' oder der Grund.
+function InlineVarReason(AMap: TRdxCodeMap; const R: TRdxRoutine): string;
+var
+  T : TRdxToken;
+begin
+  Result := '';
+  T := After(AMap, R.Body);
+  while (T.Low <> '') and not SameTok(T, R.EndTok) do
+  begin
+    if T.Low = 'var' then
+      Exit(_('"var" in the body (line %d) - an inline variable can carry the '
+        + 'same name; %s', [T.Line, MsgByHand]));
+    T := After(AMap, T);
+  end;
+end;
+
+class function TRdxResultFixes.LocalMaybeUninitialized(AMap: TRdxCodeMap;
+  ALine: Integer; const AName: string; out APlan: TRdxResultPlan;
+  out AReason: string): Boolean;
+var
+  Scan   : TRdxScan;
+  R      : TRdxRoutine;
+  TypeTx : string;
+  Value  : string;
+  Edits  : TArray<TRdxEdit>;
+begin
+  APlan := Default(TRdxResultPlan);
+  APlan.Changes := True;
+  Edits := nil;
+  Value := '';
+  TypeTx := '';
+  AReason := '';
+  Scan := NewScan(AMap);
+  if (AName = '') or SameText(AName, KW_RESULT) then
+    AReason := _('the message names no local variable');
+  if AReason = '' then
+    AReason := EnclosingRoutine(AMap, ALine, R);
+  if AReason = '' then
+    AReason := BodyReason(AMap, R);
+  if AReason = '' then
+    AReason := InlineVarReason(AMap, R);
+  if AReason = '' then
+    AReason := LocalVarType(AMap, R, AName, TypeTx);
+  if AReason = '' then
+  begin
+    AReason := TypedValueReason(Scan, R, TypeTx, Value);
+    APlan.Name := Value;
+  end;
+  if AReason = '' then
+    AReason := FirstEdits(AMap, R, AName + ' := ' + Value + ';', Edits);
   Result := FinishPlan(APlan, Edits, AReason);
 end;
 

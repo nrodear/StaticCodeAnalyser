@@ -117,6 +117,12 @@ NOT_DOCUMENTED = {
         '(AddEntry, gesetzt in uRdxActionCore, das der Generator liest) und '
         'die der Code-Aktionen ohne Fund (ProvideContext, aus '
         'uRdxContextRunner, s. dort). Seit Entscheid E3 (2026-10-28).',
+    'uRdxDccFixes.pas':
+        'Hilfen zu Compiler-Meldungen (dcc W/H-Nummern, eigener Kanal E3 '
+        'der Compiler-Meldungen 2026-12-16): kein SCA-Fund, QUICKFIXES.md '
+        'fuehrt sie nicht. Kennzeichnung je Zeile in TRdxDccFix (Test '
+        'uTestRdxDccFixes); Doku: docs/configuration*.md, Element '
+        'CompilerMessages.',
 }
 # Profil code-aktionen (README 'Code-Aktionen in der IDE ausprobieren'): jede
 # Art mit Hilfe steht darin, sonst gibt es nach dem Import keinen Fund und

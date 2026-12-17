@@ -75,6 +75,9 @@ const
   // wenn nichts anderes entstand.
   RECIPE_OPEN          = 'Open';
   RECIPE_DIAGNOSIS     = 'Diagnosis';
+  // Herkunft der Eintraege zu einer Compiler-Meldung (DescribeCompilerMessage,
+  // uRdxDccFixes) - kein Rezept des Konstruktors.
+  RECIPE_DCC           = 'Dcc';
 
 type
   // Was ein verfuegbarer Eintrag beim Ausfuehren tut (der Anbieter fuehrt
@@ -285,6 +288,20 @@ type
     // (uTestRdxActionCore pinnt die Felder beider Records).
     class function FindingActionOf(
       const AEntry: TRdxActionEntry): TFindingAction; static;
+    // Schluessel einer Ersetzung fuer den Abgleich zwischen SCA- und dcc-
+    // Hilfen (Entscheid E4, TFindingAction.EditKey): Datei und je Edit
+    // Bereich und neuer Text. '' ohne Edits.
+    class function EditsKey(const AFileName: string;
+      const AEdits: TArray<TRdxEdit>): string; static;
+
+    // Die Eintraege zu einer Compiler-Meldung (EIGENER KANAL, Entscheid E3;
+    // uRdxDccFixes): kein Fund, keine Rezeptlisten, keine Diagnose - nur
+    // die Hilfen der dcc-Tabelle und das Unterdruecken (E7, fakRefactor).
+    // ALines/ASource/AText wie Describe; den Baum oeffnet sie nur, wenn
+    // die Hilfe ihn braucht (H2443).
+    function DescribeCompilerMessage(const AMsg: TCompilerMessageRef;
+      ALines: TStrings; ASource: TRdxTextSource;
+      const AText: string): TArray<TRdxActionEntry>;
 
     // Die offene Quelle - der Anbieter teilt sie mit der Code-Aktion am
     // Caret (ContextPlaces).
@@ -315,6 +332,7 @@ uses
   uRdxRecipeRunner, // Describe, FormatRewrite, SqlTemplate, QualifyUses
   uRdxCodeMap,      // TRdxCodeMap (AddFilterTemplates)
   uRdxFilterTemplate, // Vorlagen SCA218 (AddFilterTemplates)
+  uRdxDccFixes,     // Hilfen zu Compiler-Meldungen (DescribeCompilerMessage)
   uRdxLog;          // Protokoll: DebugView + %TEMP%\reDelphix.log
 
 const
@@ -442,6 +460,24 @@ begin
   Result.Kind            := AEntry.Kind;
   Result.ChangesBehavior := AEntry.ChangesBehavior;
   Result.Execute         := nil;   // haengt der Anbieter an (TRdxAction)
+  // E4: dieselbe Ersetzung aus SCA und dcc nur einmal im Menue.
+  if AEntry.HasAction and (AEntry.Action.Kind = akReplace) then
+    Result.EditKey := EditsKey(AEntry.Action.FileName, AEntry.Action.Edits)
+  else
+    Result.EditKey := '';
+end;
+
+class function TRdxActionCore.EditsKey(const AFileName: string;
+  const AEdits: TArray<TRdxEdit>): string;
+var
+  E : TRdxEdit;
+begin
+  Result := '';
+  if Length(AEdits) = 0 then Exit;
+  Result := UpperCase(AFileName);
+  for E in AEdits do
+    Result := Result + #1 + Format('%d:%d-%d:%d', [E.Span.StartLine,
+      E.Span.StartCol, E.Span.EndLine, E.Span.EndCol]) + #2 + E.NewText;
 end;
 
 destructor TRdxActionCore.Destroy;
@@ -1049,6 +1085,65 @@ begin
   RunRecipes(Result, FTextRecipes, FTextNames, Ctx);
   AddDiagnosis(Result, Ctx);
   RunRecipes(Result, FSuppressRecipes, FSuppressNames, Ctx);
+end;
+
+function TRdxActionCore.DescribeCompilerMessage(
+  const AMsg: TCompilerMessageRef; ALines: TStrings; ASource: TRdxTextSource;
+  const AText: string): TArray<TRdxActionEntry>;
+var
+  Places : TSourcePlaces;
+  Fixes  : TArray<TRdxDccFix>;
+  Fix    : TRdxDccFix;
+  E      : TRdxActionEntry;
+begin
+  Result := nil;
+  if AMsg.Stale or not TRdxDccFixes.Handles(AMsg.Number) then Exit;
+  Places := nil;
+  // Den Baum nur, wenn die Hilfe ihn braucht und sie entstehen kann (mit
+  // Argumenten nur aus DE/EN, E5; W1050 braucht keine).
+  if TRdxDccFixes.NeedsPlaces(AMsg.Number)
+     and (AMsg.ArgsKnown or not TRdxDccFixes.NeedsArgs(AMsg.Number)) then
+    try
+      if FSource.Open(AMsg.FileName, ASource, AText) <> orFailed then
+        Places := FSource.Places;
+    except
+      // Wie AddTreeActions: Stapel und EAbort laufen weiter, jeder andere
+      // Fehler des Parsers sperrt nur die Hilfe, die den Baum braucht.
+      on EStackExhausted do raise;
+      on EAbort do raise;
+      // noinspection ExceptionTooGeneral
+      on Ex: Exception do
+      begin
+        Places := nil;
+        if FLogging then
+          RdxLog('dcc %s: Parser %s: %s', [AMsg.Number, Ex.ClassName,
+            Ex.Message]);
+      end;
+    end;
+  Fixes := TRdxDccFixes.FixesFor(Places, ALines, AMsg);
+  for Fix in Fixes do
+  begin
+    E := Default(TRdxActionEntry);
+    E.Recipe  := RECIPE_DCC;
+    E.Caption := Fix.Caption;
+    E.Hint    := Fix.Hint;
+    E.ChangesBehavior := Fix.ChangesBehavior;
+    // Unterdruecken ist ein Umbau an der Stelle (E7): nie in der Birne.
+    if Fix.MenuOnly then
+      E.Kind := fakRefactor
+    else
+      E.Kind := fakFix;
+    E.HasAction := Fix.Enabled and (Length(Fix.Edits) > 0);
+    E.Enabled   := E.HasAction;
+    if E.HasAction then
+    begin
+      E.Action.Kind     := akReplace;
+      E.Action.FileName := AMsg.FileName;
+      E.Action.Edits    := Fix.Edits;
+    end;
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)] := E;
+  end;
 end;
 
 end.

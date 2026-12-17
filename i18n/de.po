@@ -7521,3 +7521,221 @@ msgstr "Der Speicher des Programms kann beschädigt sein - den Analyser neu star
 
 msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
 msgstr "Live Data Window: der Filter kann ins SQL-WHERE gelangen - QuotedStr verdoppelt nur Apostrophe; ein Server, der den Backslash als Escape-Zeichen behandelt (z. B. MySQL), braucht mehr - besser OnFilterRecord"
+
+# --- 2026-12-17: Compiler-Meldungen Stufe 2 - Leser im IDE-Plugin ---
+
+msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
+msgstr "Static Code Analyser konnte die Compiler-Meldungen nicht lesen: %s. Die Editorhilfe für Compiler-Meldungen bleibt ohne Daten; dieser Hinweis erscheint einmal je IDE-Sitzung."
+
+msgid "Build tab not found"
+msgstr "Reiter \"Erzeugen\" nicht gefunden"
+
+msgid "message view not found"
+msgstr "Meldungsfenster nicht gefunden"
+
+msgid "Select All or Copy is missing in the message view menu"
+msgstr "Alles auswählen oder Kopieren fehlt im Menü des Meldungsfensters"
+
+msgid "nothing was copied"
+msgstr "es wurde nichts kopiert"
+
+msgid "unexpected error (%s)"
+msgstr "unerwarteter Fehler (%s)"
+
+msgid "Add unit %s at the start of the uses clause"
+msgstr "Unit %s am Anfang der uses-Klausel einfügen"
+
+msgid "Compiler message outdated - compile again"
+msgstr "Compiler-Meldung veraltet - neu compilieren"
+
+msgid "Suppress this warning on this line ({$WARN %s OFF})"
+msgstr "Diese Warnung in dieser Zeile unterdrücken ({$WARN %s OFF})"
+
+msgid "file changed - the compiler reported %s in line %d, and the line could not be found again safely"
+msgstr "Datei geändert - der Compiler meldete %s in Zeile %d, und die Zeile ließ sich nicht sicher wiederfinden"
+
+msgid "line %d is empty"
+msgstr "Zeile %d ist leer"
+
+msgid "line %d is part of a multi-line string"
+msgstr "Zeile %d gehört zu einer mehrzeiligen Zeichenkette"
+
+msgid "line %d lies before the interface section"
+msgstr "Zeile %d liegt vor dem interface-Teil"
+
+msgid "line %d no longer contains %s - compile again"
+msgstr "Zeile %d enthält %s nicht mehr - neu compilieren"
+
+msgid "the compiler expands %s inline only with this unit in uses"
+msgstr "der Compiler expandiert %s nur mit dieser Unit in uses inline"
+
+msgid "wraps the line in {$WARN %s OFF} and {$WARN %s DEFAULT}"
+msgstr "schließt die Zeile in {$WARN %s OFF} und {$WARN %s DEFAULT} ein"
+
+msgid "%s also names something else in line %d - the name can mean another symbol at the call; %s"
+msgstr "%s benennt in Zeile %d auch etwas anderes - der Name kann am Aufruf ein anderes Symbol meinen; %s"
+
+msgid "%s and %s differ in form (parameters, return type or calling convention) - %s"
+msgstr "%s und %s unterscheiden sich in der Form (Parameter, Rückgabetyp oder Aufrufkonvention) - %s"
+
+msgid "%s has no virtual method %s of the same shape (class, parameter modifiers, types, return type, calling convention) - check override by hand"
+msgstr "%s hat keine virtuelle Methode %s derselben Form (class, Parameter-Modifizierer, Typen, Rückgabetyp, Aufrufkonvention) - override von Hand prüfen"
+
+msgid "%s is %s itself"
+msgstr "%s ist selbst %s"
+
+msgid "%s is a method here - only free routines are compared"
+msgstr "%s ist hier eine Methode - verglichen werden nur freie Routinen"
+
+msgid "%s is declared \"absolute\" - it shares its memory; %s"
+msgstr "%s ist \"absolute\" deklariert - die Variable teilt ihren Speicher; %s"
+
+msgid "%s is not declared in the var section of %s (an inline variable or one of an outer routine)"
+msgstr "%s ist nicht im var-Abschnitt von %s deklariert (eine Inline-Variable oder eine der äußeren Routine)"
+
+msgid "%s is not declared once in the interface and implemented once in this file (%d headers) - the signature cannot be compared here"
+msgstr "%s ist in dieser Datei nicht genau einmal im interface-Teil deklariert und einmal implementiert (%d Köpfe) - die Signatur lässt sich hier nicht vergleichen"
+
+msgid "%s on line %d is assigned, not called"
+msgstr "%s in Zeile %d wird zugewiesen, nicht aufgerufen"
+
+msgid "%s on line %d is no plain call"
+msgstr "%s in Zeile %d ist kein einfacher Aufruf"
+
+msgid "Add override to %s"
+msgstr "override an %s anfügen"
+
+msgid "Add reintroduce to %s"
+msgstr "reintroduce an %s anfügen"
+
+msgid "CharInSet is False for characters above #255 - \"in\" reduced them to their low byte"
+msgstr "CharInSet ist für Zeichen über #255 False - \"in\" kürzte sie auf ihr unteres Byte"
+
+msgid "Convert explicitly with %s(...)"
+msgstr "Ausdrücklich umwandeln mit %s(...)"
+
+msgid "Deprecated %s: \"%s\""
+msgstr "Veraltet %s: \"%s\""
+
+msgid "Initialize %s at the start of the routine"
+msgstr "%s am Anfang der Routine initialisieren"
+
+msgid "Initialize Result of %s at the start"
+msgstr "Result von %s am Anfang initialisieren"
+
+msgid "Remove the assignment to %s"
+msgstr "Zuweisung an %s entfernen"
+
+msgid "Remove unused private method %s"
+msgstr "Ungenutzte private Methode %s entfernen"
+
+msgid "Replace deprecated %s by %s"
+msgstr "Veraltetes %s durch %s ersetzen"
+
+msgid "Use CharInSet for \"%s in [...]\""
+msgstr "CharInSet für \"%s in [...]\" verwenden"
+
+msgid "\"absolute\" in the declarations of %s - an alias can read %s; %s"
+msgstr "\"absolute\" in den Deklarationen von %s - ein Alias kann %s lesen; %s"
+
+msgid "\"var\" in the body (line %d) - an inline variable can carry the same name; %s"
+msgstr "\"var\" im Rumpf (Zeile %d) - eine Inline-Variable kann denselben Namen tragen; %s"
+
+msgid "\"with\" in line %d before the call - the new name can mean a member; %s"
+msgstr "\"with\" in Zeile %d vor dem Aufruf - der neue Name kann ein Member meinen; %s"
+
+msgid "base type %s is not declared in this file before the method - override cannot be checked"
+msgstr "der Basistyp %s ist in dieser Datei nicht vor der Methode deklariert - override lässt sich nicht prüfen"
+
+msgid "calls through %s now reach this method - check that it should override"
+msgstr "Aufrufe über %s erreichen jetzt diese Methode - prüfen, ob sie überschreiben soll"
+
+msgid "comment or directive in the type of %s - %s"
+msgstr "Kommentar oder Direktive im Typ von %s - %s"
+
+msgid "compiler directive in %s - an inactive branch can read %s; %s"
+msgstr "Compiler-Direktive in %s - ein inaktiver Zweig kann %s lesen; %s"
+
+msgid "declaration and implementation of %s differ in form"
+msgstr "Deklaration und Implementierung von %s unterscheiden sich in der Form"
+
+msgid "declaration of %s without \";\" before begin"
+msgstr "Deklaration von %s ohne \";\" vor begin"
+
+msgid "header of %s in line %d not readable"
+msgstr "Kopf von %s in Zeile %d nicht lesbar"
+
+msgid "inserts \"%s := %s;\" as the first statement - check whether the missing assignment is a bug"
+msgstr "fügt \"%s := %s;\" als erste Anweisung ein - prüfen, ob die fehlende Zuweisung ein Fehler ist"
+
+msgid "inserts \"Result := %s;\" as the first statement - changes behavior only where Result was undefined"
+msgstr "fügt \"Result := %s;\" als erste Anweisung ein - ändert das Verhalten nur, wo Result undefiniert war"
+
+msgid "line %d does not call \"X.Resume\" exactly once"
+msgstr "Zeile %d ruft \"X.Resume\" nicht genau einmal auf"
+
+msgid "line %d does not name %s exactly once"
+msgstr "Zeile %d nennt %s nicht genau einmal"
+
+msgid "local routine in line %d: %s"
+msgstr "lokale Routine in Zeile %d: %s"
+
+msgid "network path - the quick fix reads no form or include files there; %s"
+msgstr "Netzpfad - die Schnellkorrektur liest dort keine Form- oder Include-Dateien; %s"
+
+msgid "no implementation section - the file is no unit"
+msgstr "kein implementation-Teil - die Datei ist keine Unit"
+
+msgid "same conversion - characters outside the code page are still lost; the cast only makes it visible"
+msgstr "dieselbe Umwandlung - Zeichen außerhalb der Codepage gehen weiter verloren; der Cast macht es nur sichtbar"
+
+msgid "same meaning - %s and %s are declared in this file with the same signature"
+msgstr "gleiche Bedeutung - %s und %s sind in dieser Datei mit derselben Signatur deklariert"
+
+msgid "same meaning - the cast does what the implicit conversion did"
+msgstr "gleiche Bedeutung - der Cast tut, was die implizite Umwandlung tat"
+
+msgid "same meaning - the compiler proved that nothing calls it"
+msgstr "gleiche Bedeutung - der Compiler hat bewiesen, dass nichts sie aufruft"
+
+msgid "same meaning - the method stays a new one beside %s.%s; only the warning goes"
+msgstr "gleiche Bedeutung - die Methode bleibt eine neue neben %s.%s; nur die Warnung verschwindet"
+
+msgid "same meaning - the right side is a literal and the compiler proved that the value is never read"
+msgstr "gleiche Bedeutung - rechts steht ein Literal, und der Compiler hat bewiesen, dass der Wert nie gelesen wird"
+
+msgid "same meaning - the thread was created suspended and is started here for the first time (as SCA113)"
+msgstr "gleiche Bedeutung - der Thread wurde angehalten erzeugt und wird hier zum ersten Mal gestartet (wie SCA113)"
+
+msgid "the assignment does not end with \";\" on line %d - %s"
+msgstr "die Zuweisung endet nicht mit \";\" in Zeile %d - %s"
+
+msgid "the assignment does not stand in the body of a routine"
+msgstr "die Zuweisung steht nicht im Rumpf einer Routine"
+
+msgid "the assignment is the branch of \"%s\" - removing it would change the structure; %s"
+msgstr "die Zuweisung ist der Zweig von \"%s\" - sie zu entfernen änderte die Struktur; %s"
+
+msgid "the call stands in the method %s - a member of the class or its ancestors can carry the new name; %s"
+msgstr "der Aufruf steht in der Methode %s - ein Member der Klasse oder ihrer Vorfahren kann den neuen Namen tragen; %s"
+
+msgid "the declaration of %s (line %d) spans more than the name and a type on one line; %s"
+msgstr "die Deklaration von %s (Zeile %d) ist mehr als Name und Typ auf einer Zeile; %s"
+
+msgid "the declaration of %s in this file is not deprecated - the message means another %s"
+msgstr "die Deklaration von %s in dieser Datei ist nicht deprecated - die Meldung meint ein anderes %s"
+
+msgid "the declaration of %s is not in the body of a class"
+msgstr "die Deklaration von %s steht nicht im Rumpf einer Klasse"
+
+msgid "the deprecation text names no replacement that can be proven here - replace by hand"
+msgstr "der Text der deprecated-Direktive nennt keinen Ersatz, der sich hier beweisen lässt - von Hand ersetzen"
+
+msgid "the message names no local variable"
+msgstr "die Meldung nennt keine lokale Variable"
+
+msgid "the right side is not a literal - a call can have side effects; %s"
+msgstr "rechts steht kein Literal - ein Aufruf kann Nebenwirkungen haben; %s"
+
+msgid "the routine %s around the reported line is no function"
+msgstr "die Routine %s um die gemeldete Zeile ist keine Funktion"

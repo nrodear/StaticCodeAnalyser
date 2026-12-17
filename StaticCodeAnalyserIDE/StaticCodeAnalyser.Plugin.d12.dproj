@@ -102,6 +102,9 @@
         <DCCReference Include="..\SCA.Engine\sources\Common\uAstSpans.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Common\uCollectValues.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Common\uCompatSet.pas"/>
+        <DCCReference Include="..\SCA.Engine\sources\Common\uCompilerMessageParse.pas"/>
+        <DCCReference Include="..\SCA.Engine\sources\Common\uCompilerMessageStore.pas"/>
+        <DCCReference Include="..\SCA.Engine\sources\Common\uCompilerMessageResolve.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Common\uCrashDiag.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Common\uDetectorUtils.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Common\uFindingActions.pas"/>
@@ -409,6 +412,7 @@
         </DCCReference>
         <DCCReference Include="uIDEFindingActionMenu.pas"/>
         <DCCReference Include="uIDEFindingBulb.pas"/>
+        <DCCReference Include="uIDECompilerMessages.pas"/>
         <DCCReference Include="uIDEFindingsPropertiesForm.pas"/>
         <DCCReference Include="uIDELineHighlighter.pas"/>
         <DCCReference Include="uIDEAnnotationOverlay.pas"/>

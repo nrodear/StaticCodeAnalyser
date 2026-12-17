@@ -132,6 +132,28 @@ type
     // `override`' (gleiche Signatur), 'reintroduce' bei 'hides all
     // inherited' (override uebersetzte nicht), sonst '' (Meldung unbekannt).
     class function DirectiveFor(const AMessage: string): string; static;
+
+    // dcc W1010 (uRdxDccFixes, Compiler-Meldungen Stufe 5): die Methode
+    // AMethodName mit Kopf auf ALine verbirgt eine virtuelle Methode des
+    // Basistyps ABase - das hat der Compiler bewiesen. ADirective
+    // 'reintroduce': hinter den Kopf, sobald er auf ALine steht und weder
+    // override noch reintroduce traegt (keine Sperre bei generischem
+    // Vorfahren wie bei SCA149: die stammt aus dem Detektor). 'override':
+    // nur, wenn der Rumpf von ABase in derselben Datei vor ALine steht und
+    // dort eine VIRTUELLE Methode gleichen Namens (virtual, dynamic oder
+    // override) dieselbe Form hat - sonst der Grund. Platz der Direktive
+    // wie SCA149 (DirectiveAnchor), dieselbe Ersetzung (Entscheid E4).
+    class function HiddenVirtual(AMap: TRdxCodeMap; ALine: Integer;
+      const AMethodName, ABase, ADirective: string; out AEdit: TRdxEdit;
+      out AReason: string): Boolean; static;
+
+    // dcc W1000 (uRdxDccFixes): der Routinenkopf, der auf ALine beginnt -
+    // seine Form (class, Kopfwort, Parameterliste ohne Namen, Rueckgabe,
+    // Aufrufkonvention; wie der Vergleich bei SCA149) und die Direktiven
+    // dahinter (klein, 'deprecated' ohne Text). False mit dem Grund.
+    class function HeadShape(AMap: TRdxCodeMap; ALine: Integer;
+      out ASig: TRdxSignature; out AShape: string;
+      out ADirectives: TArray<string>; out AReason: string): Boolean; static;
   end;
 
 // Parameternamen in '(...)' bzw. '[...]' ab AOpen (AClose ')' bzw. ']'):
@@ -1098,6 +1120,97 @@ begin
   AEdit.Expected := ';';
   AEdit.NewText := '; ' + Directive + ';';
   Result := True;
+end;
+
+{ ---- dcc W1010 / W1000 (Compiler-Meldungen Stufe 5) ---- }
+
+// W1010 override: die Formen der VIRTUELLEN Methoden AName im Rumpf der
+// Klasse ab AClass (wie MemberShapes, nur Methoden mit virtual, dynamic
+// oder override - eine statische Methode gleicher Form nimmt kein override).
+function VirtualShapes(AMap: TRdxCodeMap; const AClass: TRdxToken;
+  const AName: string): TArray<string>;
+var
+  T, Prev : TRdxToken;
+  Depth   : Integer;
+  Sig     : TRdxSignature;
+  D       : string;
+begin
+  Result := nil;
+  Depth := 1;
+  Prev := AClass;
+  T := After(AMap, AClass);
+  while (T.Low <> '') and (Depth > 0) do
+  begin
+    Inc(Depth, BodyDepthStep(AMap, T, Prev));
+    if (Depth = 1) and (T.Col = SkipBlanks(AMap.Raw(T.Line), 1))
+       and (ScanSignature(AMap, T.Line, Sig) = smNone)
+       and SameText(Sig.Name, AName) then
+      for D in DirectivesAfter(AMap, Sig.HeaderEnd) do
+        if InList(D, ['virtual', 'dynamic', 'override']) then
+        begin
+          Result := Result + [ShapeOf(AMap, Sig)];
+          Break;
+        end;
+    Prev := T;
+    T := After(AMap, T);
+  end;
+end;
+
+// W1010 override: im Rumpf von ABase (in der Datei vor dem Kopf ASig) eine
+// virtuelle Methode derselben Form? '' oder der Grund.
+function VirtualBaseReason(AMap: TRdxCodeMap; const ABase: string;
+  const ASig: TRdxSignature): string;
+var
+  Cls : TRdxToken;
+  S   : string;
+begin
+  if (ABase = '') or not ClassHeaderBefore(AMap, ASig.Keyword.Line, ABase, Cls) then
+    Exit(_('base type %s is not declared in this file before the method - '
+      + 'override cannot be checked', [ABase]));
+  for S in VirtualShapes(AMap, Cls, ASig.Name) do
+    if S = ShapeOf(AMap, ASig) then
+      Exit('');
+  Result := _('%s has no virtual method %s of the same shape (class, '
+    + 'parameter modifiers, types, return type, calling convention) - check '
+    + 'override by hand', [ABase, ASig.Name]);
+end;
+
+class function TRdxDeclFixes.HiddenVirtual(AMap: TRdxCodeMap; ALine: Integer;
+  const AMethodName, ABase, ADirective: string; out AEdit: TRdxEdit;
+  out AReason: string): Boolean;
+var
+  Sig : TRdxSignature;
+  E   : TRdxToken;
+begin
+  Result := False;
+  AEdit := Default(TRdxEdit);
+  AReason := HeadReason(AMap, ALine, AMethodName, ADirective, Sig);
+  if (AReason = '') and (ADirective = DIRECTIVE_OVERRIDE) then
+    AReason := VirtualBaseReason(AMap, ABase, Sig);
+  if AReason <> '' then Exit;
+  E := DirectiveAnchor(AMap, Sig.HeaderEnd, ADirective);
+  AEdit.Span := TRefactorSpan.Make(SPAN_149, E.Line, E.Col, E.Line, E.EndCol);
+  AEdit.Expected := ';';
+  AEdit.NewText := '; ' + ADirective + ';';
+  Result := True;
+end;
+
+class function TRdxDeclFixes.HeadShape(AMap: TRdxCodeMap; ALine: Integer;
+  out ASig: TRdxSignature; out AShape: string;
+  out ADirectives: TArray<string>; out AReason: string): Boolean;
+begin
+  AShape := '';
+  ADirectives := nil;
+  Result := ReadSignature(AMap, ALine, ASig, AReason)
+    and (ASig.Keyword.Low <> 'property');
+  if not Result then
+  begin
+    if AReason = '' then
+      AReason := DeclMovedReason;
+    Exit;
+  end;
+  AShape := ShapeOf(AMap, ASig);
+  ADirectives := DirectivesAfter(AMap, ASig.HeaderEnd);
 end;
 
 end.

@@ -403,6 +403,10 @@
         <DCCReference Include="uTestHitCacheRepair.pas"/>
         <DCCReference Include="uTestIniComments.pas"/>
         <DCCReference Include="uTestPreIndexSinglePass.pas"/>
+        <DCCReference Include="uTestCompilerMessageParse.pas"/>
+        <DCCReference Include="uTestCompilerMessageStore.pas"/>
+        <DCCReference Include="uTestCompilerMessageActions.pas"/>
+        <DCCReference Include="uTestCompilerMessageResolve.pas"/>
         <None Include="TestProject.dpr"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

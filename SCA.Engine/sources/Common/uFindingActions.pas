@@ -106,6 +106,24 @@ unit uFindingActions;
 //     ContextProviderCount die Kontext-Anbieter.
 //   * Lebensdauer der Aktionsobjekte: wie oben, ein Kontextmenue fragt
 //     einmal je Oeffnen; dazwischen koennen weitere Abfragen laufen.
+//
+// AKTIONEN ZU COMPILER-MELDUNGEN (Editorhilfen fuer Compiler-Meldungen,
+// Stufe 3/4, Entscheid Nico 2026-12-16 E3 "EIGENER KANAL")
+//
+//   * Eine Compiler-Meldung (dcc H2443, W1000 ...) ist KEIN Fund: kein
+//     TLeakFinding, keine TFindingKind, nichts davon in Scan, SARIF,
+//     Baseline, Fundzahlen oder Katalog. Der Host (IDE-Plugin) liest sie
+//     selbst (uIDECompilerMessages) und reicht sie als TCompilerMessageRef
+//     an die Anbieter, die sich mit RegisterCompilerMessage anmelden -
+//     eine dritte Liste neben Fund- und Kontext-Anbietern, dieselben
+//     Tokens, Unregister meldet alle Arten ab.
+//   * Kind setzt der Anbieter: fakFix fuer eine Hilfe (Gluehbirne und
+//     Kontextmenue), fakRefactor fuer einen Eintrag nur im Kontextmenue
+//     ("Warnung hier unterdruecken", E7 MenuOnly). Eine veraltete Meldung
+//     (Stale) bekommt keinen Anbieter - der Host zeigt nur den Hinweis.
+//   * Dieselbe Ersetzung wie eine Hilfe eines SCA-Funds derselben Zeile
+//     steht nur einmal im Menue (E4, uFindingActionMenu.
+//     AppendCompilerMessageActions): verglichen wird EditKey.
 
 interface
 
@@ -143,12 +161,43 @@ type
     // "nicht gesetzt", und eine Umkehr (SafeForKey) haette jeden
     // Anbieter angefasst.
     ChangesBehavior : Boolean;
+    // Kennung der Ersetzung, die Execute vornimmt (Datei, Bereiche, neuer
+    // Text); '' = keine oder unbekannt. Nur zum Vergleich zweier Aktionen:
+    // eine Hilfe zu einer Compiler-Meldung mit derselben Kennung wie eine
+    // Hilfe eines SCA-Funds derselben Zeile erscheint nicht ein zweites
+    // Mal (E4, AppendCompilerMessageActions). reDelphix setzt sie fuer
+    // jede Ersetzung (uRdxActionCore.EditsKey). Hinten angehaengt.
+    EditKey : string;
   end;
 
   // Liefert die Aktionen eines Anbieters zu einem Fund; leer, wenn der
   // Anbieter fuer diesen Fund nichts anzubieten hat.
   TFindingActionProvider = function(
     const AFinding: TLeakFinding): TArray<TFindingAction> of object;
+
+  // Eine Compiler-Meldung an einer Editorzeile (VERTRAG "AKTIONEN ZU
+  // COMPILER-MELDUNGEN" oben) - kein Fund.
+  TCompilerMessageRef = record
+    FileName  : string;          // absoluter Pfad wie TEditorContext.FileName
+    Line      : Integer;         // Zeile JETZT (nach dem Zeilenabgleich), 1-basiert
+    Number    : string;          // 'H2443', 'W1000'
+    Text      : string;          // Meldungstext hinter der Nummer, wie gemeldet
+    // Inhalte in Anfuehrung ('MessageDlg', 'System.UITypes') - nur fuer
+    // deutsche und englische Meldungen (E5); sonst nil und ArgsKnown False:
+    // dann gibt es nur Hilfen, die kein Argument brauchen.
+    Args      : TArray<string>;
+    ArgsKnown : Boolean;
+    // Die Datei hat sich seit dem Lesen geaendert und die Zeile liess sich
+    // nicht sicher wiederfinden: der Host zeigt nur "Meldung veraltet - neu
+    // compilieren" (Line ist dann die gemeldete Zeile), kein Anbieter wird
+    // gefragt.
+    Stale     : Boolean;
+  end;
+
+  // Liefert die Aktionen eines Anbieters zu einer Compiler-Meldung; leer,
+  // wenn er dazu nichts anzubieten hat.
+  TCompilerMessageActionProvider = function(
+    const AMsg: TCompilerMessageRef): TArray<TFindingAction> of object;
 
   // Die Caret-Stelle im Editor, an der der Benutzer das Kontextmenue
   // oeffnet. Zeilen und Spalten sind 1-basiert und zaehlen wie
@@ -174,6 +223,10 @@ type
     // anzubieten, was eine Fund-Aktion schon bietet) und haelt keine
     // Referenz ueber den Aufruf hinaus.
     Findings     : TArray<TLeakFinding>;
+    // Die Compiler-Meldungen der Caret-Zeile (eigener Kanal, s. VERTRAG
+    // "AKTIONEN ZU COMPILER-MELDUNGEN") - wie Findings vom Host gesetzt;
+    // das Menuemodell fragt dafuer RegisterCompilerMessage-Anbieter.
+    CompilerMessages : TArray<TCompilerMessageRef>;
     // Kontext ohne Auswahl und ohne Funde.
     class function At(const AFileName: string;
       ALine, ACol: Integer): TEditorContext; static;
@@ -226,6 +279,18 @@ type
       const AContext: TEditorContext): TArray<TFindingAction>; static;
     // Zahl der Kontext-Anbieter.
     class function ContextProviderCount: Integer; static;
+    // Meldet einen Anbieter fuer Compiler-Meldungen an (eigener Kanal).
+    // Token wie Register; abgemeldet wird mit Unregister.
+    class function RegisterCompilerMessage(
+      AProvider: TCompilerMessageActionProvider): Integer; static;
+    // Alle Aktionen aller Compiler-Meldungs-Anbieter zu AMsg, in
+    // Anmeldereihenfolge, Kind wie vom Anbieter gesetzt. Leer fuer eine
+    // veraltete Meldung (Stale), ohne Datei, Zeile oder Nummer. Wirft, was
+    // ein Anbieter wirft (wie ActionsFor).
+    class function CompilerMessageActionsFor(
+      const AMsg: TCompilerMessageRef): TArray<TFindingAction>; static;
+    // Zahl der Compiler-Meldungs-Anbieter.
+    class function CompilerMessageProviderCount: Integer; static;
   end;
 
 implementation
@@ -244,11 +309,17 @@ type
     Provider : TContextActionProvider;
   end;
 
+  TCompilerEntry = record
+    Token    : Integer;
+    Provider : TCompilerMessageActionProvider;
+  end;
+
 var
   GLock     : TCriticalSection = nil;
   GEntries  : TList<TEntry> = nil;
   GContexts : TList<TContextEntry> = nil;
-  GNext     : Integer = 0;   // ein Zaehler fuer beide Listen
+  GCompilers: TList<TCompilerEntry> = nil;
+  GNext     : Integer = 0;   // ein Zaehler fuer alle Listen
 
 { TEditorContext }
 
@@ -320,7 +391,8 @@ class procedure TFindingActions.Unregister(AToken: Integer);
 var
   i : Integer;
 begin
-  if (GLock = nil) or (GEntries = nil) or (GContexts = nil) then Exit;
+  if (GLock = nil) or (GEntries = nil) or (GContexts = nil)
+     or (GCompilers = nil) then Exit;
   GLock.Enter;
   try
     for i := GEntries.Count - 1 downto 0 do
@@ -329,6 +401,9 @@ begin
     for i := GContexts.Count - 1 downto 0 do
       if GContexts[i].Token = AToken then
         GContexts.Delete(i);
+    for i := GCompilers.Count - 1 downto 0 do
+      if GCompilers[i].Token = AToken then
+        GCompilers.Delete(i);
   finally
     GLock.Leave;
   end;
@@ -448,12 +523,80 @@ begin
   end;
 end;
 
+class function TFindingActions.RegisterCompilerMessage(
+  AProvider: TCompilerMessageActionProvider): Integer;
+var
+  E : TCompilerEntry;
+begin
+  Result := 0;
+  if not Assigned(AProvider) then Exit;
+  if (GLock = nil) or (GCompilers = nil) then Exit;
+  GLock.Enter;
+  try
+    Inc(GNext);
+    E.Token    := GNext;
+    E.Provider := AProvider;
+    GCompilers.Add(E);
+    Result := E.Token;
+  finally
+    GLock.Leave;
+  end;
+end;
+
+class function TFindingActions.CompilerMessageActionsFor(
+  const AMsg: TCompilerMessageRef): TArray<TFindingAction>;
+var
+  Providers : TArray<TCompilerMessageActionProvider>;
+  i, k      : Integer;
+  Part      : TArray<TFindingAction>;
+  Count     : Integer;
+begin
+  Result := nil;
+  if AMsg.Stale or (AMsg.FileName = '') or (AMsg.Line < 1)
+     or (AMsg.Number = '') then Exit;
+  if (GLock = nil) or (GCompilers = nil) then Exit;
+  // Wie ActionsFor: Liste unter dem Lock kopieren, Anbieter ohne Lock rufen.
+  GLock.Enter;
+  try
+    SetLength(Providers, GCompilers.Count);
+    for i := 0 to GCompilers.Count - 1 do
+      Providers[i] := GCompilers[i].Provider;
+  finally
+    GLock.Leave;
+  end;
+  Count := 0;
+  for i := 0 to High(Providers) do
+  begin
+    if not Assigned(Providers[i]) then Continue;
+    Part := Providers[i](AMsg);
+    if Length(Part) = 0 then Continue;
+    SetLength(Result, Count + Length(Part));
+    for k := 0 to High(Part) do
+      Result[Count + k] := Part[k];
+    Inc(Count, Length(Part));
+  end;
+end;
+
+class function TFindingActions.CompilerMessageProviderCount: Integer;
+begin
+  Result := 0;
+  if (GLock = nil) or (GCompilers = nil) then Exit;
+  GLock.Enter;
+  try
+    Result := GCompilers.Count;
+  finally
+    GLock.Leave;
+  end;
+end;
+
 initialization
   GLock     := TCriticalSection.Create;
   GEntries  := TList<TEntry>.Create;
   GContexts := TList<TContextEntry>.Create;
+  GCompilers:= TList<TCompilerEntry>.Create;
 
 finalization
+  FreeAndNil(GCompilers);
   FreeAndNil(GContexts);
   FreeAndNil(GEntries);
   FreeAndNil(GLock);
