@@ -316,7 +316,8 @@ uses
   uTestIniComments in 'uTestIniComments.pas',
   uTestPreIndexSinglePass in 'uTestPreIndexSinglePass.pas',
   uTestCompilerMessageParse in 'uTestCompilerMessageParse.pas',
-  uTestCompilerMessageStore in 'uTestCompilerMessageStore.pas';
+  uTestCompilerMessageStore in 'uTestCompilerMessageStore.pas',
+  uTestCompilerMessageResolve in 'uTestCompilerMessageResolve.pas';
 
 { keep comment here to protect the following conditional from being removed by the IDE when adding a unit }
 {$IFNDEF TESTINSIGHT}

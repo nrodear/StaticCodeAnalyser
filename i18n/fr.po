@@ -7517,3 +7517,23 @@ msgstr "La mémoire du programme peut être endommagée - redémarrez l'analyseu
 
 msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
 msgstr "Live Data Window : le filtre peut atteindre le WHERE SQL - QuotedStr ne fait que doubler les apostrophes ; un serveur qui traite la barre oblique inverse comme caractère d'échappement (p. ex. MySQL) exige davantage - préférer OnFilterRecord"
+
+# --- 2026-12-17: Compiler-Meldungen Stufe 2 - Leser im IDE-Plugin ---
+
+msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
+msgstr "Static Code Analyser n'a pas pu lire les messages du compilateur : %s. L'aide de l'éditeur pour les messages du compilateur reste sans données ; cet avis n'apparaît qu'une fois par session de l'IDE."
+
+msgid "Build tab not found"
+msgstr "onglet « Construire » introuvable"
+
+msgid "message view not found"
+msgstr "fenêtre des messages introuvable"
+
+msgid "Select All or Copy is missing in the message view menu"
+msgstr "Tout sélectionner ou Copier manque dans le menu de la fenêtre des messages"
+
+msgid "nothing was copied"
+msgstr "rien n'a été copié"
+
+msgid "unexpected error (%s)"
+msgstr "erreur inattendue (%s)"

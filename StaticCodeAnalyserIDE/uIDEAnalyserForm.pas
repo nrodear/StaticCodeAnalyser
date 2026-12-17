@@ -710,7 +710,12 @@ procedure ShowAnalyserDockableForm;
 // Gelesen wird genau EINMAL, wenn RegisterAll den Schalter abfragt -
 // beim Paketladen, nie im Zeichenpfad. Ein Umschalten wirkt deshalb erst
 // nach IDE-Neustart; das ist fuer einen Not-Aus die richtige Semantik.
-function UiElementEnabledFromIni(const AName: string): TUiElementEnabledFunc;
+//
+// ADefault gilt, wenn der Schluessel fehlt: True fuer alle Elemente mit
+// Not-Aus; False fuer ein Element, das man erst einschalten muss
+// (CompilerMessages, Editorhilfen fuer Compiler-Meldungen Stufe 2).
+function UiElementEnabledFromIni(const AName: string;
+  ADefault: Boolean = True): TUiElementEnabledFunc;
 
 // Konsistente Titel-Konstruktion fuer alle UI-Stellen (Hover-Overlay,
 // Plugin-Frame-Grid, Properties-Panel, IDE-Messages-View): kombiniert
@@ -6467,7 +6472,8 @@ end;
 // uebersprungen wurde - AddViewMenuItem prueft deshalb GDockableForm.
 // ---------------------------------------------------------------------------
 
-function UiElementEnabledFromIni(const AName: string): TUiElementEnabledFunc;
+function UiElementEnabledFromIni(const AName: string;
+  ADefault: Boolean): TUiElementEnabledFunc;
 // Vertrag steht an der Deklaration.
 //
 // Die Closure captured nur den STRING - keinen IDE-Dienst, kein Objekt.
@@ -6486,7 +6492,7 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := TRepoSettings.QuickReadBool('UI', Key, True);
+      Result := TRepoSettings.QuickReadBool('UI', Key, ADefault);
     end;
 end;
 

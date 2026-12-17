@@ -42,6 +42,7 @@ uses
   uUiElementRegistry,   // das Verzeichnis der UI-Elemente (SCA.SharedUI)
   uIDEAnalyseRunner,    // JoinAllBulkWorkers - Barriere vor dem Abbau (A.4)
   uIDEAnalyserForm,
+  uIDECompilerMessages, // Leser der Compiler-Meldungen (Element CompilerMessages)
   uIDEFindingsPropertiesForm;
 
 const
@@ -88,7 +89,7 @@ var
   // Register, freigegeben in finalization. Sein RegisterAll ist die EINE
   // Stelle, an der die Oberflaeche des Plugins entsteht - die Liste der
   // Elemente steht in uIDEAnalyserForm.AddUiElements (elf) und
-  // AddExpertUiElements unten (vier).
+  // AddExpertUiElements unten (fuenf).
   //
   // Der ABBAU (A.4) laeuft ueber TeardownUiElements: Worker-Join als
   // Barriere, dann UnregisterAll strikt RUECKWAERTS. Gerufen aus
@@ -338,11 +339,31 @@ begin
   RegisterPackageWizard(TStaticCodeAnalyserExpert.Create);
 end;
 
+function CompilerMessagesEnabled: TUiElementEnabledFunc;
+// Element CompilerMessages ist Standard AUS (Editorhilfen fuer Compiler-
+// Meldungen, Stufe 2; Abnehmer erst ab Stufe 3): an mit
+// [UI] Element.CompilerMessages=1 oder - fuer Testinstanzen, ohne die
+// analyser.ini anzufassen - mit SCA_COMPILER_MESSAGES=1 im IDE-Prozess.
+// Eigene Funktion, weil AddExpertUiElements verschachtelte Routinen hat.
+var
+  FromIni : TUiElementEnabledFunc;
+begin
+  FromIni := UiElementEnabledFromIni('CompilerMessages', False);
+  Result :=
+    function: Boolean
+    begin
+      Result := CompilerMessagesForcedByEnvironment
+        or (Assigned(FromIni) and FromIni());
+    end;
+end;
+
 procedure AddExpertUiElements(ARegistry: TUiElementRegistry);
-// Die vier Elemente dieser Unit bzw. der Nachbar-Units, SortKeys in der
+// Die fuenf Elemente dieser Unit bzw. der Nachbar-Units, SortKeys in der
 // am 2026-08-10 gemessenen Reihenfolge hinter den elf Elementen aus
-// uIDEAnalyserForm.AddUiElements (deren Schluessel enden bei 90).
+// uIDEAnalyserForm.AddUiElements (deren Schluessel enden bei 90);
+// CompilerMessages (2026-12-17) davor auf 100.
 const
+  SK_COMPILER_MSGS  = 100;
   SK_FINDINGS_PROPS = 110;
   SK_PACKAGE_WIZARD = 120;
   SK_ABOUT_BOX      = 130;
@@ -358,6 +379,11 @@ const
   end;
 
 begin
+  // Leser der Compiler-Meldungen: IOTACompileNotifier + Hilfsfenster,
+  // haengt an keinem anderen Element. Standard AUS, s. CompilerMessagesEnabled.
+  ARegistry.Add(TDelegatedUiElement.Create('CompilerMessages',
+    SK_COMPILER_MSGS, RegisterCompilerMessages, UnregisterCompilerMessages,
+    CompilerMessagesEnabled()));  // () - die Funktion LIEFERT den Schalter
   // Findings-Properties-Panel: registriert NACH dem WatchMode-Element
   // (SortKey 50), damit GWatchMode schon lebt - der Wrapper-FrameCreated
   // subscribed GWatchMode.SubscribeFindings beim ersten Dock-Open. Die
@@ -382,7 +408,7 @@ end;
 
 procedure Register;
 // Seit A.3 die EINE Stelle, an der die Plugin-Oberflaeche entsteht:
-// fuenfzehn Elemente, sortiert nach SortKey, jedes einzeln gekapselt.
+// sechzehn Elemente, sortiert nach SortKey, jedes einzeln gekapselt.
 // Die Reihenfolge ist die am 2026-08-10 gemessene (Messung 0.5).
 var
   Order : string;
@@ -394,7 +420,7 @@ begin
 
   // Waechter gegen doppeltes BEFUELLEN, nicht nur doppeltes Erzeugen: die
   // IDE ruft Register vertragsgemaess genau einmal pro Paketladen, aber
-  // ein zweiter Aufruf wuerde alle fuenfzehn Elemente erneut adden und
+  // ein zweiter Aufruf wuerde alle sechzehn Elemente erneut adden und
   // registrieren - doppeltes Dockfenster, doppelter Menuepunkt. Der
   // Einzeiler macht aus der Annahme eine Zusicherung; der Protokolleintrag
   // macht den Verstoss sichtbar statt ihn still zu schlucken.

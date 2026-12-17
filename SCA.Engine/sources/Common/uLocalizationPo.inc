@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7523 Zeilen, 363129 Bytes
-  CPoLines_de: array[0..7522] of string = (
+  // i18n\de.po - 7543 Zeilen, 363968 Bytes
+  CPoLines_de: array[0..7542] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7537,7 +7537,27 @@ const
     '# --- 2026-12-16: SCA218 server - QuotedStr hinter OnFilterRecord ---',
     '',
     'msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"',
-    'msgstr "Live Data Window: der Filter kann ins SQL-WHERE gelangen - QuotedStr verdoppelt nur Apostrophe; ein Server, der den Backslash als Escape-Zeichen behandelt (z. B. MySQL), braucht mehr - besser OnFilterRecord"'
+    'msgstr "Live Data Window: der Filter kann ins SQL-WHERE gelangen - QuotedStr verdoppelt nur Apostrophe; ein Server, der den Backslash als Escape-Zeichen behandelt (z. B. MySQL), braucht mehr - besser OnFilterRecord"',
+    '',
+    '# --- 2026-12-17: Compiler-Meldungen Stufe 2 - Leser im IDE-Plugin ---',
+    '',
+    'msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."',
+    'msgstr "Static Code Analyser konnte die Compiler-Meldungen nicht lesen: %s. Die Editorhilfe f'#$00FC'r Compiler-Meldungen bleibt ohne Daten; dieser Hinweis erscheint einmal je IDE-Sitzung."',
+    '',
+    'msgid "Build tab not found"',
+    'msgstr "Reiter \"Erzeugen\" nicht gefunden"',
+    '',
+    'msgid "message view not found"',
+    'msgstr "Meldungsfenster nicht gefunden"',
+    '',
+    'msgid "Select All or Copy is missing in the message view menu"',
+    'msgstr "Alles ausw'#$00E4'hlen oder Kopieren fehlt im Men'#$00FC' des Meldungsfensters"',
+    '',
+    'msgid "nothing was copied"',
+    'msgstr "es wurde nichts kopiert"',
+    '',
+    'msgid "unexpected error (%s)"',
+    'msgstr "unerwarteter Fehler (%s)"'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -7812,8 +7832,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7519 Zeilen, 377529 Bytes
-  CPoLines_fr: array[0..7518] of string = (
+  // i18n\fr.po - 7539 Zeilen, 378405 Bytes
+  CPoLines_fr: array[0..7538] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15332,7 +15352,27 @@ const
     '# --- 2026-12-16: SCA218 server - QuotedStr hinter OnFilterRecord ---',
     '',
     'msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"',
-    'msgstr "Live Data Window : le filtre peut atteindre le WHERE SQL - QuotedStr ne fait que doubler les apostrophes ; un serveur qui traite la barre oblique inverse comme caract'#$00E8're d'''#$00E9'chappement (p. ex. MySQL) exige davantage - pr'#$00E9'f'#$00E9'rer OnFilterRecord"'
+    'msgstr "Live Data Window : le filtre peut atteindre le WHERE SQL - QuotedStr ne fait que doubler les apostrophes ; un serveur qui traite la barre oblique inverse comme caract'#$00E8're d'''#$00E9'chappement (p. ex. MySQL) exige davantage - pr'#$00E9'f'#$00E9'rer OnFilterRecord"',
+    '',
+    '# --- 2026-12-17: Compiler-Meldungen Stufe 2 - Leser im IDE-Plugin ---',
+    '',
+    'msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."',
+    'msgstr "Static Code Analyser n''a pas pu lire les messages du compilateur : %s. L''aide de l'''#$00E9'diteur pour les messages du compilateur reste sans donn'#$00E9'es ; cet avis n''appara'#$00EE't qu''une fois par session de l''IDE."',
+    '',
+    'msgid "Build tab not found"',
+    'msgstr "onglet '#$00AB' Construire '#$00BB' introuvable"',
+    '',
+    'msgid "message view not found"',
+    'msgstr "fen'#$00EA'tre des messages introuvable"',
+    '',
+    'msgid "Select All or Copy is missing in the message view menu"',
+    'msgstr "Tout s'#$00E9'lectionner ou Copier manque dans le menu de la fen'#$00EA'tre des messages"',
+    '',
+    'msgid "nothing was copied"',
+    'msgstr "rien n''a '#$00E9't'#$00E9' copi'#$00E9'"',
+    '',
+    'msgid "unexpected error (%s)"',
+    'msgstr "erreur inattendue (%s)"'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

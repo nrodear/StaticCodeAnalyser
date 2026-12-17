@@ -7521,3 +7521,23 @@ msgstr "Der Speicher des Programms kann beschädigt sein - den Analyser neu star
 
 msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
 msgstr "Live Data Window: der Filter kann ins SQL-WHERE gelangen - QuotedStr verdoppelt nur Apostrophe; ein Server, der den Backslash als Escape-Zeichen behandelt (z. B. MySQL), braucht mehr - besser OnFilterRecord"
+
+# --- 2026-12-17: Compiler-Meldungen Stufe 2 - Leser im IDE-Plugin ---
+
+msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
+msgstr "Static Code Analyser konnte die Compiler-Meldungen nicht lesen: %s. Die Editorhilfe für Compiler-Meldungen bleibt ohne Daten; dieser Hinweis erscheint einmal je IDE-Sitzung."
+
+msgid "Build tab not found"
+msgstr "Reiter \"Erzeugen\" nicht gefunden"
+
+msgid "message view not found"
+msgstr "Meldungsfenster nicht gefunden"
+
+msgid "Select All or Copy is missing in the message view menu"
+msgstr "Alles auswählen oder Kopieren fehlt im Menü des Meldungsfensters"
+
+msgid "nothing was copied"
+msgstr "es wurde nichts kopiert"
+
+msgid "unexpected error (%s)"
+msgstr "unerwarteter Fehler (%s)"

@@ -94,6 +94,7 @@ contains
   uCompatSet in 'sources\Common\uCompatSet.pas',
   uCompilerMessageParse in 'sources\Common\uCompilerMessageParse.pas',
   uCompilerMessageStore in 'sources\Common\uCompilerMessageStore.pas',
+  uCompilerMessageResolve in 'sources\Common\uCompilerMessageResolve.pas',
   uCrashDiag in 'sources\Common\uCrashDiag.pas',
   uDetectorUtils in 'sources\Common\uDetectorUtils.pas',
   uFindingActions in 'sources\Common\uFindingActions.pas',

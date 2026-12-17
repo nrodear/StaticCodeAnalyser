@@ -97,6 +97,7 @@ contains
   uIDEAnalyserForm in 'uIDEAnalyserForm.pas' {AnalyserFrame: TFrame},
   uIDEFindingActionMenu in 'uIDEFindingActionMenu.pas',
   uIDEFindingBulb in 'uIDEFindingBulb.pas',
+  uIDECompilerMessages in 'uIDECompilerMessages.pas',
   uIDEFindingsPropertiesForm in 'uIDEFindingsPropertiesForm.pas',
   uIDELineHighlighter in 'uIDELineHighlighter.pas',
   uIDEAnnotationOverlay in 'uIDEAnnotationOverlay.pas',

@@ -4,12 +4,17 @@ unit uCompilerMessageStore;
 // gelesenen Compiler-Meldungen je Datei. EIGENER KANAL (E3): nichts hiervon
 // erreicht Scan, SARIF, Baseline oder Fundzahlen.
 //
-// Schluessel ist der Dateiname wie gemeldet (das Meldungsfenster nennt nur
-// den Namen), Gross/Klein egal. Die Aufloesung zum Pfad kommt in Stufe 2.
+// Schluessel ist TCompilerMessage.FileName, Gross/Klein egal. Das
+// Meldungsfenster nennt nur den Namen; der Leser im IDE-Plugin (Stufe 2,
+// uCompilerMessageResolve) setzt FileName vor Apply auf den vollen Pfad,
+// wo er sich ueber die Projektmodule aufloesen laesst. Nicht aufgeloeste
+// Dateien bleiben unter ihrem Namen.
 //
 // Regeln aus dem Spike (Konzept, Stufe 0 - Messprotokoll):
 //   - Vollstaendiger Build (fehlerfrei, s. TCompilerOutput.IsCompleteBuild):
 //     ALLE Dateien werden ersetzt. Nicht genannte haben jetzt keine Meldung.
+//     ApplyScoped grenzt "alle" auf die Dateien der uebersetzten Projekte
+//     ein (Projektgruppe: ein Build von A sagt nichts ueber B).
 //   - Sonst (Make, unbekannter Lauf, Build mit E/F-Eintrag): nur genannte
 //     Dateien werden ersetzt, alle anderen bleiben. Ein Make uebersetzt nur
 //     geaenderte Units - "keine Meldung" heisst dort NICHT "sauber". Ein
@@ -49,6 +54,9 @@ type
     FLastRunKind : TCompilerRunKind;
     function GroupByFile(const AMessages: TArray<TCompilerMessage>)
       : TDictionary<string, TCompilerFileMessages>;
+    procedure ForgetScope(const AScope: TArray<string>);
+    procedure Replace(const AOutput: TCompilerOutput;
+      const AHashOf: TCompilerTextHashFunc);
   public
     constructor Create;
     destructor Destroy; override;
@@ -57,6 +65,13 @@ type
     // Dateien gerufen, je Datei einmal.
     procedure Apply(const AOutput: TCompilerOutput;
       const AHashOf: TCompilerTextHashFunc);
+    // Wie Apply, nur vergisst ein vollstaendiger Build nicht alles, sondern
+    // die Eintraege, deren Schluessel in AScope steht (volle Pfade der
+    // Module der uebersetzten Projekte), und alle Eintraege ohne Pfad (nicht
+    // aufgeloest, also keinem Projekt zuzuordnen - sonst blieben sie nach
+    // jedem Build stehen). Make und Build mit E/F wie Apply.
+    procedure ApplyScoped(const AOutput: TCompilerOutput;
+      const AHashOf: TCompilerTextHashFunc; const AScope: TArray<string>);
     // Vergisst alles, z. B. beim Schliessen des Projekts.
     procedure Clear;
     // Meldungen einer Datei auf genau dieser Zeile (1-basiert); leer, wenn
@@ -70,6 +85,9 @@ type
     function TryGetTextHash(const AFileName: string; out AHash: string): Boolean;
     // Zahl der Dateien mit Eintrag.
     function FileCount: Integer;
+    // Schluessel aller Dateien mit Eintrag, sortiert (Gross/Klein egal);
+    // fuer Diagnose-Spur und Stufe 3.
+    function FileNames: TArray<string>;
     // Art des zuletzt uebernommenen Laufs; crkUnknown nach Create/Clear.
     property LastRunKind: TCompilerRunKind read FLastRunKind;
   end;
@@ -77,6 +95,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Generics.Defaults;
 
 constructor TCompilerMessageStore.Create;
@@ -112,13 +131,50 @@ end;
 
 procedure TCompilerMessageStore.Apply(const AOutput: TCompilerOutput;
   const AHashOf: TCompilerTextHashFunc);
+begin
+  if AOutput.IsCompleteBuild then
+    FFiles.Clear;
+  Replace(AOutput, AHashOf);
+end;
+
+procedure TCompilerMessageStore.ApplyScoped(const AOutput: TCompilerOutput;
+  const AHashOf: TCompilerTextHashFunc; const AScope: TArray<string>);
+begin
+  if AOutput.IsCompleteBuild then
+    ForgetScope(AScope);
+  Replace(AOutput, AHashOf);
+end;
+
+procedure TCompilerMessageStore.ForgetScope(const AScope: TArray<string>);
+var
+  InScope : TDictionary<string, Boolean>;
+  Key     : string;
+  Doomed  : TArray<string>;
+begin
+  InScope := TDictionary<string, Boolean>.Create(TIStringComparer.Ordinal);
+  try
+    for Key in AScope do
+      InScope.AddOrSetValue(Key, True);
+    Doomed := nil;
+    for Key in FFiles.Keys do
+      if InScope.ContainsKey(Key) or (ExtractFilePath(Key) = '') then
+        Doomed := Doomed + [Key];
+  finally
+    InScope.Free;
+  end;
+  // Erst sammeln, dann loeschen: waehrend der Aufzaehlung darf sich das
+  // Woerterbuch nicht aendern.
+  for Key in Doomed do
+    FFiles.Remove(Key);
+end;
+
+procedure TCompilerMessageStore.Replace(const AOutput: TCompilerOutput;
+  const AHashOf: TCompilerTextHashFunc);
 var
   Groups : TDictionary<string, TCompilerFileMessages>;
   Entry  : TCompilerFileMessages;
   Stored : TCompilerFileMessages;
 begin
-  if AOutput.IsCompleteBuild then
-    FFiles.Clear;
   Groups := GroupByFile(AOutput.Messages);
   try
     for Entry in Groups.Values do
@@ -179,6 +235,12 @@ end;
 function TCompilerMessageStore.FileCount: Integer;
 begin
   Result := FFiles.Count;
+end;
+
+function TCompilerMessageStore.FileNames: TArray<string>;
+begin
+  Result := FFiles.Keys.ToArray;
+  TArray.Sort<string>(Result, TIStringComparer.Ordinal);
 end;
 
 end.

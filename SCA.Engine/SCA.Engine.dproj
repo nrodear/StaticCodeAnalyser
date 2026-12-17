@@ -117,6 +117,7 @@
         <DCCReference Include="sources\Common\uCompatSet.pas"/>
         <DCCReference Include="sources\Common\uCompilerMessageParse.pas"/>
         <DCCReference Include="sources\Common\uCompilerMessageStore.pas"/>
+        <DCCReference Include="sources\Common\uCompilerMessageResolve.pas"/>
         <DCCReference Include="sources\Common\uCrashDiag.pas"/>
         <DCCReference Include="sources\Common\uDetectorUtils.pas"/>
         <DCCReference Include="sources\Common\uFindingActions.pas"/>
