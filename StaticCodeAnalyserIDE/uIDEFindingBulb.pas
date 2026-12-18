@@ -1624,7 +1624,7 @@ begin
       NowMs);
     // Farbe der Caret-Birne (E1), aus denselben Funden und Meldungen.
     FCaretSev.AddOrSetValue(AEditorWnd, CaretBulbSeverity(Found, Dcc,
-      RegistryFindingProbe, RegistryNumberProbe));
+      RegistryFindingProbe(), RegistryNumberProbe()));
     FProbe.Helps := Length(Found) + Length(Dcc);
     ProbeLap(FProbe, bpFind);
   end;
@@ -1643,7 +1643,7 @@ begin
       Dcc := CompilerMessagesAtEditorLine(AFile, ALine);
       ProbeLap(FProbe, bpDcc);
       FCaretSev.AddOrSetValue(AEditorWnd, CaretBulbSeverity(Found, Dcc,
-        RegistryFindingProbe, RegistryNumberProbe));
+        RegistryFindingProbe(), RegistryNumberProbe()));
     end;
     D.NoteProviderAnswer(HasAvailableFixes(Found, Dcc));
     FProbe.Helps   := Length(Found) + Length(Dcc);
@@ -2003,8 +2003,8 @@ begin
   Store := CompilerMessageStore;
   if Assigned(Store) then
     Msgs := Store.MessagesForFile(AFile);
-  NewMap := BuildBulbLineMap(Found, Msgs, RegistryFindingProbe,
-    RegistryNumberProbe);
+  NewMap := BuildBulbLineMap(Found, Msgs, RegistryFindingProbe(),
+    RegistryNumberProbe());
   OldEntry := nil;
   FFileLines.TryGetValue(Key, OldEntry);
   if Assigned(OldEntry) then
