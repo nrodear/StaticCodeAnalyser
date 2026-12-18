@@ -198,9 +198,28 @@ type
     EndLine  : Integer;
   end;
 
+  // Ein Mausereignis im Editor (Druecken oder Loslassen), zum Erkennen
+  // desselben Klicks: Delphi 13 kennt EditorMouseDown/-Up in zwei Fassungen
+  // (INTACodeEditorEvents und ...370 mit Handled). Ob die IDE fuer einen
+  // Klick eine oder beide ruft, ist ungemessen - gezaehlt wird er einmal.
+  TEditorMouseStamp = record
+    Valid  : Boolean;
+    Down   : Boolean;
+    Button : TMouseButton;
+    X, Y   : Integer;
+    Time   : Integer;      // GetMessageTime der Mausnachricht
+    OnBulb : Boolean;      // der Klick gehoerte der gemalten Birne
+  end;
+
   // WICHTIG: Basisklasse TNotifierObject, NUR INTACodeEditorEvents listen.
-  TFindingEditorEvents = class(TNotifierObject, INTACodeEditorEvents)
+  // Ab Delphi 13 zusaetzlich INTACodeEditorEvents370 (abgeleitet davon):
+  // nur darueber laesst sich ein Klick auf die gemalte Birne schlucken.
+  TFindingEditorEvents = class(TNotifierObject, INTACodeEditorEvents
+    {$IF CompilerVersion >= 37.0}, INTACodeEditorEvents370{$IFEND})
   private
+    // s. TEditorMouseStamp - das letzte Druecken bzw. Loslassen.
+    FLastMouseDown : TEditorMouseStamp;
+    FLastMouseUp   : TEditorMouseStamp;
     // Editor der zuletzt markierte Zeilen gemalt hat — nur dieser Editor
     // bekommt Hover-Behandlung. (Andere Editoren werden ignoriert.)
     FSavedEditor     : TWinControl;
@@ -296,6 +315,18 @@ type
       const Context: INTACodeEditorPaintContext);
     procedure EndPaintCore(const Editor: TWinControl);
     procedure EditorScrolledCore(const Editor: TWinControl);
+    // Beide Fassungen von EditorMouseDown/-Up landen hier (ACanSwallow:
+    // die 370er mit Handled). Erst die gemalte Birne (uIDEFindingBulb),
+    // dann - beim Druecken - der bisherige Weg (MouseDownCore).
+    procedure HandleEditorMouse(const Editor: TWinControl;
+      Button: TMouseButton; Shift: TShiftState; X, Y: Integer;
+      ADown, ACanSwallow: Boolean; var Handled: Boolean);
+    procedure MouseDownCore(const Editor: TWinControl; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    // Gutter-Stufe pgsEndPaint: die gemalte Gluehbirne
+    // (uIDEFindingBulb.FindingBulbPaintGutter), Laufzeit als 'bulb.paint'.
+    procedure PaintBulbStage(const ASegment: TRect;
+      const Context: INTACodeEditorPaintContext);
     procedure DoHoverWatch(Sender: TObject);
     // Feuert einmal, wenn die Scroll-Bewegung steht.
     procedure DoScrollSettled(Sender: TObject);
@@ -348,9 +379,19 @@ type
     procedure EditorResized(const Editor: TWinControl);
     procedure EditorElided(const Editor: TWinControl; const LogicalLineNum: Integer);
     procedure EditorUnElided(const Editor: TWinControl; const LogicalLineNum: Integer);
-    procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); overload;
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
-    procedure EditorMouseUp(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure EditorMouseUp(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); overload;
+    {$IF CompilerVersion >= 37.0}
+    // INTACodeEditorEvents370 (Delphi 13): Klick schluckbar. Tasten und
+    // Caret-Ereignisse fordert AllowedEvents nicht an (kein
+    // cevKeyboardEvents) - die drei Rueckrufe sind leer.
+    procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer; var Handled: Boolean); overload;
+    procedure EditorMouseUp(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer; var Handled: Boolean); overload;
+    procedure EditorKeyDown(const Editor: TWinControl; Key: Word; Shift: TShiftState; var Handled: Boolean);
+    procedure EditorKeyUp(const Editor: TWinControl; Key: Word; Shift: TShiftState; var Handled: Boolean);
+    procedure EditorSetCaretPos(const Editor: TWinControl; X, Y: Integer);
+    {$IFEND}
     procedure BeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
     procedure EndPaint(const Editor: TWinControl);
     // Streifen + Infobar einer markierten Zeile - aus PaintLine gezogen.
@@ -3055,7 +3096,14 @@ begin
   // pgsAnnotate ist die vom Editor dafuer vorgesehene Stufe - Lesezeichen,
   // Haltepunkte, Zeilennummern und der Faltbereich haben ihre eigenen und
   // bleiben unangetastet.
-  Result := [pgsAnnotate];
+  // pgsEndPaint (2026-12-18): die gemalte Gluehbirne. Sie sitzt im Gutter
+  // rechtsbuendig vor dem Code - dort, wo der Editor in seinen eigenen
+  // Stufen Faltmarken und Aenderungsbalken malt. Erst NACH allen Stufen
+  // gemalt liegt sie obenauf (Vorbild DelphiColorPreview, Konzept
+  // GluehbirneAnzeige 3.2). Immer angefordert, auch im Fensterweg: ob die
+  // IDE diese Menge je Ereignis oder nur beim Anmelden liest, ist
+  // ungemessen, und ohne Birne kostet der Aufruf einen Laengenvergleich.
+  Result := [pgsAnnotate, pgsEndPaint];
 end;
 
 function TFindingEditorEvents.UIOptions: TCodeEditorUIOptions;
@@ -3109,7 +3157,112 @@ begin
   if FLastPaintedFile = '' then Exit;
   GHighlighter.ForgetLineSnapshots(FLastPaintedFile);
 end;
+// Derselbe Klick (s. TEditorMouseStamp)? Zeit der Mausnachricht, Taste,
+// Lage und Richtung gleich.
+function SameMouseStamp(const AStamp: TEditorMouseStamp; ADown: Boolean;
+  AButton: TMouseButton; X, Y, ATime: Integer): Boolean;
+begin
+  Result := AStamp.Valid and (AStamp.Down = ADown)
+    and (AStamp.Button = AButton) and (AStamp.X = X) and (AStamp.Y = Y)
+    and (AStamp.Time = ATime);
+end;
+
+procedure TFindingEditorEvents.HandleEditorMouse(const Editor: TWinControl;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer;
+  ADown, ACanSwallow: Boolean; var Handled: Boolean);
+// Die gemalte Birne zuerst: trifft der Klick sie, gehoert er ihr (Menue,
+// verzoegert - uIDEFindingBulb), und in Delphi 13 nimmt Handled ihn dem
+// Editor. Sonst laeuft beim Druecken der bisherige Weg (Overlay,
+// Text-Hint). Ruft die IDE beide Fassungen fuer denselben Klick, zaehlt
+// nur die erste; die zweite schluckt hoechstens noch, wenn er der Birne
+// gehoerte.
+var
+  Stamp : TEditorMouseStamp;
+  Prev  : TEditorMouseStamp;
+begin
+  if ADown then
+    Prev := FLastMouseDown
+  else
+    Prev := FLastMouseUp;
+  Stamp.Valid  := True;
+  Stamp.Down   := ADown;
+  Stamp.Button := Button;
+  Stamp.X      := X;
+  Stamp.Y      := Y;
+  Stamp.Time   := GetMessageTime;
+  Stamp.OnBulb := False;
+  if SameMouseStamp(Prev, ADown, Button, X, Y, Stamp.Time) then
+  begin
+    if Prev.OnBulb and ACanSwallow then
+      Handled := True;
+    Exit;
+  end;
+  // Wirft nicht (ausser Stapel/EAbort, s. uIDEFindingBulb).
+  Stamp.OnBulb := FindingBulbMouse(Editor, Button, X, Y, ADown, ACanSwallow);
+  if ADown then
+    FLastMouseDown := Stamp
+  else
+    FLastMouseUp := Stamp;
+  if Stamp.OnBulb then
+  begin
+    if ACanSwallow then
+      Handled := True;
+    Exit;
+  end;
+  if ADown then
+    MouseDownCore(Editor, Button, Shift, X, Y);
+end;
+
 procedure TFindingEditorEvents.EditorMouseDown(const Editor: TWinControl;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  Handled : Boolean;
+begin
+  Handled := False;
+  HandleEditorMouse(Editor, Button, Shift, X, Y, True, False, Handled);
+end;
+
+procedure TFindingEditorEvents.EditorMouseUp(const Editor: TWinControl;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  Handled : Boolean;
+begin
+  Handled := False;
+  HandleEditorMouse(Editor, Button, Shift, X, Y, False, False, Handled);
+end;
+
+{$IF CompilerVersion >= 37.0}
+procedure TFindingEditorEvents.EditorMouseDown(const Editor: TWinControl;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer;
+  var Handled: Boolean);
+begin
+  HandleEditorMouse(Editor, Button, Shift, X, Y, True, True, Handled);
+end;
+
+procedure TFindingEditorEvents.EditorMouseUp(const Editor: TWinControl;
+  Button: TMouseButton; Shift: TShiftState; X, Y: Integer;
+  var Handled: Boolean);
+begin
+  HandleEditorMouse(Editor, Button, Shift, X, Y, False, True, Handled);
+end;
+
+procedure TFindingEditorEvents.EditorKeyDown(const Editor: TWinControl;
+  Key: Word; Shift: TShiftState; var Handled: Boolean);
+begin
+end;
+
+procedure TFindingEditorEvents.EditorKeyUp(const Editor: TWinControl;
+  Key: Word; Shift: TShiftState; var Handled: Boolean);
+begin
+end;
+
+procedure TFindingEditorEvents.EditorSetCaretPos(const Editor: TWinControl;
+  X, Y: Integer);
+begin
+end;
+{$IFEND}
+
+procedure TFindingEditorEvents.MouseDownCore(const Editor: TWinControl;
   Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 // Click-Trigger fuer das Annotation-Overlay wenn die User-Option
 // ShowOnHover deaktiviert ist (Default). Linksklick auf eine markierte
@@ -3152,7 +3305,6 @@ begin
   end;
   ShowOverlayForLine(HitLine);
 end;
-procedure TFindingEditorEvents.EditorMouseUp(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); begin end;
 procedure TFindingEditorEvents.PaintGutter(const Rect: TRect;
   const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean;
@@ -3174,6 +3326,26 @@ begin
     if not BeforeEvent then
       Inc(FPerfGutters);
   end;
+end;
+
+procedure TFindingEditorEvents.PaintBulbStage(const ASegment: TRect;
+  const Context: INTACodeEditorPaintContext);
+// Dieselbe Malrunde wie die Fundmarken (BeginPaint..EndPaint, derselbe
+// Notifier): die Birne ist eine weitere Dekoration der Caret-Zeile. Ohne
+// gemalte Birne kostet der Aufruf einen Laengenvergleich; die Zeit steckt
+// ohnehin in 'paint.own' (PaintGutter), 'bulb.paint' nennt sie einzeln.
+var
+  T0 : Int64;
+begin
+  if not Assigned(Context) then Exit;
+  if not FPerfOn then
+  begin
+    FindingBulbPaintGutter(Context, ASegment);
+    Exit;
+  end;
+  T0 := EditorPerfStamp;
+  if FindingBulbPaintGutter(Context, ASegment) then
+    EditorPerfEventUs('bulb.paint', EditorPerfUs(T0, EditorPerfStamp));
 end;
 
 procedure TFindingEditorEvents.PaintGutterCore(const Rect: TRect;
@@ -3199,6 +3371,11 @@ var
   CapR : TRect;
 begin
   if BeforeEvent then Exit;
+  if Stage = pgsEndPaint then
+  begin
+    PaintBulbStage(Rect, Context);
+    Exit;
+  end;
   if Stage <> pgsAnnotate then Exit;
   if not Assigned(GHighlighter) then Exit;
   if not Assigned(Context) then Exit;
@@ -4208,6 +4385,7 @@ begin
         L.Add('elements' + Els);
         L.Add('overlay text_only=' + IntToStr(Ord(GTextOnlyHint))
           + ' show_on_hover=' + IntToStr(Ord(GShowOnHover)));
+        L.Add('bulb mode=' + FindingBulbModeName);
       finally
         Ini.Free;
       end;
