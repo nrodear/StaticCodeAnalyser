@@ -50,6 +50,10 @@ type
     [Test] procedure RuleWithoutHelp_DiagnosisThenSuppress;
     [Test] procedure UsesLine_WithoutProjectUnits_Skipped;
     [Test] procedure FindingDiagnosis_NonPascalAndNoLine;
+    // Vorab-Frage der Gluehbirne "immer an" (2026-12-18): billig, und ja
+    // fuer jede Art, fuer die ein Rezept eine Hilfe (fakFix) liefern kann.
+    [Test] procedure MayOfferFix_KindsWithHelpRecipe;
+    [Test] procedure MayOfferFix_NoHelp_NonPascal_NoLine;
     [Test] procedure TextMsg_TooLongForEditor;
     [Test] procedure FindingActionOf_MapsEveryField;
     [Test] procedure Records_FieldsPinned;
@@ -581,6 +585,61 @@ begin
   F := TLeakFinding.New('t.pas', '', 3, 'x', fkLongMethod);
   try
     Assert.AreEqual('', TRdxActionCore.FindingDiagnosis(F));
+  finally
+    F.Free;
+  end;
+end;
+
+procedure TTestRdxActionCore.MayOfferFix_KindsWithHelpRecipe;
+var
+  i : Integer;
+  K : TFindingKind;
+  F : TLeakFinding;
+begin
+  // Jede Zeile der Hilfe-Tabelle, Format() aus Verkettung (fixMode auto),
+  // die Vorlage SCA003 (assisted) und SCA165 (Marker entfernen).
+  for i := 0 to TRdxFixTable.RowCount - 1 do
+  begin
+    K := TRdxFixTable.Row(i).Kind;
+    F := TLeakFinding.New('t.pas', '', 3, 'x', K);
+    try
+      Assert.IsTrue(TRdxActionCore.MayOfferFix(F), KindName(K));
+    finally
+      F.Free;
+    end;
+  end;
+  for K in [fkConcatToFormat, fkSQLInjection, fkUnusedSuppression] do
+  begin
+    F := TLeakFinding.New('C:\p\uA.PAS', '', 3, 'x', K);
+    try
+      Assert.IsTrue(TRdxActionCore.MayOfferFix(F), KindName(K));
+    finally
+      F.Free;
+    end;
+  end;
+end;
+
+procedure TTestRdxActionCore.MayOfferFix_NoHelp_NonPascal_NoLine;
+var
+  F : TLeakFinding;
+begin
+  Assert.IsFalse(TRdxActionCore.MayOfferFix(nil), 'nil');
+  // Keine Hilfe fuer SCA zu langer Methode (wie RuleWithoutHelp_...).
+  F := TLeakFinding.New('t.pas', 'Foo', 3, 'x', fkLongMethod);
+  try
+    Assert.IsFalse(TRdxActionCore.MayOfferFix(F), 'fkLongMethod');
+  finally
+    F.Free;
+  end;
+  F := TLeakFinding.New('Form1.dfm', '', 3, 'x', fkSQLInjection);
+  try
+    Assert.IsFalse(TRdxActionCore.MayOfferFix(F), 'kein Pascal-Quelltext');
+  finally
+    F.Free;
+  end;
+  F := TLeakFinding.New('t.pas', '', 0, 'x', fkSQLInjection);
+  try
+    Assert.IsFalse(TRdxActionCore.MayOfferFix(F), 'ohne Zeile');
   finally
     F.Free;
   end;

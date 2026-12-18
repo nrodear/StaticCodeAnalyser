@@ -258,6 +258,7 @@
         <DCCReference Include="uTestFixArgs.pas"/>
         <DCCReference Include="uTestFindingKeyPolicy.pas"/>
         <DCCReference Include="uTestBulbDecision.pas"/>
+        <DCCReference Include="uTestBulbLineMap.pas"/>
         <DCCReference Include="uTestFindingSourcePick.pas"/>
         <DCCReference Include="uTestProjectFileNav.pas"/>
         <DCCReference Include="uTestFindingFileIndex.pas"/>

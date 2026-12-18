@@ -5468,33 +5468,39 @@ begin
     NextFindingsGeneration);
 end;
 
-function FindingsAtEditorLine(const AFile: string;
-  ALine: Integer): TArray<TLeakFinding>;
-// Funde, deren Bereich (Ankerzeile bis SpanEnd, gedeckelt auf
-// MAX_SPAN_LINES wie beim Highlighter) die Zeile einschliesst. Je Datei
-// aus EINER Quelle, der juengeren - die Regel ist PickFindingSource
-// (uFindingSourcePick, getestet; Review reDelphiX nach Bereichen
-// 2026-10-10, Minor 19): das Dock, wenn es Funde dieser Datei haelt und
-// nicht aelter ist als der letzte Silent-Lauf auf ihr, sonst die Kopien
-// dieses Laufs.
+// Die Funde, aus denen Kontextmenue und Gluehbirne fuer die Editor-Datei
+// AFile waehlen: je Datei aus EINER Quelle, der juengeren - die Regel ist
+// PickFindingSource (uFindingSourcePick, getestet; Review reDelphiX nach
+// Bereichen 2026-10-10, Minor 19): das Dock, wenn es Funde dieser Datei
+// haelt und nicht aelter ist als der letzte Silent-Lauf auf ihr, sonst die
+// Kopien dieses Laufs. nil ohne Quelle. Die Liste gehoert der Quelle und
+// kann Funde anderer Dateien mit demselben Schluessel enthalten (der
+// Aufrufer prueft SameFindingFile). AFileKey: AFile wie der Highlighter ihn
+// vergleicht. AStamp benennt Quelle, Generation, Liste und Zahl - aendert
+// sich einer davon (neuer Scan, Watch- oder Silent-Lauf), aendert sich der
+// Stempel (Gluehbirne "immer an", 2026-12-18).
 //
-// Die Regel je Fund (Pfad, Bereich, Doppelte) steht seit Charge P (P6,
-// 2026-10-25) in uFindingFileIndex.FindingsAtLine (getestet). Das Dock
-// fragt nicht mehr linear ueber ALLE Funde, sondern nur die seiner Datei
-// (Frame.FFileIndex, neu gebaut nach jedem Schreiben von FAllFindings) -
-// gleiche Funde, gleiche Reihenfolge.
+// Seit Charge P (P6, 2026-10-25) fragt das Dock nicht mehr linear ueber
+// ALLE Funde, sondern nur die seiner Datei (Frame.FFileIndex, neu gebaut
+// nach jedem Schreiben von FAllFindings) - gleiche Funde, gleiche
+// Reihenfolge.
+function EditorFindingCandidates(const AFile: string; out AFileKey: string;
+  out AStamp: string): TList<TLeakFinding>;
 var
   Frame    : TAnalyserFrame;
   State    : TFindingSourceState;
   FileGen  : UInt64;
-  FileKey  : string;   // AFile wie der Highlighter ihn vergleicht
   Silent   : TEditorFindingsCopy;
   DockIdx  : TFindingFileIndex;
+  Tag      : string;
+  Gen      : UInt64;
+  Count    : Integer;
 begin
-  Result  := nil;
-  Frame   := nil;
-  DockIdx := nil;
-  FileKey := NormalizePathForKey(AFile);
+  Result   := nil;
+  AStamp   := '-';
+  Frame    := nil;
+  DockIdx  := nil;
+  AFileKey := NormalizePathForKey(AFile);
   if Assigned(GDockableForm) then
     Frame := GDockableForm.Frame;
   State := Default(TFindingSourceState);
@@ -5505,25 +5511,78 @@ begin
     DockIdx := Frame.FFileIndex;
     DockIdx.Sync(Frame.FAllFindings,
       FindingsStampOf(Frame.FFindingsGen, Frame.FFileGens));
-    State.DockHasFile := DockIdx.HasFile(AFile, FileKey);
+    State.DockHasFile := DockIdx.HasFile(AFile, AFileKey);
     FileGen := 0;
     if Assigned(Frame.FFileGens) then
-      Frame.FFileGens.TryGetValue(FileKey, FileGen);
+      Frame.FFileGens.TryGetValue(AFileKey, FileGen);
     State.DockGen := DockGenerationFor(Frame.FFindingsGen, FileGen);
   end;
   Silent := nil;
-  if Assigned(GEditorFindings) and GEditorFindings.TryGet(FileKey, Silent) then
+  if Assigned(GEditorFindings) and GEditorFindings.TryGet(AFileKey, Silent) then
   begin
     State.SilentHasFile := True;
     State.SilentGen     := Silent.Gen;
   end;
   case PickFindingSource(State) of
-    fsDock:   Result := FindingsAtLine(DockIdx.Candidates(FileKey), AFile,
-                FileKey, ALine, MAX_SPAN_LINES);
-    fsSilent: Result := FindingsAtLine(Silent.Items, AFile, FileKey, ALine,
-                MAX_SPAN_LINES);
+    fsDock:
+      begin
+        Result := DockIdx.Candidates(AFileKey);
+        Tag    := 'd';
+        Gen    := State.DockGen;
+      end;
+    fsSilent:
+      begin
+        Result := Silent.Items;
+        Tag    := 's';
+        Gen    := State.SilentGen;
+      end;
   else
-    ;   // fsNone: keine Quelle fuer diese Datei - keine Funde
+    Exit;   // fsNone: keine Quelle fuer diese Datei - keine Funde
+  end;
+  Count := 0;
+  if Assigned(Result) then
+    Count := Result.Count;
+  AStamp := Tag + UIntToStr(Gen) + ':'
+    + IntToHex(UInt64(NativeUInt(Result)), 8) + ':' + IntToStr(Count);
+end;
+
+function FindingsAtEditorLine(const AFile: string;
+  ALine: Integer): TArray<TLeakFinding>;
+// Funde, deren Bereich (Ankerzeile bis SpanEnd, gedeckelt auf
+// MAX_SPAN_LINES wie beim Highlighter) die Zeile einschliesst, aus der
+// Quelle von EditorFindingCandidates. Die Regel je Fund (Pfad, Bereich,
+// Doppelte) steht in uFindingFileIndex.FindingsAtLine (getestet).
+var
+  FileKey : string;
+  Stamp   : string;
+begin
+  Result := FindingsAtLine(EditorFindingCandidates(AFile, FileKey, Stamp),
+    AFile, FileKey, ALine, MAX_SPAN_LINES);
+end;
+
+function FindingsOfEditorFile(const AFile: string; AWithFindings: Boolean;
+  out AStamp: string): TArray<TLeakFinding>;
+// Gluehbirne "immer an" (2026-12-18): alle Funde der Datei aus derselben
+// Quelle wie FindingsAtEditorLine und der Stempel dieser Quelle;
+// AWithFindings False: nur der Stempel (der Takt fragt so, ob neu zu
+// rechnen ist).
+var
+  FileKey : string;
+  Cands   : TList<TLeakFinding>;
+  Found   : TList<TLeakFinding>;
+  F       : TLeakFinding;
+begin
+  Result := nil;
+  Cands := EditorFindingCandidates(AFile, FileKey, AStamp);
+  if not AWithFindings or not Assigned(Cands) then Exit;
+  Found := TList<TLeakFinding>.Create;
+  try
+    for F in Cands do
+      if Assigned(F) and SameFindingFile(F.FileName, AFile, FileKey) then
+        Found.Add(F);
+    Result := Found.ToArray;
+  finally
+    Found.Free;
   end;
 end;
 
@@ -6698,7 +6757,7 @@ end;
 // Dock-Fenster noch die Kopien des Silent-Laufs.
 procedure RegisterEditorBulb;
 begin
-  RegisterFindingBulb(FindingsAtEditorLine);
+  RegisterFindingBulb(FindingsAtEditorLine, FindingsOfEditorFile);
 end;
 
 // Element EditorContextActions (Charge B, V2/F7): nur ein Schalter, den

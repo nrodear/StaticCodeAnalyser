@@ -125,6 +125,10 @@ type
   public
     // Gibt es zu ANumber eine Hilfe (Tabelle oder $WARN-Bezeichner)?
     class function Handles(const ANumber: string): Boolean; static;
+    // Gibt es zu ANumber eine HILFE aus der Tabelle (fakFix, Gluehbirne)?
+    // Anders als Handles ohne das Unterdruecken ($WARN), das nur im
+    // Kontextmenue steht (E7) - die Vorab-Frage der Birne "immer an".
+    class function HasHelp(const ANumber: string): Boolean; static;
     // Braucht die Hilfe zu ANumber den geparsten Quelltext (TSourcePlaces)?
     class function NeedsPlaces(const ANumber: string): Boolean; static;
     // Braucht die Hilfe zu ANumber die Argumente der Meldung (E5)?
@@ -1255,6 +1259,11 @@ end;
 class function TRdxDccFixes.Handles(const ANumber: string): Boolean;
 begin
   Result := (RowOf(ANumber) >= 0) or (WarnIdentOf(ANumber) <> '');
+end;
+
+class function TRdxDccFixes.HasHelp(const ANumber: string): Boolean;
+begin
+  Result := RowOf(ANumber) >= 0;
 end;
 
 class function TRdxDccFixes.NeedsPlaces(const ANumber: string): Boolean;

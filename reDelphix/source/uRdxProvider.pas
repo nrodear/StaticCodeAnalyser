@@ -134,6 +134,7 @@ type
     FToken       : Integer;
     FContextToken: Integer;          // Kontext-Anbieter (Charge B), 0 = ab
     FCompilerToken: Integer;         // Compiler-Meldungen (dcc Stufe 4), 0 = ab
+    FProbeToken  : Integer;          // Vorab-Fragen der Birne "immer an", 0 = ab
     // Die Zeilen der zuletzt gelesenen Datei samt geteilter Code-Sicht
     // (Charge P5, s. SharedLines): Name, Herkunft und Text, aus dem sie
     // entstanden, und der Aenderungszaehler der Zeilen, als sie entstanden
@@ -209,6 +210,11 @@ type
     // ohne Hilfe zeigt nichts.
     function ProvideCompilerMessage(
       const AMsg: TCompilerMessageRef): TArray<TFindingAction>;
+    // Vorab-Fragen fuer die Gluehbirne "immer an" (TFindingActions.
+    // RegisterHelpProbe): billig, ohne Text - TRdxActionCore.MayOfferFix
+    // bzw. TRdxDccFixes.HasHelp.
+    function ProbeFinding(const AFinding: TLeakFinding): Boolean;
+    function ProbeCompiler(const ANumber: string): Boolean;
   public
     // Create baut die Scope-Tabelle und den Kern (Rezeptlisten,
     // Quellstellen-Dienst); Destroy meldet ab (UnregisterAtHost) und gibt
@@ -248,6 +254,7 @@ uses
   uRdxText,         // _(): in die reDelphix-Sprache, nie uLocalization (E29)
   uRdxFixTable,     // ContextCaption: Menuetexte der Code-Aktionen
   uRdxContextRunner, // Code-Aktionen ohne Fund am Caret (Charge B)
+  uRdxDccFixes,     // HasHelp: Vorab-Frage zu Compiler-Meldungen
   uRdxEditor,
   uRdxLog;          // Protokoll: DebugView + %TEMP%\reDelphix.log
 
@@ -340,6 +347,9 @@ begin
   if FCompilerToken = 0 then
     FCompilerToken := TFindingActions.RegisterCompilerMessage(
       ProvideCompilerMessage);
+  if FProbeToken = 0 then
+    FProbeToken := TFindingActions.RegisterHelpProbe(ProbeFinding,
+      ProbeCompiler);
   RdxLog('registriert, Token %d, Anbieter gesamt %d, Scope-Tabelle %d '
     + 'Eintraege aus %s',
     [FToken, TFindingActions.ProviderCount, FScopes.Count, FScopes.Source]);
@@ -363,6 +373,11 @@ begin
   begin
     TFindingActions.Unregister(FCompilerToken);
     FCompilerToken := 0;
+  end;
+  if FProbeToken <> 0 then
+  begin
+    TFindingActions.Unregister(FProbeToken);
+    FProbeToken := 0;
   end;
 end;
 
@@ -521,6 +536,16 @@ begin
   end;
   for Entry in Entries do
     AddEntry(Result, Entry);
+end;
+
+function TRdxProvider.ProbeFinding(const AFinding: TLeakFinding): Boolean;
+begin
+  Result := TRdxActionCore.MayOfferFix(AFinding);
+end;
+
+function TRdxProvider.ProbeCompiler(const ANumber: string): Boolean;
+begin
+  Result := TRdxDccFixes.HasHelp(ANumber);
 end;
 
 function TRdxProvider.ProvideCompilerMessage(

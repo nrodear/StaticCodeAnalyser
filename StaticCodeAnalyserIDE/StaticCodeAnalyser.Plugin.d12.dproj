@@ -374,6 +374,7 @@
         <DCCReference Include="..\SCA.SharedUI\sources\uAnalyserTheme.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uAppTheme.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uBulbDecision.pas"/>
+        <DCCReference Include="..\SCA.SharedUI\sources\uBulbLineMap.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uEditorBulbButton.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uEditorBulbGeometry.pas"/>
         <DCCReference Include="..\SCA.SharedUI\sources\uEditorContextModel.pas"/>

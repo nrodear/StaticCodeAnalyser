@@ -37,6 +37,9 @@ type
     [Test] procedure MessageWithoutFile_NotStored;
     [Test] procedure Clear_EmptiesStoreAndRunKind;
     [Test] procedure MessagesForFile_ReturnsCopy;
+    // Gluehbirne "immer an" (2026-12-18): jede Aenderung zaehlt weiter,
+    // Abfragen nicht.
+    [Test] procedure Generation_CountsChangesOnly;
   end;
 
 implementation
@@ -213,6 +216,31 @@ begin
   Got := FStore.MessagesForFile('uDccSub.pas');
   Got[0].Number := 'X0000';
   Assert.AreEqual('W1035', FStore.MessagesForFile('uDccSub.pas')[0].Number);
+end;
+
+procedure TTestCompilerMessageStore.Generation_CountsChangesOnly;
+var
+  G : Cardinal;
+begin
+  Assert.AreEqual<Cardinal>(0, FStore.Generation, 'neu: 0');
+  ApplyText(DccSpikeMakeSubText('dcc32'));
+  G := FStore.Generation;
+  Assert.AreNotEqual<Cardinal>(0, G, 'Apply zaehlt');
+  FStore.MessagesForFile('uDccSub.pas');
+  FStore.MessagesFor('uDccSub.pas', 1);
+  FStore.FileNames;
+  Assert.AreEqual<Cardinal>(G, FStore.Generation, 'Abfragen zaehlen nicht');
+  FStore.NoteText('uDccSub.pas', 'unit uDccSub;');
+  Assert.AreNotEqual<Cardinal>(G, FStore.Generation, 'NoteText zaehlt');
+  G := FStore.Generation;
+  FStore.NoteText('unbekannt.pas', 'x');
+  Assert.AreEqual<Cardinal>(G, FStore.Generation,
+    'NoteText ohne Eintrag aendert nichts');
+  FStore.ApplyScoped(ParseCompilerOutput(DccSpikeMakeSubText('dcc32')), nil, nil);
+  Assert.AreNotEqual<Cardinal>(G, FStore.Generation, 'ApplyScoped zaehlt');
+  G := FStore.Generation;
+  FStore.Clear;
+  Assert.AreNotEqual<Cardinal>(G, FStore.Generation, 'Clear zaehlt');
 end;
 
 initialization

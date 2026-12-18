@@ -124,6 +124,27 @@ unit uFindingActions;
 //   * Dieselbe Ersetzung wie eine Hilfe eines SCA-Funds derselben Zeile
 //     steht nur einmal im Menue (E4, uFindingActionMenu.
 //     AppendCompilerMessageActions): verglichen wird EditKey.
+//
+// VORAB-FRAGE "KANN ES HIER HILFEN GEBEN?" (Gluehbirne immer an,
+// Entscheide Nico 2026-12-18 E2)
+//
+//   * Die Gluehbirne steht im Editor auf JEDER sichtbaren Zeile, deren Fund
+//     oder Compiler-Meldung eine Hilfe haben KANN - nicht nur auf der
+//     Caret-Zeile. Die Anbieter selbst zu fragen (ActionsFor ...) ist dafuer
+//     zu teuer: reDelphix parst dabei die Datei. Deshalb eine zweite, billige
+//     Frage: ein Anbieter meldet mit RegisterHelpProbe zwei Pruefungen an,
+//     die nur Regel/Art, Datei-Endung bzw. Meldungsnummer ansehen (kein
+//     Text, kein Parse). Eine darf nil sein.
+//   * Die Antwort ist eine OBERGRENZE: True heisst "kann eine Hilfe
+//     (fakFix) haben", nicht "hat jetzt eine". Die genaue Antwort gibt erst
+//     das Menue beim Klick; steht dort keine Hilfe, ist das hingenommen.
+//   * Ein Anbieter OHNE Vorab-Frage zaehlt fuer "immer an" nicht - seine
+//     Hilfen zeigt die Birne weiter nur auf der Caret-Zeile (dort fragt sie
+//     wie bisher die Anbieter selbst). "Im Zweifel ja" waere fuer jeden
+//     fremden Anbieter eine Birne auf jeder Fundzeile.
+//   * Generation aendert sich bei JEDER An- und Abmeldung (alle Arten): der
+//     Host merkt sich seine Vorab-Antworten je Datei und rechnet sie neu,
+//     wenn sich die Generation aendert.
 
 interface
 
@@ -248,6 +269,13 @@ type
   TContextActionProvider = function(
     const AContext: TEditorContext): TArray<TFindingAction> of object;
 
+  // Vorab-Fragen (VERTRAG "VORAB-FRAGE" oben): True, wenn der Anbieter zu
+  // diesem Fund bzw. zu dieser Meldungsnummer ('W1000') eine Hilfe haben
+  // KANN. Billig: kein Text, kein Parse, nie eine Ausnahme fuer gewoehnliche
+  // Eingaben.
+  TFindingHelpProbe = function(const AFinding: TLeakFinding): Boolean of object;
+  TCompilerHelpProbe = function(const ANumber: string): Boolean of object;
+
   TFindingActions = class
   public
     // Meldet einen Anbieter an. Liefert das Token fuer Unregister (> 0).
@@ -291,6 +319,23 @@ type
       const AMsg: TCompilerMessageRef): TArray<TFindingAction>; static;
     // Zahl der Compiler-Meldungs-Anbieter.
     class function CompilerMessageProviderCount: Integer; static;
+    // Meldet die Vorab-Fragen eines Anbieters an (VERTRAG "VORAB-FRAGE").
+    // Eine der beiden darf nil sein; beide nil: Token 0, nicht angemeldet.
+    // Abgemeldet wird mit Unregister.
+    class function RegisterHelpProbe(AFinding: TFindingHelpProbe;
+      ACompiler: TCompilerHelpProbe): Integer; static;
+    // True, wenn mindestens eine angemeldete Vorab-Frage fuer diesen Fund
+    // ja sagt. nil-Fund oder keine Vorab-Frage: False. Wirft, was eine
+    // Vorab-Frage wirft.
+    class function MayHaveFindingHelp(const AFinding: TLeakFinding): Boolean;
+      static;
+    // Dasselbe fuer eine Compiler-Meldungsnummer; '' liefert False.
+    class function MayHaveCompilerHelp(const ANumber: string): Boolean; static;
+    // Zahl der angemeldeten Vorab-Fragen (Paare).
+    class function HelpProbeCount: Integer; static;
+    // Aendert sich bei jeder An- und Abmeldung irgendeiner Art; der Host
+    // rechnet gemerkte Vorab-Antworten dann neu.
+    class function Generation: Integer; static;
   end;
 
 implementation
@@ -314,12 +359,20 @@ type
     Provider : TCompilerMessageActionProvider;
   end;
 
+  TProbeEntry = record
+    Token    : Integer;
+    Finding  : TFindingHelpProbe;
+    Compiler : TCompilerHelpProbe;
+  end;
+
 var
   GLock     : TCriticalSection = nil;
   GEntries  : TList<TEntry> = nil;
   GContexts : TList<TContextEntry> = nil;
   GCompilers: TList<TCompilerEntry> = nil;
+  GProbes   : TList<TProbeEntry> = nil;
   GNext     : Integer = 0;   // ein Zaehler fuer alle Listen
+  GGen      : Integer = 0;   // Generation: jede An- und Abmeldung
 
 { TEditorContext }
 
@@ -378,6 +431,7 @@ begin
   GLock.Enter;
   try
     Inc(GNext);
+    Inc(GGen);
     E.Token    := GNext;
     E.Provider := AProvider;
     GEntries.Add(E);
@@ -392,9 +446,13 @@ var
   i : Integer;
 begin
   if (GLock = nil) or (GEntries = nil) or (GContexts = nil)
-     or (GCompilers = nil) then Exit;
+     or (GCompilers = nil) or (GProbes = nil) then Exit;
   GLock.Enter;
   try
+    Inc(GGen);
+    for i := GProbes.Count - 1 downto 0 do
+      if GProbes[i].Token = AToken then
+        GProbes.Delete(i);
     for i := GEntries.Count - 1 downto 0 do
       if GEntries[i].Token = AToken then
         GEntries.Delete(i);
@@ -465,6 +523,7 @@ begin
   GLock.Enter;
   try
     Inc(GNext);
+    Inc(GGen);
     E.Token    := GNext;
     E.Provider := AProvider;
     GContexts.Add(E);
@@ -534,6 +593,7 @@ begin
   GLock.Enter;
   try
     Inc(GNext);
+    Inc(GGen);
     E.Token    := GNext;
     E.Provider := AProvider;
     GCompilers.Add(E);
@@ -589,13 +649,107 @@ begin
   end;
 end;
 
+class function TFindingActions.RegisterHelpProbe(AFinding: TFindingHelpProbe;
+  ACompiler: TCompilerHelpProbe): Integer;
+var
+  E : TProbeEntry;
+begin
+  Result := 0;
+  if not Assigned(AFinding) and not Assigned(ACompiler) then Exit;
+  if (GLock = nil) or (GProbes = nil) then Exit;
+  GLock.Enter;
+  try
+    Inc(GNext);
+    Inc(GGen);
+    E.Token    := GNext;
+    E.Finding  := AFinding;
+    E.Compiler := ACompiler;
+    GProbes.Add(E);
+    Result := E.Token;
+  finally
+    GLock.Leave;
+  end;
+end;
+
+// Die Vorab-Fragen unter dem Lock kopieren - gerufen wird ohne Lock (wie
+// ActionsFor: eine Pruefung darf ihrerseits an- oder abmelden).
+function SnapshotProbes: TArray<TProbeEntry>;
+var
+  i : Integer;
+begin
+  Result := nil;
+  if (GLock = nil) or (GProbes = nil) then Exit;
+  GLock.Enter;
+  try
+    SetLength(Result, GProbes.Count);
+    for i := 0 to GProbes.Count - 1 do
+      Result[i] := GProbes[i];
+  finally
+    GLock.Leave;
+  end;
+end;
+
+class function TFindingActions.MayHaveFindingHelp(
+  const AFinding: TLeakFinding): Boolean;
+var
+  Probes : TArray<TProbeEntry>;
+  i      : Integer;
+begin
+  Result := False;
+  if not Assigned(AFinding) then Exit;
+  Probes := SnapshotProbes;
+  for i := 0 to High(Probes) do
+    if Assigned(Probes[i].Finding) and Probes[i].Finding(AFinding) then
+      Exit(True);
+end;
+
+class function TFindingActions.MayHaveCompilerHelp(
+  const ANumber: string): Boolean;
+var
+  Probes : TArray<TProbeEntry>;
+  i      : Integer;
+begin
+  Result := False;
+  if ANumber = '' then Exit;
+  Probes := SnapshotProbes;
+  for i := 0 to High(Probes) do
+    if Assigned(Probes[i].Compiler) and Probes[i].Compiler(ANumber) then
+      Exit(True);
+end;
+
+class function TFindingActions.HelpProbeCount: Integer;
+begin
+  Result := 0;
+  if (GLock = nil) or (GProbes = nil) then Exit;
+  GLock.Enter;
+  try
+    Result := GProbes.Count;
+  finally
+    GLock.Leave;
+  end;
+end;
+
+class function TFindingActions.Generation: Integer;
+begin
+  Result := 0;
+  if GLock = nil then Exit;
+  GLock.Enter;
+  try
+    Result := GGen;
+  finally
+    GLock.Leave;
+  end;
+end;
+
 initialization
   GLock     := TCriticalSection.Create;
   GEntries  := TList<TEntry>.Create;
   GContexts := TList<TContextEntry>.Create;
   GCompilers:= TList<TCompilerEntry>.Create;
+  GProbes   := TList<TProbeEntry>.Create;
 
 finalization
+  FreeAndNil(GProbes);
   FreeAndNil(GCompilers);
   FreeAndNil(GContexts);
   FreeAndNil(GEntries);

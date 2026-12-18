@@ -108,6 +108,7 @@ contains
   uAnalyserTheme in 'sources\uAnalyserTheme.pas',
   uAppTheme in 'sources\uAppTheme.pas',
   uBulbDecision in 'sources\uBulbDecision.pas',
+  uBulbLineMap in 'sources\uBulbLineMap.pas',
   uEditorBulbButton in 'sources\uEditorBulbButton.pas',
   uEditorBulbGeometry in 'sources\uEditorBulbGeometry.pas',
   uEditorContextModel in 'sources\uEditorContextModel.pas',

@@ -32,13 +32,20 @@ type
     // aendern (Kopie unter dem Lock, Aufruf ohne Lock).
     [Test] procedure Provider_UnregistersItselfDuringActionsFor;
     [Test] procedure Provider_RegistersAnotherDuringActionsFor;
+    // Vorab-Frage "kann es hier Hilfen geben?" (Gluehbirne immer an,
+    // 2026-12-18).
+    [Test] procedure HelpProbe_NoneRegistered_AnswersNo;
+    [Test] procedure HelpProbe_AnswersPerKindAndNumber;
+    [Test] procedure HelpProbe_OneSideNil_OtherSideAnswers;
+    [Test] procedure HelpProbe_BothNil_NotRegistered;
+    [Test] procedure Generation_ChangesOnEveryRegistration;
   end;
 
 implementation
 
 uses
   System.SysUtils, System.Classes,
-  uMethodd12, uFindingActions;
+  uMethodd12, uSCAConsts, uFindingActions;
 
 type
   // Ein Anbieter, wie ihn ein Package stellen wuerde: liefert fuer jeden
@@ -135,6 +142,29 @@ begin
   Result := TLeakFinding.Create;
   Result.FileName   := AFile;
   Result.LineNumber := IntToStr(ALine);
+end;
+
+type
+  // Vorab-Fragen eines Anbieters: ja fuer eine Art und eine Meldungsnummer.
+  TStubProbe = class
+  public
+    Kind   : TFindingKind;
+    Number : string;
+    Calls  : Integer;
+    function ProbeFinding(const AFinding: TLeakFinding): Boolean;
+    function ProbeCompiler(const ANumber: string): Boolean;
+  end;
+
+function TStubProbe.ProbeFinding(const AFinding: TLeakFinding): Boolean;
+begin
+  Inc(Calls);
+  Result := AFinding.Kind = Kind;
+end;
+
+function TStubProbe.ProbeCompiler(const ANumber: string): Boolean;
+begin
+  Inc(Calls);
+  Result := SameText(ANumber, Number);
 end;
 
 procedure TTestFindingActions.NoProvider_NoActions;
@@ -396,6 +426,130 @@ begin
     R.Free;
     S.Free;
     F.Free;
+  end;
+end;
+
+procedure TTestFindingActions.HelpProbe_NoneRegistered_AnswersNo;
+var
+  F : TLeakFinding;
+  P : TStubProvider;
+  T : Integer;
+begin
+  // Ein Anbieter OHNE Vorab-Frage zaehlt nicht (VERTRAG "VORAB-FRAGE").
+  P := TStubProvider.Create(['fix']);
+  F := MakeFinding('C:\a.pas', 3);
+  T := TFindingActions.Register(P.Provide);
+  try
+    Assert.AreEqual<Integer>(0, TFindingActions.HelpProbeCount);
+    Assert.IsFalse(TFindingActions.MayHaveFindingHelp(F));
+    Assert.IsFalse(TFindingActions.MayHaveCompilerHelp('W1000'));
+    Assert.IsFalse(TFindingActions.MayHaveFindingHelp(nil), 'nil-Fund');
+  finally
+    TFindingActions.Unregister(T);
+    P.Free;
+    F.Free;
+  end;
+end;
+
+procedure TTestFindingActions.HelpProbe_AnswersPerKindAndNumber;
+var
+  F, G : TLeakFinding;
+  P    : TStubProbe;
+  T    : Integer;
+begin
+  P := TStubProbe.Create;
+  P.Kind   := fkUnusedLocalVar;
+  P.Number := 'H2443';
+  F := MakeFinding('C:\a.pas', 3);
+  F.Kind := fkUnusedLocalVar;
+  G := MakeFinding('C:\a.pas', 4);
+  G.Kind := fkEmptyExcept;
+  T := TFindingActions.RegisterHelpProbe(P.ProbeFinding, P.ProbeCompiler);
+  try
+    Assert.IsTrue(T > 0, 'Token');
+    Assert.AreEqual<Integer>(1, TFindingActions.HelpProbeCount);
+    Assert.IsTrue(TFindingActions.MayHaveFindingHelp(F));
+    Assert.IsFalse(TFindingActions.MayHaveFindingHelp(G));
+    Assert.IsTrue(TFindingActions.MayHaveCompilerHelp('h2443'), 'Gross/Klein egal');
+    Assert.IsFalse(TFindingActions.MayHaveCompilerHelp('W1000'));
+    Assert.IsFalse(TFindingActions.MayHaveCompilerHelp(''), 'leer: nie gefragt');
+  finally
+    TFindingActions.Unregister(T);
+  end;
+  try
+    Assert.AreEqual<Integer>(0, TFindingActions.HelpProbeCount);
+    Assert.IsFalse(TFindingActions.MayHaveFindingHelp(F), 'abgemeldet');
+  finally
+    P.Free;
+    F.Free;
+    G.Free;
+  end;
+end;
+
+procedure TTestFindingActions.HelpProbe_OneSideNil_OtherSideAnswers;
+var
+  F : TLeakFinding;
+  P : TStubProbe;
+  T : Integer;
+begin
+  P := TStubProbe.Create;
+  P.Kind   := fkUnusedLocalVar;
+  P.Number := 'W1000';
+  F := MakeFinding('C:\a.pas', 3);
+  F.Kind := fkUnusedLocalVar;
+  T := TFindingActions.RegisterHelpProbe(nil, P.ProbeCompiler);
+  try
+    Assert.IsTrue(T > 0);
+    Assert.IsFalse(TFindingActions.MayHaveFindingHelp(F), 'keine Fund-Frage');
+    Assert.IsTrue(TFindingActions.MayHaveCompilerHelp('W1000'));
+  finally
+    TFindingActions.Unregister(T);
+    P.Free;
+    F.Free;
+  end;
+end;
+
+procedure TTestFindingActions.HelpProbe_BothNil_NotRegistered;
+var
+  Before, T : Integer;
+begin
+  Before := TFindingActions.HelpProbeCount;
+  T := TFindingActions.RegisterHelpProbe(nil, nil);
+  try
+    Assert.AreEqual<Integer>(0, T);
+    Assert.AreEqual<Integer>(Before, TFindingActions.HelpProbeCount);
+  finally
+    TFindingActions.Unregister(T);
+  end;
+end;
+
+procedure TTestFindingActions.Generation_ChangesOnEveryRegistration;
+var
+  G0, G1, G2 : Integer;
+  P          : TStubProvider;
+  Q          : TStubProbe;
+  T1, T2     : Integer;
+begin
+  P := TStubProvider.Create(['fix']);
+  Q := TStubProbe.Create;
+  try
+    G0 := TFindingActions.Generation;
+    T1 := TFindingActions.Register(P.Provide);
+    G1 := TFindingActions.Generation;
+    Assert.AreNotEqual<Integer>(G0, G1, 'Register');
+    T2 := TFindingActions.RegisterHelpProbe(Q.ProbeFinding, nil);
+    G2 := TFindingActions.Generation;
+    Assert.AreNotEqual<Integer>(G1, G2, 'RegisterHelpProbe');
+    TFindingActions.ProviderCount;
+    TFindingActions.HelpProbeCount;
+    Assert.AreEqual<Integer>(G2, TFindingActions.Generation,
+      'Abfragen aendern nichts');
+    TFindingActions.Unregister(T2);
+    Assert.AreNotEqual<Integer>(G2, TFindingActions.Generation, 'Unregister');
+    TFindingActions.Unregister(T1);
+  finally
+    P.Free;
+    Q.Free;
   end;
 end;
 

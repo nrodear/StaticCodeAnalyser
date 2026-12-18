@@ -170,6 +170,7 @@ uses
   uTestFixArgs in 'uTestFixArgs.pas',
   uTestFindingKeyPolicy in 'uTestFindingKeyPolicy.pas',
   uTestBulbDecision in 'uTestBulbDecision.pas',
+  uTestBulbLineMap in 'uTestBulbLineMap.pas',
   uTestFindingSourcePick in 'uTestFindingSourcePick.pas',
   uTestProjectFileNav in 'uTestProjectFileNav.pas',
   uTestFindingFileIndex in 'uTestFindingFileIndex.pas',
