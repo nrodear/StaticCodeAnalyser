@@ -70,6 +70,35 @@ type
     [Test] procedure EmptyFirstLineKeepsLineState;
     // Ergebnis ausserhalb von Integer: Zeilenzustand statt Bereichsfehler.
     [Test] procedure HugeOffsetKeepsLineState;
+
+    // ---- Gemalte Birne (2026-12-18) ----
+    // Wo die Birne sitzt, bei 96/144/192 DPI: dieselbe Stelle wie das
+    // Fenster (BulbBounds), Kante und Abstand skaliert.
+    [Test]
+    [TestCase('96',  '96,14,2')]
+    [TestCase('144', '144,21,3')]
+    [TestCase('192', '192,28,4')]
+    procedure PaintBoundsMatchWindowAtDpi(APPI, ASize, AGap: Integer);
+    // Teilweise sichtbare Zeile oben und unten: gemalt wird trotzdem (der
+    // Editor schneidet ab), das Fenster verzichtet.
+    [Test] procedure PaintBoundsAllowPartlyVisibleLine;
+    // Gutter-Grenzen: schmaler Gutter schrumpft und buendig links, zu
+    // schmal oder kein Gutter oder keine Zeilenhoehe -> keine Birne.
+    [Test] procedure PaintBoundsGutterLimits;
+    // Segment: leer = alles; schneidet / beruehrt nur / daneben.
+    [Test] procedure SegmentIntersectsBulb;
+    [Test] procedure SegmentEmptyMeansAll;
+    [Test] procedure SegmentEmptyBulbNever;
+    // Treffer: Ecken innen, rechte und untere Kante ausserhalb.
+    [Test] procedure HitInsideAndEdges;
+    // Klick: Delphi 13 (schluckbar) und Delphi 12, je Taste.
+    [Test] procedure ClickD13OpensOnDownAndSwallowsBoth;
+    [Test] procedure ClickD12RightOpensOnDown;
+    [Test] procedure ClickD12LeftOpensOnReleaseAfterPress;
+    [Test] procedure ClickOtherButtonDoesNothing;
+    // ini-Schalter [UI] EditorBulbMode.
+    [Test] procedure ModeParsesWindowElsePaint;
+    [Test] procedure ModeNamesRoundTrip;
   end;
 
 implementation
@@ -314,6 +343,160 @@ begin
   ExpectPick(PickCaretLineTop(-High(Integer), CharRect(High(Integer) - 1,
     High(Integer)), CharRect(0, 1), 1), ltsLineState, -High(Integer), 0,
     'Rows zu gross');
+end;
+
+{ ---- Gemalte Birne ---- }
+
+procedure TTestEditorBulbGeometry.PaintBoundsMatchWindowAtDpi(APPI, ASize,
+  AGap: Integer);
+var
+  I      : TEditorBulbInput;
+  R, RW  : TRect;
+begin
+  I := Base;
+  I.LineHeight := 40;   // hoch genug fuer 28 px
+  I.BulbSize   := ScaleBulbSize(BULB_SIZE_96, APPI);
+  I.Gap        := ScaleBulbValue(BULB_GAP_96, APPI);
+  Assert.AreEqual(ASize, I.BulbSize, 'Kante');
+  Assert.AreEqual(AGap, I.Gap, 'Abstand');
+  Assert.IsTrue(BulbPaintBounds(I, R));
+  Assert.IsTrue(BulbBounds(I, RW));
+  Assert.IsTrue(RW = R, 'gemalt an derselben Stelle wie das Fenster');
+  Assert.AreEqual(60 - AGap, R.Right, 'rechtsbuendig vor der Code-Kante');
+  Assert.AreEqual(100 + (40 - ASize) div 2, R.Top, 'senkrecht mittig');
+end;
+
+procedure TTestEditorBulbGeometry.PaintBoundsAllowPartlyVisibleLine;
+var
+  I : TEditorBulbInput;
+  R : TRect;
+begin
+  I := Base;
+  I.LineTop := -10;
+  Assert.IsFalse(BulbBounds(I, R), 'Fenster: oben abgeschnitten -> keins');
+  Assert.IsTrue(BulbPaintBounds(I, R), 'gemalt: Teil der Birne');
+  Assert.AreEqual(-8, R.Top, '-10 + (18 - 14) div 2');
+  I.LineTop := 490;
+  Assert.IsFalse(BulbBounds(I, R), 'Fenster: unten abgeschnitten -> keins');
+  Assert.IsTrue(BulbPaintBounds(I, R), 'gemalt: Teil der Birne');
+  Assert.AreEqual(492, R.Top);
+  I.ClientHeight := 0;
+  Assert.IsTrue(BulbPaintBounds(I, R), 'Editorhoehe spielt keine Rolle');
+end;
+
+procedure TTestEditorBulbGeometry.PaintBoundsGutterLimits;
+var
+  I : TEditorBulbInput;
+  R : TRect;
+begin
+  I := Base;
+  I.GutterRight := 10;
+  Assert.IsTrue(BulbPaintBounds(I, R), 'schmal');
+  Assert.IsTrue(R = Rect(0, 104, 10, 114), 'auf 10 geschrumpft, links buendig');
+  I.GutterRight := BULB_MIN_VISIBLE - 1;
+  Assert.IsFalse(BulbPaintBounds(I, R), 'unter der Erkennbarkeitsgrenze');
+  I.GutterRight := 0;
+  Assert.IsFalse(BulbPaintBounds(I, R), 'kein Gutter');
+  I := Base;
+  I.LineHeight := 0;
+  Assert.IsFalse(BulbPaintBounds(I, R), 'Zeile ohne Hoehe');
+  I := Base;
+  I.GutterLeft  := 30;
+  Assert.IsTrue(BulbPaintBounds(I, R));
+  Assert.AreEqual(44, R.Left, 'linke Gutter-Grenze stoert nicht, solange Platz ist');
+end;
+
+procedure TTestEditorBulbGeometry.SegmentIntersectsBulb;
+var
+  B : TRect;
+begin
+  B := Rect(44, 102, 58, 116);
+  Assert.IsTrue(BulbInSegment(Rect(0, 100, 60, 118), B), 'Gutter der Zeile');
+  Assert.IsTrue(BulbInSegment(Rect(50, 0, 51, 500), B), 'schmaler Streifen mitten durch');
+  Assert.IsFalse(BulbInSegment(Rect(58, 100, 900, 118), B),
+    'Code ab der rechten Kante: beruehrt nur');
+  Assert.IsFalse(BulbInSegment(Rect(0, 100, 44, 118), B),
+    'Zeilennummern links davon: beruehrt nur');
+  Assert.IsFalse(BulbInSegment(Rect(0, 116, 60, 134), B), 'Zeile darunter');
+end;
+
+procedure TTestEditorBulbGeometry.SegmentEmptyMeansAll;
+begin
+  Assert.IsTrue(BulbInSegment(Rect(0, 0, 0, 0), Rect(44, 102, 58, 116)));
+  Assert.IsTrue(BulbInSegment(Rect(10, 10, 5, 20), Rect(44, 102, 58, 116)),
+    'verkehrtes Rechteck gilt als leer');
+end;
+
+procedure TTestEditorBulbGeometry.SegmentEmptyBulbNever;
+begin
+  Assert.IsFalse(BulbInSegment(Rect(0, 0, 0, 0), Rect(0, 0, 0, 0)));
+  Assert.IsFalse(BulbInSegment(Rect(0, 0, 100, 100), Rect(5, 5, 5, 20)));
+end;
+
+procedure TTestEditorBulbGeometry.HitInsideAndEdges;
+var
+  B : TRect;
+begin
+  B := Rect(44, 102, 58, 116);
+  Assert.IsTrue(BulbHit(B, 44, 102), 'linke obere Ecke');
+  Assert.IsTrue(BulbHit(B, 57, 115), 'rechte untere Ecke innen');
+  Assert.IsFalse(BulbHit(B, 58, 110), 'rechte Kante gehoert dem Code');
+  Assert.IsFalse(BulbHit(B, 50, 116), 'untere Kante gehoert der naechsten Zeile');
+  Assert.IsFalse(BulbHit(B, 43, 110), 'links daneben');
+  Assert.IsFalse(BulbHit(Rect(0, 0, 0, 0), 0, 0), 'leere Birne');
+end;
+
+procedure TTestEditorBulbGeometry.ClickD13OpensOnDownAndSwallowsBoth;
+begin
+  Assert.IsTrue(BulbClickActions(bmbLeft, True, True, False)
+    = [bcaOpenMenu, bcaSwallow], 'links druecken');
+  Assert.IsTrue(BulbClickActions(bmbRight, True, True, False)
+    = [bcaOpenMenu, bcaSwallow], 'rechts druecken');
+  Assert.IsTrue(BulbClickActions(bmbLeft, False, True, False)
+    = [bcaSwallow], 'links loslassen: nur schlucken');
+  Assert.IsTrue(BulbClickActions(bmbRight, False, True, True)
+    = [bcaSwallow], 'rechts loslassen: nur schlucken');
+end;
+
+procedure TTestEditorBulbGeometry.ClickD12RightOpensOnDown;
+begin
+  Assert.IsTrue(BulbClickActions(bmbRight, True, False, False) = [bcaOpenMenu]);
+  Assert.IsTrue(BulbClickActions(bmbRight, False, False, True) = [],
+    'Loslassen: das Menue ist schon offen');
+end;
+
+procedure TTestEditorBulbGeometry.ClickD12LeftOpensOnReleaseAfterPress;
+begin
+  Assert.IsTrue(BulbClickActions(bmbLeft, True, False, False)
+    = [bcaRememberPress], 'Druecken nur merken');
+  Assert.IsTrue(BulbClickActions(bmbLeft, False, False, True) = [bcaOpenMenu],
+    'Loslassen nach Druck auf der Birne');
+  Assert.IsTrue(BulbClickActions(bmbLeft, False, False, False) = [],
+    'Loslassen ohne Druck auf der Birne (Ziehen von woanders)');
+end;
+
+procedure TTestEditorBulbGeometry.ClickOtherButtonDoesNothing;
+begin
+  Assert.IsTrue(BulbClickActions(bmbOther, True, True, True) = []);
+  Assert.IsTrue(BulbClickActions(bmbOther, False, False, True) = []);
+end;
+
+procedure TTestEditorBulbGeometry.ModeParsesWindowElsePaint;
+begin
+  Assert.IsTrue(ParseEditorBulbMode('window') = ebmWindow);
+  Assert.IsTrue(ParseEditorBulbMode('  Window ') = ebmWindow);
+  Assert.IsTrue(ParseEditorBulbMode('WINDOW') = ebmWindow);
+  Assert.IsTrue(ParseEditorBulbMode('paint') = ebmPaint);
+  Assert.IsTrue(ParseEditorBulbMode('') = ebmPaint, 'leer = Standard');
+  Assert.IsTrue(ParseEditorBulbMode('windows') = ebmPaint, 'Tippfehler = Standard');
+end;
+
+procedure TTestEditorBulbGeometry.ModeNamesRoundTrip;
+begin
+  Assert.AreEqual('paint', EditorBulbModeName(ebmPaint));
+  Assert.AreEqual('window', EditorBulbModeName(ebmWindow));
+  Assert.IsTrue(ParseEditorBulbMode(EditorBulbModeName(ebmWindow)) = ebmWindow);
+  Assert.IsTrue(ParseEditorBulbMode(EditorBulbModeName(ebmPaint)) = ebmPaint);
 end;
 
 initialization

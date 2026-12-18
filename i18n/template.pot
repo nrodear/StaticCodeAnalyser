@@ -387,11 +387,11 @@ msgstr ""
 msgid "%d file(s) - running..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1966
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2007
 msgid "%d findings"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1961
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2002
 msgid "%d findings on this line"
 msgstr ""
 
@@ -1128,7 +1128,7 @@ msgstr ""
 msgid "(no file)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1943
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1984
 msgid "(unnamed)"
 msgstr ""
 
@@ -2195,7 +2195,7 @@ msgid "EAbort is swallowed on purpose - \"raise;\" would show the abort"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:515
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1810
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1851
 msgid "ERROR"
 msgstr ""
 
@@ -2408,7 +2408,7 @@ msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3279
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6330
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1449
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1845
 msgid "Finding action failed: %s"
 msgstr ""
 
@@ -2542,7 +2542,7 @@ msgid "Grouped variable/field declaration - one per line"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:517
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1812
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1853
 msgid "HINT"
 msgstr ""
 
@@ -3130,7 +3130,7 @@ msgstr ""
 msgid "Nil dereference: access through a possibly nil reference"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1423
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1819
 msgid "No actions for this line"
 msgstr ""
 
@@ -3468,7 +3468,7 @@ msgstr ""
 msgid "Quick-Fix: the reDelphix package is not loaded"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1813
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1854
 msgid "READ ERROR"
 msgstr ""
 
@@ -4099,7 +4099,7 @@ msgstr ""
 msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1231
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1485
 msgid "Static Code Analyser: actions for this line"
 msgstr ""
 
@@ -4470,7 +4470,7 @@ msgid "Vulnerability"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:516
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1811
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1852
 msgid "WARNING"
 msgstr ""
 

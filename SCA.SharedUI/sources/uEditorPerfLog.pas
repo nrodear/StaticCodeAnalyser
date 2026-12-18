@@ -18,12 +18,28 @@
 // StaticCodeAnalyser\). Ab PERF_MAX_LOG_BYTES wird sie zu
 // editor-perf.log.prev (eine alte Generation bleibt).
 //
-// INHALT (eine Zeile je Satz, Felder key=value, Werte ohne Leerzeichen):
+// INHALT (eine Zeile je Satz, Felder key=value, Werte ohne Leerzeichen;
+// jede Zeile beginnt mit Uhrzeit, t=<ms seit Logbeginn> und pid=<Prozess>):
 //   HDR  Kopf je Sitzung: Rechner, Grafik, Monitore, IDE, Elemente
 //   EVT  ein Ereignis UEBER der Schwelle (Art, us, Datei, Zeile, ...)
 //   SUM  alle PERF_SUMMARY_MS je Ereignisart: n, mean, p95, max, sum -
 //        so sieht man auch viele kleine Kosten
 // Kein Quelltext, keine Pfade - nur Dateinamen (das Log wird verschickt).
+//
+// MEHRERE IDEs (2026-12-18): zwei laufende IDEs schreiben in DIESELBE
+// Datei. Deshalb traegt jede Zeile die pid, und geschrieben wird per
+// Anhaengen (FILE_APPEND_DATA) mit geteiltem Lesen/Schreiben/Loeschen -
+// jeder Schreibaufruf landet am jeweiligen Dateiende, keiner sperrt den
+// anderen aus. Scheitert das Oeffnen trotzdem (etwa gegen eine alte
+// Plugin-Fassung, die noch exklusiv schrieb), bleiben die Zeilen im
+// Puffer und gehen beim naechsten Schreiben mit (hoechstens
+// PERF_PENDING_MAX_LINES, danach werden die aeltesten verworfen) - kein
+// Warten im Malpfad. tools/editor_perf_report.py trennt die Instanzen.
+//
+// KOPF NACH NEUANLAGE: fehlt die Datei beim Schreiben (geloescht, waehrend
+// die IDE lief, oder gerade zu .prev rotiert), kommt der Kopf erneut davor
+// ('session=resume' statt 'session=start') - sonst stuenden Zeilen ohne
+// Rechner, Grafik und IDE in der Datei.
 //
 // KOSTEN AUS: EditorPerfOn ist ein Vergleich mit GetTickCount64; nur alle
 // PERF_INI_POLL_MS ein FileAge auf die ini. Jeder Messpunkt fragt
@@ -48,6 +64,10 @@ const
   PERF_INI_POLL_MS          = 3000;
   PERF_MAX_LOG_BYTES        = 10 * 1024 * 1024;
   PERF_FLUSH_LINES          = 500;
+  // Zeilen, die beim Schreiben hoechstens auf den naechsten Versuch warten
+  // (Datei gesperrt); darueber werden die aeltesten verworfen.
+  PERF_PENDING_MAX_LINES    = 5000;
+  PERF_RETRY_MS             = 1000;
   PERF_MAX_SAMPLES          = 20000;  // je Art und Fenster, fuer p95
   PERF_LOG_FILE             = 'editor-perf.log';
   PERF_LOG_PREV_SUFFIX      = '.prev';
@@ -130,13 +150,21 @@ type
     FBuf         : TStringList;
     FWindowStart : UInt64;
     FHeaderDone  : Boolean;
+    // Kopfzeilen stehen im Puffer, sind aber noch nicht geschrieben (ein
+    // gescheitertes Oeffnen) - nicht ein zweites Mal davorsetzen.
+    FHeaderPending : Boolean;
+    // Uhr (GetTickCount64) des letzten gescheiterten Schreibens; 0 = keins.
+    // Event versucht es danach erst nach PERF_RETRY_MS wieder.
+    FFailedAt    : UInt64;
     FClock       : TStopwatch;
     FHeader      : TPerfHeaderFunc;
     procedure Recheck(ANowMs: UInt64);
     procedure Switch(AOn: Boolean; ANowMs: UInt64);
     procedure EmitSummary(ANowMs: UInt64);
-    procedure AddHeaderLines;
-    procedure AppendToFile(const AText: string);
+    procedure AddHeaderLines(AResume: Boolean);
+    // Haengt AText an; False, wenn die Datei nicht zu oeffnen war.
+    function AppendToFile(const AText: string): Boolean;
+    procedure RotateIfFull;
     function UptimeMs: Int64;
   public
     constructor Create(const AIniPath, ALogPath: string;
@@ -169,6 +197,9 @@ function FormatPerfSummaryLine(ATime: TDateTime; AUptimeMs, AWindowMs: Int64;
   const ASummary: TPerfSummary): string;
 function FormatPerfHeaderLine(ATime: TDateTime; AUptimeMs: Int64;
   const AText: string): string;
+// Prozess-Kennung in jeder Zeile (Standard: GetCurrentProcessId). Nur fuer
+// Tests umstellbar; 0 = wieder der echte Prozess.
+procedure SetPerfLogPidForTest(APid: Cardinal);
 // Rechner: Windows, CPU, Kerne, Grafik je Anzeige (EnumDisplayDevices,
 // Aufloesung, Hz), Monitore mit DPI, Prozess-Bitbreite.
 function PerfSystemInfoLines: TArray<string>;
@@ -254,10 +285,26 @@ begin
     Result := IntToStr(AValue);
 end;
 
+var
+  GPidForTest : Cardinal = 0;
+
+procedure SetPerfLogPidForTest(APid: Cardinal);
+begin
+  GPidForTest := APid;
+end;
+
+function PerfPid: Cardinal;
+begin
+  if GPidForTest <> 0 then
+    Result := GPidForTest
+  else
+    Result := GetCurrentProcessId;
+end;
+
 function StampOf(ATime: TDateTime; AUptimeMs: Int64): string;
 begin
   Result := FormatDateTime('yyyy-mm-dd hh:nn:ss.zzz', ATime)
-    + ' t=' + IntToStr(AUptimeMs);
+    + ' t=' + IntToStr(AUptimeMs) + ' pid=' + UIntToStr(PerfPid);
 end;
 
 function FormatPerfEventLine(ATime: TDateTime; AUptimeMs: Int64;
@@ -589,7 +636,10 @@ begin
     Limit := Int64(PERF_FRAME_HITCH_MS) * 1000;
   if AEvent.Us >= Limit then
     FBuf.Add(FormatPerfEventLine(Now, UptimeMs, AEvent));
-  if FBuf.Count >= PERF_FLUSH_LINES then
+  // Nach einem gescheiterten Schreiben nicht je Ereignis neu oeffnen.
+  if (FBuf.Count >= PERF_FLUSH_LINES)
+     and ((FFailedAt = 0) or (GetTickCount64 < FFailedAt)
+          or (GetTickCount64 - FFailedAt >= PERF_RETRY_MS)) then
     Flush;
 end;
 
@@ -611,7 +661,9 @@ begin
   Result := FSettings.ThresholdUs;
 end;
 
-procedure TEditorPerfLog.AddHeaderLines;
+procedure TEditorPerfLog.AddHeaderLines(AResume: Boolean);
+const
+  SESSION_WORD : array[Boolean] of string = ('start', 'resume');
 var
   Lines : TList<string>;
   S     : string;
@@ -619,7 +671,7 @@ var
 begin
   Lines := TList<string>.Create;
   try
-    Lines.Add('session=start plugin=' + SCA_VERSION
+    Lines.Add('session=' + SESSION_WORD[AResume] + ' plugin=' + SCA_VERSION
       + ' compiler=' + FloatToStr(CompilerVersion, TFormatSettings.Invariant)
       + ' threshold_us=' + IntToStr(FSettings.ThresholdUs)
       + ' summary_ms=' + IntToStr(FSummaryMs));
@@ -637,16 +689,17 @@ begin
   finally
     Lines.Free;
   end;
-  FHeaderDone := True;
+  FHeaderDone    := True;
+  FHeaderPending := True;
 end;
 
-procedure TEditorPerfLog.AppendToFile(const AText: string);
+procedure TEditorPerfLog.RotateIfFull;
+// Zwei IDEs koennen gleichzeitig rotieren; dann geht hoechstens eine
+// .prev-Generation verloren. Das Umbenennen gelingt auch, waehrend die
+// andere IDE die Datei offen hat (FILE_SHARE_DELETE in AppendToFile).
 var
-  Bytes : TBytes;
-  FS    : TFileStream;
-  Prev  : string;
+  Prev : string;
 begin
-  ForceDirectories(ExtractFilePath(FLogPath));
   if FileExists(FLogPath) and (TFile.GetSize(FLogPath) >= FMaxBytes) then
   begin
     Prev := FLogPath + PERF_LOG_PREV_SUFFIX;
@@ -654,36 +707,68 @@ begin
       System.SysUtils.DeleteFile(Prev);
     RenameFile(FLogPath, Prev);
   end;
+end;
+
+function TEditorPerfLog.AppendToFile(const AText: string): Boolean;
+// FILE_APPEND_DATA: jeder WriteFile landet am Dateiende, auch wenn eine
+// zweite IDE zwischendurch angehaengt hat; geteilt fuer Lesen, Schreiben
+// und Loeschen (Umbenennen beim Rotieren), s. Kopf.
+var
+  Bytes   : TBytes;
+  H       : THandle;
+  Written : DWORD;
+begin
   Bytes := TEncoding.UTF8.GetBytes(AText);
-  if FileExists(FLogPath) then
-    FS := TFileStream.Create(FLogPath, fmOpenReadWrite or fmShareDenyWrite)
-  else
-    FS := TFileStream.Create(FLogPath, fmCreate or fmShareDenyWrite);
+  H := CreateFile(PChar(FLogPath), FILE_APPEND_DATA,
+    FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE, nil,
+    OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+  if H = INVALID_HANDLE_VALUE then
+    Exit(False);
   try
-    FS.Seek(0, soEnd);
-    if Length(Bytes) > 0 then
-      FS.WriteBuffer(Bytes[0], Length(Bytes));
+    Written := 0;
+    Result := (Length(Bytes) = 0)
+      or (WriteFile(H, Bytes[0], Length(Bytes), Written, nil)
+          and (Integer(Written) = Length(Bytes)));
   finally
-    FS.Free;
+    CloseHandle(H);
   end;
 end;
 
 procedure TEditorPerfLog.Flush;
+// Der Kopf kommt vor die Zeilen, wenn er in dieser Sitzung noch fehlt ODER
+// die Datei gerade nicht da ist (geloescht oder rotiert, s. Kopf). Ein
+// gescheitertes Oeffnen laesst die Zeilen im Puffer (s. Kopf).
 var
   Text : string;
 begin
   if FBuf.Count = 0 then Exit;
-  if not FHeaderDone then
-    AddHeaderLines;
-  FBuf.LineBreak := sLineBreak;
-  Text := FBuf.Text;
-  FBuf.Clear;
   try
-    AppendToFile(Text);
+    ForceDirectories(ExtractFilePath(FLogPath));
+    RotateIfFull;
+    if not FHeaderDone then
+      AddHeaderLines(False)
+    else if not FHeaderPending and not FileExists(FLogPath) then
+      AddHeaderLines(True);
+    FBuf.LineBreak := sLineBreak;
+    Text := FBuf.Text;
+    if AppendToFile(Text) then
+    begin
+      FBuf.Clear;
+      FHeaderPending := False;
+      FFailedAt := 0;
+    end
+    else
+    begin
+      FFailedAt := GetTickCount64;
+      if FFailedAt = 0 then
+        FFailedAt := 1;
+      while FBuf.Count > PERF_PENDING_MAX_LINES do
+        FBuf.Delete(FBuf.Count - 1);   // die Kopfzeilen vorn bleiben
+    end;
   except
     on EAbort do raise;
     on Exception do
-      FBuf.Clear; // Datei gesperrt/voll: die Zeilen sind verloren, die IDE laeuft weiter
+      FBuf.Clear; // Datei voll o. ae.: die Zeilen sind verloren, die IDE laeuft weiter
   end;
 end;
 

@@ -37,13 +37,19 @@ type
     [Test] procedure Log_IniSwitchedOnLater_TakesEffect;
     [Test] procedure Log_OverMaxBytes_RotatesToPrev;
     [Test] procedure Log_FrameGap_SingleLineOnlyFromHitch;
+    // 2026-12-18: pid in jeder Zeile, Kopf nach Neuanlage, zwei Schreiber.
+    [Test] procedure Lines_CarryPid;
+    [Test] procedure Log_FileDeletedWhileOn_HeaderWrittenAgain;
+    [Test] procedure Log_AfterRotation_NewFileStartsWithHeader;
+    [Test] procedure Log_OtherWriterHoldsFile_AppendStillWorks;
+    [Test] procedure Log_FileLocked_LinesKeptForNextFlush;
   end;
 
 implementation
 
 uses
-  System.SysUtils, System.Classes, System.IOUtils, System.IniFiles,
-  System.DateUtils, uEditorPerfLog;
+  Winapi.Windows, System.SysUtils, System.Classes, System.IOUtils,
+  System.IniFiles, System.DateUtils, uEditorPerfLog;
 
 { helpers }
 
@@ -99,6 +105,19 @@ begin
     Result.SetStrings(L);
   finally
     L.Free;
+  end;
+end;
+
+function CountOf(const ASub, AText: string): Integer;
+var
+  P : Integer;
+begin
+  Result := 0;
+  P := Pos(ASub, AText);
+  while P > 0 do
+  begin
+    Inc(Result);
+    P := Pos(ASub, AText, P + Length(ASub));
   end;
 end;
 
@@ -227,8 +246,13 @@ begin
   E := PerfEvent('bulb.update', 5123);
   E.FileName := 'C:\Users\someone\My Project\uMain Form.pas';
   E.Line := 860;
-  L := FormatPerfEventLine(EncodeDateTime(2026, 12, 18, 1, 2, 3, 4), 99, E);
-  Assert.StartsWith('2026-12-18 01:02:03.004 t=99 EVT ', L);
+  SetPerfLogPidForTest(4242);
+  try
+    L := FormatPerfEventLine(EncodeDateTime(2026, 12, 18, 1, 2, 3, 4), 99, E);
+  finally
+    SetPerfLogPidForTest(0);
+  end;
+  Assert.StartsWith('2026-12-18 01:02:03.004 t=99 pid=4242 EVT ', L);
   Assert.Contains(L, 'kind=bulb.update us=5123 file=uMain_Form.pas line=860');
   Assert.Contains(L, 'lines=- helps=- cache=-');
   Assert.DoesNotContain(L, 'someone', False, 'kein Pfad im Log');
@@ -376,6 +400,154 @@ begin
   Assert.DoesNotContain(T, 'EVT kind=frame us=33000');
   Assert.Contains(T, 'EVT kind=frame us=50000');
   Assert.Contains(T, 'kind=frame n=2', False, 'die Zusammenfassung zaehlt beide');
+end;
+
+procedure TTestEditorPerfLog.Lines_CarryPid;
+var
+  S   : TPerfSummary;
+  Pid : string;
+begin
+  Pid := ' pid=' + UIntToStr(GetCurrentProcessId) + ' ';
+  Assert.Contains(FormatPerfEventLine(Now, 1, PerfEvent('paint', 5)), Pid);
+  S := Default(TPerfSummary);
+  S.Kind := 'paint';
+  Assert.Contains(FormatPerfSummaryLine(Now, 1, 5000, S), Pid);
+  Assert.Contains(FormatPerfHeaderLine(Now, 1, 'x=1'), Pid + 'HDR x=1');
+end;
+
+procedure TTestEditorPerfLog.Log_FileDeletedWhileOn_HeaderWrittenAgain;
+var
+  L : TEditorPerfLog;
+  T : string;
+begin
+  WriteIni('[Diagnostics]'#13#10'EditorPerfLog=1'#13#10
+    + 'EditorPerfLogThresholdMs=0');
+  L := TEditorPerfLog.Create(IniPath, LogPath, 600000, 0);
+  try
+    Assert.IsTrue(L.IsOn);
+    L.Event(PerfEvent('paint', 11));
+    L.Flush;
+    Assert.Contains(LogText, 'HDR session=start');
+    // Der Nutzer loescht die Datei, waehrend die IDE laeuft.
+    System.SysUtils.DeleteFile(LogPath);
+    L.Event(PerfEvent('paint', 22));
+    L.Flush;
+    T := LogText;
+    Assert.Contains(T, 'HDR session=resume', 'Kopf erneut');
+    Assert.Contains(T, 'HDR windows=', 'mit Rechnerangaben');
+    Assert.IsTrue(Pos('session=resume', T) < Pos('EVT kind=paint us=22', T),
+      'Kopf vor der ersten neuen Zeile');
+    Assert.DoesNotContain(T, 'us=11', False, 'die alte Datei ist weg');
+    // Danach kein dritter Kopf, solange die Datei bleibt.
+    L.Event(PerfEvent('paint', 33));
+    L.Flush;
+    T := LogText;
+    Assert.AreEqual(1, CountOf('session=resume', T), 'genau ein resume');
+    Assert.Contains(T, 'us=33');
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTestEditorPerfLog.Log_AfterRotation_NewFileStartsWithHeader;
+var
+  L : TEditorPerfLog;
+  i : Integer;
+begin
+  WriteIni('[Diagnostics]'#13#10'EditorPerfLog=1'#13#10
+    + 'EditorPerfLogThresholdMs=0');
+  L := TEditorPerfLog.Create(IniPath, LogPath, 600000, 0, 1024);
+  try
+    Assert.IsTrue(L.IsOn);
+    for i := 1 to 40 do
+    begin
+      L.Event(PerfEvent('paint', i));
+      L.Flush;
+    end;
+    Assert.IsTrue(FileExists(LogPath + PERF_LOG_PREV_SUFFIX), '.prev da');
+    Assert.Contains(LogText, 'HDR session=resume',
+      'die neue Datei beginnt mit dem Kopf');
+    Assert.IsTrue(Pos(' HDR ', LogText) < Pos(' EVT ', LogText),
+      'Kopf vor den Ereignissen');
+  finally
+    L.Free;
+  end;
+end;
+
+// Eine zweite IDE haelt die Datei zum Anhaengen offen (geteilt). Bis
+// 2026-12-18 oeffnete das Log mit fmShareDenyWrite und scheiterte dann.
+procedure TTestEditorPerfLog.Log_OtherWriterHoldsFile_AppendStillWorks;
+var
+  L     : TEditorPerfLog;
+  Other : THandle;
+  Data  : UTF8String;
+  W     : DWORD;
+  T     : string;
+begin
+  WriteIni('[Diagnostics]'#13#10'EditorPerfLog=1'#13#10
+    + 'EditorPerfLogThresholdMs=0');
+  Other := CreateFile(PChar(LogPath), FILE_APPEND_DATA,
+    FILE_SHARE_READ or FILE_SHARE_WRITE or FILE_SHARE_DELETE, nil,
+    OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+  Assert.IsTrue(Other <> INVALID_HANDLE_VALUE, 'zweiter Schreiber offen');
+  try
+    L := TEditorPerfLog.Create(IniPath, LogPath, 600000, 0);
+    try
+      Assert.IsTrue(L.IsOn);
+      L.Event(PerfEvent('paint', 101));
+      L.Flush;
+      Data := 'OTHER pid=1 EVT kind=paint us=202' + sLineBreak;
+      W := 0;
+      WriteFile(Other, PAnsiChar(Data)^, Length(Data), W, nil);
+      L.Event(PerfEvent('paint', 303));
+      L.Flush;
+    finally
+      L.Free;
+    end;
+  finally
+    CloseHandle(Other);
+  end;
+  T := LogText;
+  Assert.Contains(T, 'us=101');
+  Assert.Contains(T, 'us=202');
+  Assert.Contains(T, 'us=303');
+  Assert.IsTrue((Pos('us=101', T) < Pos('us=202', T))
+    and (Pos('us=202', T) < Pos('us=303', T)), 'jeder haengt am Ende an');
+end;
+
+procedure TTestEditorPerfLog.Log_FileLocked_LinesKeptForNextFlush;
+var
+  L    : TEditorPerfLog;
+  Lock : THandle;
+begin
+  WriteIni('[Diagnostics]'#13#10'EditorPerfLog=1'#13#10
+    + 'EditorPerfLogThresholdMs=0');
+  TFile.WriteAllText(LogPath, '');
+  L := TEditorPerfLog.Create(IniPath, LogPath, 600000, 0);
+  try
+    Assert.IsTrue(L.IsOn);
+    // Exklusiv gesperrt (wie eine alte Plugin-Fassung beim Schreiben).
+    Lock := CreateFile(PChar(LogPath), GENERIC_READ or GENERIC_WRITE, 0, nil,
+      OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+    Assert.IsTrue(Lock <> INVALID_HANDLE_VALUE, 'Sperre gesetzt');
+    try
+      L.Event(PerfEvent('paint', 4711));
+      L.Flush;   // scheitert still
+    finally
+      CloseHandle(Lock);
+    end;
+    Assert.DoesNotContain(LogText, 'us=4711', False, 'noch nicht geschrieben');
+    L.Event(PerfEvent('paint', 4712));
+    L.Flush;
+    Assert.Contains(LogText, 'us=4711', 'nachgeholt');
+    Assert.Contains(LogText, 'us=4712');
+    Assert.IsTrue(Pos('HDR session=start', LogText) < Pos('us=4711', LogText),
+      'Kopf genau einmal und vorn');
+    Assert.DoesNotContain(LogText, 'session=resume', False,
+      'der Kopf stand noch im Puffer - kein zweiter');
+  finally
+    L.Free;
+  end;
 end;
 
 initialization
