@@ -427,8 +427,9 @@ begin
     // DETERMINISTISCHE Ausgabe: nach Pfad sortieren (FindFirst-Reihenfolge
     // ist FS-abhaengig -> sonst nicht byte-stabil). Die Object-Tags wandern
     // beim Sort mit, sodass die passende Message erhalten bleibt.
-    Orphans.CaseSensitive := False;
-    Orphans.Sort;
+    // Plattformfest (nicht Orphans.Sort = AnsiCompareText): die
+    // Fundreihenfolge soll unter Windows und Linux dieselbe sein.
+    TDetectorUtils.SortTextPortable(Orphans);
 
     for i := 0 to Orphans.Count - 1 do
     begin

@@ -61,6 +61,9 @@ type
     // Die Meldung muss den ANDEREN Ort nennen; ohne ihn faengt die Suche
     // bei null an, und genau die ist die eigentliche Arbeit.
     [Test] procedure DuplicateMessageNamesTheOtherSite;
+    // Die Partnerliste ist plattformfest sortiert (jvcl-Paritaet
+    // 2026-12-18: Windows und Linux ordneten '.'/'_' verschieden).
+    [Test] procedure DuplicateMessage_PartnerOrderIsOrdinal;
     // GLEICHNAMIGKEITS-GATE (Korpusmessung 2026-08-25): dieselbe GUID am
     // GLEICHEN Namen ist dieselbe Deklaration zweimal im Baum, nicht ein
     // zweites Interface. 1.505 der 1.705 Korpusfunde waren von der Art -
@@ -418,6 +421,49 @@ begin
       'Meldung nennt die andere Stelle nicht: ' + Text);
     Assert.IsTrue(Pos(':8', Text) > 0,
       'Meldung nennt die Zeile der anderen Stelle nicht: ' + Text);
+  finally F.Free; end;
+end;
+
+procedure TTestInterfaceGuid.DuplicateMessage_PartnerOrderIsOrdinal;
+// Vier Interfaces, eine GUID. Der Fund auf IZ (Zeile 4) nennt die drei
+// anderen in der Ordnung von TDetectorUtils.CompareTextPortable:
+// '_' < Ziffer < Buchstabe (wie bisher die Windows-Kollation; der Fall
+// '.' gegen '_', in dem Windows und Linux auseinanderliefen, steckt im
+// Dateinamen und ist in uTestDetectorUtils festgenagelt).
+var
+  F : TObjectList<TLeakFinding>;
+  i : Integer;
+  Text : string;
+  P1, PU, PB : Integer;
+begin
+  F := TFindingHelper.FindingsOfFile(Quelltext([
+    'unit t;', 'interface', 'type',
+    '  IZ = interface',
+    '    [''{2A3B4C5D-1111-2222-3333-444455556666}'']',
+    '  end;',
+    '  IB = interface',
+    '    [''{2A3B4C5D-1111-2222-3333-444455556666}'']',
+    '  end;',
+    '  I_A = interface',
+    '    [''{2A3B4C5D-1111-2222-3333-444455556666}'']',
+    '  end;',
+    '  I1 = interface',
+    '    [''{2A3B4C5D-1111-2222-3333-444455556666}'']',
+    '  end;',
+    'implementation', 'end.']));
+  try
+    Text := '';
+    for i := 0 to F.Count - 1 do
+      if (F[i].Kind = fkDuplicateInterfaceGuid) and (F[i].LineNumber = '4') then
+        Text := F[i].MissingVar;
+    Assert.IsNotEmpty(Text, 'kein SCA198-Fund auf Zeile 4');
+    P1 := Pos('I1 (', Text);
+    PU := Pos('I_A (', Text);
+    PB := Pos('IB (', Text);
+    Assert.IsTrue((P1 > 0) and (PU > 0) and (PB > 0),
+      'Meldung nennt nicht alle drei Partner: ' + Text);
+    Assert.IsTrue((PU < P1) and (P1 < PB),
+      'Partner nicht in der Ordnung I_A, I1, IB: ' + Text);
   finally F.Free; end;
 end;
 

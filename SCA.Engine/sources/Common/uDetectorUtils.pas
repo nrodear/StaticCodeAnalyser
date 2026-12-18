@@ -228,6 +228,31 @@ type
     //   Positionen zaehlen (Spalten/Offsets)            -> BlankStringLiterals
     class function StripStringLiterals(const S: string): string; static;
 
+    // --- Plattformfeste Reihenfolge fuer Text, der nach aussen geht ----
+    // Fuer jede Liste, deren Reihenfolge in einen Meldungstext oder eine
+    // Ausgabe fliesst. NICHT TStringList.Sort: das vergleicht ueber das
+    // Gebietsschema (AnsiCompareText), und die Kollation haengt am
+    // Betriebssystem - Windows ordnet '.' vor '_', Linux (ICU) umgekehrt
+    // (SCA198, jvcl: 'JvFillIntf.pas' / 'JvFillIntf_mbe2.pas'). Der
+    // Meldungstext gehoert zur Fund-Identitaet, eine Baseline von Windows
+    // meldete die Funde unter Linux sonst als neu.
+    //
+    // Vergleich Zeichen fuer Zeichen, ohne Gebietsschema: erst die Klasse
+    // (ASCII-Satz- und Leerzeichen < Ziffern < Buchstaben < Nicht-ASCII),
+    // in der Klasse der Code nach ASCII-Kleinschreibung; dann die Laenge;
+    // bei Gleichstand ordinal auf den Originalen - eine TOTALE Ordnung,
+    // 'Abc' steht fest vor 'abc'. Die Klassen bilden nach, worin Windows-
+    // und ICU-Kollation uebereinstimmen ('_' vor Ziffern vor Buchstaben);
+    // Satzzeichen untereinander ordinal ('.' vor '_', wie bisher Windows).
+    // So bleibt die Windows-Reihenfolge in den haeufigen Faellen erhalten
+    // (jvcl: 'JvFillIntf_mbe2.pas' vor 'JvFillintf5.pas'). Reines CompareText
+    // stellte '_' hinter die Buchstaben, LowerCase+CompareStr hinter die
+    // Ziffern - beides haette Windows-Meldungstexte umsortiert.
+    class function CompareTextPortable(const A, B: string): Integer; static;
+    // Sortiert AList mit CompareTextPortable. Setzt Sorted auf False
+    // (CustomSort verlangt das); die Objects wandern mit.
+    class procedure SortTextPortable(AList: TStringList); static;
+
     // --- Weitere Fundstellen EINER Duplikat-Gruppe (SCA015/SCA021) ----
     // Baut den Inhalt von TLeakFinding.RelatedLines: aufsteigende,
     // komma-getrennte Zeilennummern OHNE die Ankerzeile (die steht schon
@@ -1132,6 +1157,53 @@ begin
     Start := i + 1;   // hinter dem Treffer weiter, s. FindWholeWordLower
     if Start > HLen - NLen + 1 then Exit;
   end;
+end;
+
+function TextPortableClass(C: Char): Integer;
+// 0 ASCII-Satz-/Leerzeichen, 1 Ziffer, 2 Buchstabe, 3 Nicht-ASCII.
+begin
+  if Ord(C) >= $80 then Exit(3);
+  case C of
+    '0'..'9'           : Result := 1;
+    'A'..'Z', 'a'..'z' : Result := 2;
+  else
+    Result := 0;
+  end;
+end;
+
+class function TDetectorUtils.CompareTextPortable(const A, B: string): Integer;
+var
+  i, n   : Integer;
+  CA, CB : Char;
+begin
+  n := Length(A);
+  if Length(B) < n then n := Length(B);
+  for i := 1 to n do
+  begin
+    CA := A[i];
+    CB := B[i];
+    if (CA >= 'A') and (CA <= 'Z') then CA := Char(Ord(CA) + 32);
+    if (CB >= 'A') and (CB <= 'Z') then CB := Char(Ord(CB) + 32);
+    if CA = CB then Continue;
+    Result := TextPortableClass(CA) - TextPortableClass(CB);
+    if Result = 0 then
+      Result := Ord(CA) - Ord(CB);
+    Exit;
+  end;
+  Result := Length(A) - Length(B);
+  if Result = 0 then
+    Result := CompareStr(A, B);
+end;
+
+function TextPortableItems(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := TDetectorUtils.CompareTextPortable(List[Index1], List[Index2]);
+end;
+
+class procedure TDetectorUtils.SortTextPortable(AList: TStringList);
+begin
+  AList.Sorted := False;
+  AList.CustomSort(TextPortableItems);
 end;
 
 class function TDetectorUtils.JoinSitesExceptAnchor(ASites: TList<Integer>;
