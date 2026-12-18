@@ -1238,6 +1238,18 @@ const
     'EditorBulbMode=paint'#13#10 +
     ';EditorBulbMode=window'#13#10 +
     ''#13#10 +
+    '; EditorBulbAlways (bool 0/1, default: 1)'#13#10 +
+    '; With EditorBulbMode=paint: 1 paints the light bulb on every visible'#13#10 +
+    '; line whose finding or compiler message can have an editor help'#13#10 +
+    '; (decided per rule or message number), not only at the caret line;'#13#10 +
+    '; the click checks whether a help really applies there. The bulb has'#13#10 +
+    '; the colour of the most severe message with a help on its line, in'#13#10 +
+    '; the editor colour scheme of the finding markers. 0 = bulb only at'#13#10 +
+    '; the caret line, as before (kill switch). Takes effect after an IDE'#13#10 +
+    '; restart. The standalone EXE ignores it.'#13#10 +
+    'EditorBulbAlways=1'#13#10 +
+    ';EditorBulbAlways=0'#13#10 +
+    ''#13#10 +
     '; Element.<Name> (bool 0/1, default: 1)'#13#10 +
     '; Kill switch per UI element of the IDE plugin: 0 silences exactly'#13#10 +
     '; that element without uninstalling anything - for the case where an'#13#10 +

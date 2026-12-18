@@ -111,6 +111,7 @@
         <DCCReference Include="sources\uAnalyserTheme.pas"/>
         <DCCReference Include="sources\uAppTheme.pas"/>
         <DCCReference Include="sources\uBulbDecision.pas"/>
+        <DCCReference Include="sources\uBulbLineMap.pas"/>
         <DCCReference Include="sources\uEditorBulbButton.pas"/>
         <DCCReference Include="sources\uEditorBulbGeometry.pas"/>
         <DCCReference Include="sources\uEditorContextModel.pas"/>

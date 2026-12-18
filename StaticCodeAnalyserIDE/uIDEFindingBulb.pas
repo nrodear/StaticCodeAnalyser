@@ -106,6 +106,41 @@ unit uIDEFindingBulb;
 //     unten bleibt vollstaendig erhalten. Gelesen beim Anmelden (IDE-
 //     Neustart).
 //
+// IMMER AN UND IN DER FARBE DES SCHEMAS (Entscheide Nico 2026-12-18, E1-E3):
+//   * E1 Farbe: die Birne hat die Farbe der SCHWERSTEN Meldung mit Hilfe
+//     auf ihrer Zeile (Fehler > Warnung > Hinweis; dcc E/F, W, H), wie die
+//     Fundmarken ueber EditorAccent mit dem eingestellten Schema (Standard,
+//     Grau, Gedaempft; hell/dunkel) - gerechnet im Malpfad aus der
+//     gemerkten Schwere, also auch nach einem Schemawechsel richtig.
+//     Ohne Meldung (nur Code-Aktion, E3) gelb wie bisher. Gilt auch fuer die
+//     Fenster-Birne (BulbColor).
+//   * E2 immer an ([UI] EditorBulbAlways=1, Standard; nur im Malmodus): die
+//     Birne steht auf JEDER Zeile, deren Fund oder Compiler-Meldung laut
+//     Vorab-Frage der Anbieter (uFindingActions.MayHaveFindingHelp/
+//     -CompilerHelp, billig, ohne Parse) eine Hilfe haben KANN. Die
+//     Kandidaten (Zeile -> Schwere, uBulbLineMap) rechnet SyncLines aus dem
+//     Hilfsfenster EINMAL je Datei und Stand - Stempel aus der Fundquelle
+//     (uIDEAnalyserForm.FindingsOfEditorFile), der Generation des
+//     Meldungsspeichers und der Anbieter-Registry; ein neuer Stand laesst
+//     genau die geaenderten Zeilen neu malen (viele: den ganzen Editor).
+//     Der Malpfad schlaegt nur nach (GBulbLines). Der Takt prueft den
+//     Stempel des oberen Editors, damit ein Scan oder Compilieren ohne
+//     Malrunde die Birnen trotzdem nachzieht.
+//   * Die Caret-Zeile entscheidet weiter TBulbDecision mit der genauen
+//     Antwort der Anbieter (auch fuer Anbieter ohne Vorab-Frage). Die
+//     genaue Antwort fuer eine andere Zeile gibt erst das Menue: zeigt es
+//     keine Hilfe, steht dort "Keine Aktionen fuer diese Zeile" - so
+//     entschieden.
+//   * E3: Code-Aktionen ohne Meldung nur auf der Caret-Zeile (dort fragt
+//     ohnehin nur TBulbDecision).
+//   * Klick auf die Birne einer ANDEREN Zeile: das Menue gehoert zu dieser
+//     Zeile; vorher setzt OpenPaintedMenu den Caret an ihren Anfang (Funde
+//     tragen keine Spalte). Delphi 12 hat ihn beim Klick schon dorthin
+//     gesetzt.
+//   * BEKANNTE GRENZE: die Kandidaten stehen an der Ankerzeile des Funds
+//     bzw. der gemeldeten Zeile der Meldung, bis neu gescannt bzw.
+//     compiliert wird - wie das Kontextmenue.
+//
 // Anmeldung als UI-Element 'EditorBulb' (SortKey 35, nach dem
 // LineHighlighter, dessen Notifier die Ereignisse liefert), Not-Aus
 // [UI] Element.EditorBulb=0. Abgebaut wird ueber dieselbe Registry
@@ -127,13 +162,20 @@ type
   // das Editor-Kontextmenue, ohne dass diese Unit das Dock-Fenster kennt.
   TBulbFindingsAt = reference to function(const AFile: string;
     ALine: Integer): TArray<TLeakFinding>;
+  // Alle Funde einer Datei aus derselben Quelle und ein Stempel dieser
+  // Quelle (Birne "immer an"); AWithFindings False: nur der Stempel. Der
+  // Host reicht FindingsOfEditorFile aus uIDEAnalyserForm herein.
+  TBulbFileFindings = reference to function(const AFile: string;
+    AWithFindings: Boolean; out AStamp: string): TArray<TLeakFinding>;
 
 // Baut die Birne auf (Anmelde-Seite des UI-Elements 'EditorBulb'): legt
 // den Manager mit Hilfsfenster und Caret-Takt an und merkt sich die
-// Fundquelle. Idempotent - ein zweiter Aufruf aendert nichts (auch nicht
-// die Quelle). Braucht keinen IDE-Dienst; die Ereignisse kommen vom
-// Editor-Notifier des LineHighlighters (FindingBulbEditorChanged).
-procedure RegisterFindingBulb(const AFindingsAt: TBulbFindingsAt);
+// Fundquellen (je Zeile, je Datei). Idempotent - ein zweiter Aufruf
+// aendert nichts (auch nicht die Quellen). Braucht keinen IDE-Dienst; die
+// Ereignisse kommen vom Editor-Notifier des LineHighlighters
+// (FindingBulbEditorChanged).
+procedure RegisterFindingBulb(const AFindingsAt: TBulbFindingsAt;
+  const AFileFindings: TBulbFileFindings);
 // Baut die Birne ab (Abbau-Seite des Elements, aus TeardownUiElements):
 // Takt und Hilfsfenster weg, alle Birnen freigegeben, solange das Paket
 // noch geladen ist. Idempotent; danach ist FindingBulbEditorChanged ein
@@ -158,7 +200,8 @@ function FindingBulbPaintGutter(const AContext: INTACodeEditorPaintContext;
 // dem Editor (Delphi 13, Handled). Im Fensterweg und ohne Birne False.
 function FindingBulbMouse(const AEditor: TWinControl; AButton: TMouseButton;
   X, Y: Integer; ADown, ACanSwallow: Boolean): Boolean;
-// 'paint', 'window' oder 'off' (nicht angemeldet) - Kopf des Laufzeit-Logs.
+// 'paint always=1', 'paint always=0', 'window' oder 'off' (nicht
+// angemeldet) - Kopf des Laufzeit-Logs.
 function FindingBulbModeName: string;
 
 // Diagnose-Spur (s. DIAGNOSE-SPUR im Kopf). True, solange
@@ -196,7 +239,13 @@ uses
   uLocalization,
   uBulbDecision,          // ob die Birne erscheint (getestet)
   uEditorPerfLog,         // Laufzeit-Log [Diagnostics] EditorPerfLog
-  uRepoSettings,          // [UI] EditorBulbMode
+  uRepoSettings,          // [UI] EditorBulbMode, EditorBulbAlways
+  uAnalyserTypes,         // TFindingSeverity
+  uAnalyserTheme,         // GCachedEditorScheme/-BgDark - Farbe der Birne (E1)
+  uPathNormalize,         // NormalizePathForKey - Schluessel der Kandidaten
+  uCompilerMessageParse,  // TCompilerMessage
+  uCompilerMessageStore,  // Generation, MessagesForFile
+  uBulbLineMap,           // Kandidaten je Datei, Schwere, Farbe (getestet)
   uEditorBulbGeometry, uEditorBulbButton;
 
 const
@@ -215,6 +264,9 @@ const
   MSEC_PER_SEC        = 1000.0;           // Spur: Stopwatch-Ticks -> ms
   MAX_VISIBLE_SCAN    = 600;              // Spur: Obergrenze der alten Suche (vor 20a7e671)
   PROBE_NONE          = Low(Integer);     // Spur: Wert unbekannt
+  // Birne "immer an": aendern sich mehr Zeilen, wird der ganze Editor statt
+  // jeder Zeile einzeln neu gemalt.
+  INVALIDATE_LINES_MAX = 40;
 
 type
   // Wie ein UpdateEditor-Lauf endete (Diagnose-Spur): no-editor heisst auch
@@ -272,6 +324,26 @@ type
     Editor   : TWinControl;
     FileName : string;
     Line     : Integer;
+    Severity : TFindingSeverity;   // Farbe (E1); fsUnknown = gelb
+  end;
+
+  // Birne "immer an": die Kandidaten einer Datei (besitzt Map) und der
+  // Stempel, fuer den sie gelten.
+  TBulbFileLines = class
+  public
+    FileName : string;
+    Stamp    : string;
+    Map      : TBulbLineMap;
+    constructor Create(const AFileName, AStamp: string; AMap: TBulbLineMap);
+    destructor Destroy; override;
+  end;
+
+  // Abbild fuer den Malpfad: welcher Editor welche Datei mit welchen
+  // Kandidaten zeigt. Map gehoert einem TBulbFileLines des Managers.
+  TBulbLinesView = record
+    Editor   : TWinControl;
+    FileName : string;
+    Map      : TBulbLineMap;
   end;
 
   TFindingBulbManager = class(TComponent)
@@ -307,6 +379,18 @@ type
     FPressWnd   : HWND;
     FMenuWnd    : HWND;
     FMenuAt     : TPoint;
+    // Birne "immer an" (s. Kopf): Schalter [UI] EditorBulbAlways (nur im
+    // Malmodus), die Fundquelle je Datei, die Kandidaten je Datei
+    // (Schluessel NormalizePathForKey), welcher Editor welche Datei zeigt,
+    // die Schwere der Caret-Birne je Editor (E1) und Datei/Zeile des
+    // vorgemerkten Menues.
+    FAlways      : Boolean;
+    FFileFindings: TBulbFileFindings;
+    FFileLines   : TDictionary<string, TBulbFileLines>;
+    FEditorFiles : TDictionary<HWND, string>;
+    FCaretSev    : TDictionary<HWND, TFindingSeverity>;
+    FMenuFile    : string;
+    FMenuLine    : Integer;
     procedure WndProc(var Msg: TMessage);
     procedure Schedule(const AEditor: TWinControl);
     procedure ProcessPending;
@@ -337,23 +421,41 @@ type
     // Baut FMenu fuer die Funde und Compiler-Meldungen von AFile/ALine
     // (ALine < 1: keine Zeile) - fuer die Fenster-Birne (Caret) und die
     // gemalte (ihr Merker).
+    // ANoteAnswer: die Antwort des Menues in die Entscheidung der Caret-
+    // Zeile uebernehmen (nur, wenn das Menue zu ihr gehoert).
     procedure FillBulbMenu(AEditorWnd: HWND; AEditor: TWinControl;
-      const AFile: string; ALine: Integer);
+      const AFile: string; ALine: Integer; ANoteAnswer: Boolean);
     procedure ActionClick(Sender: TObject);
     // Gemalte Birne: Merker setzen bzw. entfernen; bei einer Aenderung die
     // alte und die neue Zeile neu malen lassen (AEditor nil: nicht).
     procedure SetSpot(AEditorWnd: HWND; AEditor: TWinControl;
-      const AFile: string; ALine: Integer);
+      const AFile: string; ALine: Integer; ASeverity: TFindingSeverity);
     procedure DropSpot(AEditorWnd: HWND; AEditor: TWinControl);
     function HandleMouse(AEditor: TWinControl; AButton: TBulbMouseButton;
       X, Y: Integer; ADown, ACanSwallow: Boolean): Boolean;
+    // Trifft (X, Y) eine gemalte Birne von AEditor - die der Caret-Zeile
+    // oder eine Kandidaten-Birne? Dann Datei und Zeile dazu und ihr
+    // Rechteck.
+    function HitPaintedBulb(AEditorWnd: HWND; AEditor: TWinControl;
+      X, Y: Integer; out AFile: string; out ALine: Integer;
+      out ARect: TRect): Boolean;
     procedure OpenPaintedMenu;
+    // Birne "immer an" (s. Kopf).
+    function LinesStamp(const AFile: string): string;
+    function LinesStale(AEditorWnd: HWND; const AFile: string): Boolean;
+    procedure SyncLines(AEditorWnd: HWND; AEditor: TWinControl;
+      const AFile: string);
+    procedure PublishLines;
+    procedure PruneLines;
+    procedure DropLines(AEditorWnd: HWND; AEditor: TWinControl);
+    procedure DropAllLines;
   protected
     procedure Notification(AComponent: TComponent;
       Operation: TOperation); override;
   public
     constructor Create(const AFindingsAt: TBulbFindingsAt;
-      AMode: TEditorBulbMode); reintroduce;
+      const AFileFindings: TBulbFileFindings; AMode: TEditorBulbMode;
+      AAlways: Boolean); reintroduce;
     destructor Destroy; override;
   end;
 
@@ -363,6 +465,9 @@ var
   // Dictionary-Enumerators je Gutter-Zeile; meist leer oder ein Eintrag.
   // Geschrieben nur von PublishSpots (Hilfsfenster, Abbau).
   GBulbSpots   : TArray<TBulbSpot> = nil;
+  // Abbild der Kandidaten je Editor fuer den Malpfad (Birne "immer an");
+  // geschrieben nur von PublishLines/DropAllLines (Hilfsfenster, Abbau).
+  GBulbLines   : TArray<TBulbLinesView> = nil;
 
 // Fehler der Birne gehen an DebugView (Praefix 'SCA Bulb:') - der
 // Diagnose-Kanal des Plugins; eine Meldung im Editor waere hier lauter als
@@ -906,10 +1011,11 @@ begin
     LineR.Bottom - LineR.Top, State.CodeLeftEdge), ARect);
 end;
 
-// Die Birne in ARect auf ACanvas - Form und Farben der Fenster-Birne
-// (DrawBulbGlyph, Farben fuer helles und dunkles Thema); Stift und Pinsel
-// danach wie vorher (der Editor malt mit derselben Leinwand weiter).
-procedure DrawPaintedBulb(ACanvas: TCanvas; const ARect: TRect);
+// Die Birne in ARect auf ACanvas - Form der Fenster-Birne (DrawBulbGlyph),
+// gefuellt mit AColor (E1: Farbe der Schwere, sonst gelb); Stift und
+// Pinsel danach wie vorher (der Editor malt mit derselben Leinwand weiter).
+procedure DrawPaintedBulb(ACanvas: TCanvas; const ARect: TRect;
+  AColor: TColor);
 var
   PenColor   : TColor;
   PenWidth   : Integer;
@@ -925,7 +1031,7 @@ begin
   try
     ACanvas.Pen.Style := psSolid;
     DrawBulbGlyph(ACanvas, ARect.Left, ARect.Top, ARect.Right - ARect.Left,
-      CLR_BULB_DEFAULT, CLR_OUTLINE_DEFAULT);
+      AColor, CLR_OUTLINE_DEFAULT);
   finally
     ACanvas.Pen.Color   := PenColor;
     ACanvas.Pen.Width   := PenWidth;
@@ -944,6 +1050,123 @@ begin
   else
     Result := bmbOther;
   end;
+end;
+
+// Fuellfarbe der Birne fuer ASeverity im eingestellten Schema (E1).
+function BulbColorOf(ASeverity: TFindingSeverity): TColor;
+begin
+  Result := BulbFillColor(ASeverity, GCachedEditorScheme, GCachedEditorBgDark,
+    CLR_BULB_DEFAULT);
+end;
+
+// Die Vorab-Fragen der Anbieter-Registry (uFindingActions) fuer
+// uBulbLineMap.
+function RegistryFindingProbe: TBulbFindingProbe;
+begin
+  Result :=
+    function(const AFinding: TLeakFinding): Boolean
+    begin
+      Result := TFindingActions.MayHaveFindingHelp(AFinding);
+    end;
+end;
+
+function RegistryNumberProbe: TBulbNumberProbe;
+begin
+  Result :=
+    function(const ANumber: string): Boolean
+    begin
+      Result := TFindingActions.MayHaveCompilerHelp(ANumber);
+    end;
+end;
+
+// Die Zeilen ALines von AEditor neu malen lassen - mehr als
+// INVALIDATE_LINES_MAX: den ganzen Editor. Aus dem Hilfsfenster oder dem
+// Abbau, nie aus dem Malpfad; ein Fehler kostet nur das Neumalen.
+procedure InvalidateBulbLines(AEditor: TWinControl;
+  const ALines: TArray<Integer>);
+var
+  Svc : INTACodeEditorServices;
+  L   : Integer;
+begin
+  if not Assigned(AEditor) or (Length(ALines) = 0) then Exit;
+  if Length(ALines) <= INVALIDATE_LINES_MAX then
+  begin
+    for L in ALines do
+      InvalidateBulbLine(AEditor, L);
+    Exit;
+  end;
+  try
+    if Supports(BorlandIDEServices, INTACodeEditorServices, Svc) then
+      Svc.InvalidateEditor(AEditor);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      BulbLog('invalidate editor ' + E.Message);
+  end;
+end;
+
+// Trifft (X, Y) die Birne einer der Zeilen von AMap in AEditor? Erst die
+// Spalte (billig: links vor der Code-Kante, so breit wie Birne und
+// Abstand), dann je sichtbarer Kandidaten-Zeile das Rechteck wie beim
+// Malen. Nur bei einem Klick in diese Spalte laeuft die Schleife.
+function HitLinesBulb(AEditor: TWinControl; AMap: TBulbLineMap; X, Y: Integer;
+  out ALine: Integer; out ARect: TRect): Boolean;
+var
+  Svc      : INTACodeEditorServices;
+  State    : INTACodeEditorState;
+  LS       : INTACodeEditorLineState;
+  CodeLeft : Integer;
+  Lo       : Integer;
+  L        : Integer;
+  LineR    : TRect;
+  Probe    : TBulbProbe;
+begin
+  Result := False;
+  ALine  := -1;
+  ARect  := Rect(0, 0, 0, 0);
+  if not Assigned(AMap) or (AMap.Count = 0) then Exit;
+  if not Supports(BorlandIDEServices, INTACodeEditorServices, Svc) then Exit;
+  State := Svc.GetEditorState(AEditor);
+  if not Assigned(State) then Exit;
+  State.Refresh;   // malt nicht (s. FindCaretRect)
+  CodeLeft := State.CodeLeftEdge;
+  Lo := CodeLeft - ScaleBulbValue(BULB_GAP_96, AEditor.CurrentPPI)
+    - ScaleBulbSize(BULB_SIZE_96, AEditor.CurrentPPI);
+  if Lo < 0 then Lo := 0;
+  if (X < Lo) or (X >= CodeLeft) then Exit;
+  Probe.Active := False;   // keine Spur fuer den Klick
+  for L in AMap.Lines do
+  begin
+    if not State.IsLogicalLineVisible(L) then Continue;
+    LS := State.LogicalLineState[L];
+    if not Assigned(LS) or (LS.LogicalLineNum <> L) then Continue;
+    LineR := CaretLineRect(State, LS, Probe);
+    if BulbPaintBounds(BulbInputFor(AEditor, LineR.Top,
+         LineR.Bottom - LineR.Top, CodeLeft), ARect)
+       and BulbHit(ARect, X, Y) then
+    begin
+      ALine := L;
+      Exit(True);
+    end;
+  end;
+end;
+
+{ TBulbFileLines }
+
+constructor TBulbFileLines.Create(const AFileName, AStamp: string;
+  AMap: TBulbLineMap);
+begin
+  inherited Create;
+  FileName := AFileName;
+  Stamp    := AStamp;
+  Map      := AMap;
+end;
+
+destructor TBulbFileLines.Destroy;
+begin
+  Map.Free;
+  inherited Destroy;
 end;
 
 // Abbau: der Malpfad sieht ab sofort keine Birne mehr; jede gemerkte Zeile
@@ -971,11 +1194,18 @@ end;
 { TFindingBulbManager }
 
 constructor TFindingBulbManager.Create(const AFindingsAt: TBulbFindingsAt;
-  AMode: TEditorBulbMode);
+  const AFileFindings: TBulbFileFindings; AMode: TEditorBulbMode;
+  AAlways: Boolean);
 begin
   inherited Create(nil);
-  FFindingsAt := AFindingsAt;
-  FMode       := AMode;
+  FFindingsAt   := AFindingsAt;
+  FFileFindings := AFileFindings;
+  FMode         := AMode;
+  // Immer an nur im Malmodus und nur mit Fundquelle je Datei (s. Kopf).
+  FAlways       := AAlways and (AMode = ebmPaint) and Assigned(AFileFindings);
+  FFileLines    := TDictionary<string, TBulbFileLines>.Create;
+  FEditorFiles  := TDictionary<HWND, string>.Create;
+  FCaretSev     := TDictionary<HWND, TFindingSeverity>.Create;
   FSpots      := TDictionary<HWND, TBulbSpot>.Create;
   FEditors    := TDictionary<HWND, TWinControl>.Create;
   FBulbs      := TDictionary<HWND, TSCABulbButton>.Create;
@@ -1004,6 +1234,16 @@ begin
   // 1b) gemalte Birnen: der Malpfad sieht ab hier keine mehr; ihre Zeilen
   //     neu malen lassen, solange die Editoren noch da sind.
   RetireSpotsOnTeardown(Self);
+  // 1c) Kandidaten-Birnen ebenso (DropAllLines: Abbild weg, Zeilen neu
+  //     malen lassen, Kandidaten frei).
+  try
+    DropAllLines;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      BulbLog('Destroy: lines ' + E.Message);
+  end;
   // 2) Birnen frei, solange das Paket noch geladen ist - auch die
   //    vorgemerkten eines umgezogenen Editors. Jede einzeln geschuetzt:
   //    wirft das Freigeben einer Birne (ihr Editorfenster ist im Abbau
@@ -1033,7 +1273,11 @@ begin
   FreeAndNil(FBulbs);
   FreeAndNil(FEditors);
   FreeAndNil(FSpots);
+  FreeAndNil(FCaretSev);
+  FreeAndNil(FEditorFiles);
+  FreeAndNil(FFileLines);   // DropAllLines hat die Eintraege freigegeben
   FFindingsAt := nil;
+  FFileFindings := nil;
   // Spur: was noch gepuffert ist, jetzt anhaengen - der Takt laeuft nicht
   // mehr.
   FlushBulbTrace;
@@ -1094,6 +1338,9 @@ begin
   // neuen Handle weiter (das malt ohnehin neu).
   if FSpots.ContainsKey(AKey) then
     DropSpot(AKey, nil);
+  FCaretSev.Remove(AKey);
+  if FEditorFiles.ContainsKey(AKey) then
+    DropLines(AKey, nil);
   if FPressWnd = AKey then FPressWnd := 0;
   if FMenuWnd = AKey then FMenuWnd := 0;
 end;
@@ -1276,6 +1523,10 @@ begin
     if not FDecisions.TryGetValue(Ed.Handle, D) then
       D.Reset;
     if D.NeedsRevisit(FileName, Line, GetTickCount64) then
+      Schedule(Ed)
+    // Birne "immer an": ein Scan oder Compilieren ohne Malrunde - die
+    // Kandidaten des oberen Editors nachziehen (nur ein Stempelvergleich).
+    else if FAlways and LinesStale(Ed.Handle, FileName) then
       Schedule(Ed);
   except
     on EStackExhausted do raise;
@@ -1371,6 +1622,9 @@ begin
     ProbeLap(FProbe, bpDcc);
     D.NoteFindings(AFile, ALine, FindingsSignature(Found) + DccSignature(Dcc),
       NowMs);
+    // Farbe der Caret-Birne (E1), aus denselben Funden und Meldungen.
+    FCaretSev.AddOrSetValue(AEditorWnd, CaretBulbSeverity(Found, Dcc,
+      RegistryFindingProbe(), RegistryNumberProbe()));
     FProbe.Helps := Length(Found) + Length(Dcc);
     ProbeLap(FProbe, bpFind);
   end;
@@ -1388,6 +1642,8 @@ begin
       ProbeLap(FProbe, bpFind);
       Dcc := CompilerMessagesAtEditorLine(AFile, ALine);
       ProbeLap(FProbe, bpDcc);
+      FCaretSev.AddOrSetValue(AEditorWnd, CaretBulbSeverity(Found, Dcc,
+        RegistryFindingProbe(), RegistryNumberProbe()));
     end;
     D.NoteProviderAnswer(HasAvailableFixes(Found, Dcc));
     FProbe.Helps   := Length(Found) + Length(Dcc);
@@ -1510,6 +1766,8 @@ begin
   begin
     for H in FSpots.Keys.ToArray do
       DropSpot(H, EditorOf(H));
+    if FEditorFiles.Count > 0 then
+      DropAllLines;
     Exit;
   end;
   for B in FBulbs.Values do
@@ -1530,6 +1788,7 @@ var
   R        : TRect;
   PPI      : Integer;
   D        : TBulbDecision;
+  Sev      : TFindingSeverity;
 begin
   // Spur (s. Kopf): ohne Schalter nur die Abfrage; die Zeile zu diesem Lauf
   // schreibt ProcessPending danach (TraceBulbRun), den Ausstiegsgrund
@@ -1541,6 +1800,8 @@ begin
   begin
     FProbe.Outcome := boNoEditor;
     HideBulb(AEditorWnd);
+    if FEditorFiles.ContainsKey(AEditorWnd) then
+      DropLines(AEditorWnd, Ed);
     Exit;
   end;
   try
@@ -1548,11 +1809,17 @@ begin
     begin
       FProbe.Outcome := boNoCaret;
       HideBulb(AEditorWnd);
+      if FEditorFiles.ContainsKey(AEditorWnd) then
+        DropLines(AEditorWnd, Ed);
       Exit;
     end;
     FProbe.FileName := FileName;
     FProbe.Line     := Line;
     ProbeLap(FProbe, bpCaret);
+    // Birne "immer an": die Kandidaten der Datei dieses Editors - meist nur
+    // ein Stempelvergleich (s. Kopf).
+    if FAlways then
+      SyncLines(AEditorWnd, Ed, FileName);
     // Erst die Lage, dann die Entscheidung: eine unsichtbare Zeile fragt
     // nie die Anbieter, stempelt aber den Stand - sonst plante der Takt
     // alle 250 ms neu, bis die Zeile wieder sichtbar ist.
@@ -1579,9 +1846,11 @@ begin
     end;
     // Gemalt: nur merken und die Zeilen neu malen lassen (bulb.place misst
     // hier die Invalidierung).
+    if not FCaretSev.TryGetValue(AEditorWnd, Sev) then
+      Sev := fsUnknown;
     if FMode = ebmPaint then
     begin
-      SetSpot(AEditorWnd, Ed, FileName, Line);
+      SetSpot(AEditorWnd, Ed, FileName, Line, Sev);
       FProbe.Outcome := boShown;
       ProbeLap(FProbe, bpPlace);
       Exit;
@@ -1603,6 +1872,7 @@ begin
     end;
 
     B := BulbFor(AEditorWnd, Ed);
+    B.BulbColor := BulbColorOf(Sev);   // E1; der Setzer malt nur bei Aenderung
     if B.BoundsRect <> R then
       B.BoundsRect := R;
     if not B.Visible then
@@ -1624,17 +1894,19 @@ end;
 { ---- Gemalte Birne (s. Kopf) ---- }
 
 procedure TFindingBulbManager.SetSpot(AEditorWnd: HWND; AEditor: TWinControl;
-  const AFile: string; ALine: Integer);
+  const AFile: string; ALine: Integer; ASeverity: TFindingSeverity);
 var
   Old  : TBulbSpot;
   Spot : TBulbSpot;
   Had  : Boolean;
 begin
-  if SpotIsAt(FSpots, AEditorWnd, AEditor, AFile, ALine) then Exit;
   Had := FSpots.TryGetValue(AEditorWnd, Old);
+  if Had and SpotIsAt(FSpots, AEditorWnd, AEditor, AFile, ALine)
+     and (Old.Severity = ASeverity) then Exit;
   Spot.Editor   := AEditor;
   Spot.FileName := AFile;
   Spot.Line     := ALine;
+  Spot.Severity := ASeverity;
   FSpots.AddOrSetValue(AEditorWnd, Spot);
   // Erst veroeffentlichen, dann neu malen lassen: malt die IDE synchron,
   // sieht der Malpfad schon die neue Lage.
@@ -1655,6 +1927,231 @@ begin
     InvalidateBulbLine(AEditor, Old.Line);
 end;
 
+{ ---- Birne "immer an" (s. Kopf) ---- }
+
+function TFindingBulbManager.LinesStamp(const AFile: string): string;
+// Stand der Kandidaten einer Datei: Fundquelle, Meldungsspeicher, Anbieter.
+var
+  Found : string;
+  Store : TCompilerMessageStore;
+  Gen   : Cardinal;
+begin
+  Found := '';
+  if Assigned(FFileFindings) then
+    FFileFindings(AFile, False, Found);
+  Gen := 0;
+  Store := CompilerMessageStore;
+  if Assigned(Store) then
+    Gen := Store.Generation;
+  Result := Found + '|' + UIntToStr(Gen) + '|'
+    + IntToStr(TFindingActions.Generation);
+end;
+
+function TFindingBulbManager.LinesStale(AEditorWnd: HWND;
+  const AFile: string): Boolean;
+// True, wenn der Editor eine andere Datei zeigt als gemerkt oder die
+// Kandidaten seiner Datei nicht mehr zum Stand passen.
+var
+  Key   : string;
+  Shown : string;
+  Entry : TBulbFileLines;
+begin
+  Key := NormalizePathForKey(AFile);
+  Result := not FEditorFiles.TryGetValue(AEditorWnd, Shown) or (Shown <> Key)
+    or not FFileLines.TryGetValue(Key, Entry)
+    or (Entry.Stamp <> LinesStamp(AFile));
+end;
+
+procedure TFindingBulbManager.SyncLines(AEditorWnd: HWND; AEditor: TWinControl;
+  const AFile: string);
+var
+  Key      : string;
+  Stamp    : string;
+  Shown    : string;
+  Switched : Boolean;
+  Entry    : TBulbFileLines;
+  OldEntry : TBulbFileLines;
+  NewMap   : TBulbLineMap;
+  Changed  : TArray<Integer>;
+  Found    : TArray<TLeakFinding>;
+  Msgs     : TArray<TCompilerMessage>;
+  Store    : TCompilerMessageStore;
+  Pair     : TPair<HWND, string>;
+  T0       : Int64;
+  Ignored  : string;
+begin
+  Key := NormalizePathForKey(AFile);
+  Stamp := LinesStamp(AFile);
+  Switched := not FEditorFiles.TryGetValue(AEditorWnd, Shown) or (Shown <> Key);
+  if FFileLines.TryGetValue(Key, Entry) and (Entry.Stamp = Stamp) then
+  begin
+    // Kandidaten aktuell; nur der Editor zeigt (wieder) diese Datei.
+    if Switched then
+    begin
+      FEditorFiles.AddOrSetValue(AEditorWnd, Key);
+      PublishLines;
+      InvalidateBulbLines(AEditor, Entry.Map.Lines);
+      PruneLines;
+    end;
+    Exit;
+  end;
+  T0 := 0;
+  if EditorPerfOn then
+    T0 := EditorPerfStamp;
+  Found := FFileFindings(AFile, True, Ignored);
+  Msgs := nil;
+  Store := CompilerMessageStore;
+  if Assigned(Store) then
+    Msgs := Store.MessagesForFile(AFile);
+  NewMap := BuildBulbLineMap(Found, Msgs, RegistryFindingProbe(),
+    RegistryNumberProbe());
+  OldEntry := nil;
+  FFileLines.TryGetValue(Key, OldEntry);
+  if Assigned(OldEntry) then
+    Changed := ChangedBulbLines(OldEntry.Map, NewMap)
+  else
+    Changed := NewMap.Lines;
+  // Erst veroeffentlichen, dann neu malen lassen, zuletzt das Alte frei -
+  // malt die IDE synchron, sieht der Malpfad schon die neuen Kandidaten.
+  FFileLines.AddOrSetValue(Key, TBulbFileLines.Create(AFile, Stamp, NewMap));
+  FEditorFiles.AddOrSetValue(AEditorWnd, Key);
+  PublishLines;
+  for Pair in FEditorFiles.ToArray do
+    if Pair.Value = Key then
+    begin
+      if (Pair.Key = AEditorWnd) and Switched then
+        InvalidateBulbLines(AEditor, NewMap.Lines)
+      else
+        InvalidateBulbLines(EditorOf(Pair.Key), Changed);
+    end;
+  OldEntry.Free;
+  PruneLines;
+  if T0 <> 0 then
+    EditorPerfEventUs('bulb.map', EditorPerfUs(T0, EditorPerfStamp));
+end;
+
+procedure TFindingBulbManager.PublishLines;
+// GBulbLines neu aus FEditorFiles und FFileLines - nur lebende Editoren.
+var
+  Pair  : TPair<HWND, string>;
+  Entry : TBulbFileLines;
+  Ed    : TWinControl;
+  Views : TArray<TBulbLinesView>;
+  V     : TBulbLinesView;
+begin
+  Views := nil;
+  for Pair in FEditorFiles do
+  begin
+    if not FFileLines.TryGetValue(Pair.Value, Entry) then Continue;
+    Ed := EditorOf(Pair.Key);
+    if not Assigned(Ed) then Continue;
+    V.Editor   := Ed;
+    V.FileName := Entry.FileName;
+    V.Map      := Entry.Map;
+    Views := Views + [V];
+  end;
+  GBulbLines := Views;
+end;
+
+procedure TFindingBulbManager.PruneLines;
+// Kandidaten von Dateien, die kein Editor mehr zeigt, freigeben - erst
+// NACH PublishLines (das Abbild verweist nur auf gezeigte Dateien).
+var
+  Key  : string;
+  Used : Boolean;
+  Pair : TPair<HWND, string>;
+  E    : TBulbFileLines;
+begin
+  for Key in FFileLines.Keys.ToArray do
+  begin
+    Used := False;
+    for Pair in FEditorFiles do
+      if Pair.Value = Key then
+      begin
+        Used := True;
+        Break;
+      end;
+    if Used then Continue;
+    E := FFileLines[Key];
+    FFileLines.Remove(Key);
+    E.Free;
+  end;
+end;
+
+procedure TFindingBulbManager.DropLines(AEditorWnd: HWND; AEditor: TWinControl);
+// Der Editor zeigt keine Datei (mehr): seine Kandidaten-Birnen weg; mit
+// AEditor ihre Zeilen neu malen lassen.
+var
+  Key   : string;
+  Entry : TBulbFileLines;
+  Lines : TArray<Integer>;
+begin
+  if not FEditorFiles.TryGetValue(AEditorWnd, Key) then Exit;
+  Lines := nil;
+  if FFileLines.TryGetValue(Key, Entry) then
+    Lines := Entry.Map.Lines;
+  FEditorFiles.Remove(AEditorWnd);
+  PublishLines;
+  if Assigned(AEditor) then
+    InvalidateBulbLines(AEditor, Lines);
+  PruneLines;
+end;
+
+procedure TFindingBulbManager.DropAllLines;
+// Alle Kandidaten-Birnen weg (kein Anbieter mehr, Abbau): erst das Abbild
+// leeren, dann die Zeilen jedes lebenden Editors neu malen lassen, dann
+// freigeben. Einzeln geschuetzt wie RetireSpotsOnTeardown.
+var
+  Pair  : TPair<HWND, string>;
+  Entry : TBulbFileLines;
+begin
+  GBulbLines := nil;
+  for Pair in FEditorFiles.ToArray do
+  try
+    if FFileLines.TryGetValue(Pair.Value, Entry) then
+      InvalidateBulbLines(EditorOf(Pair.Key), Entry.Map.Lines);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      BulbLog('DropAllLines ' + E.Message);
+  end;
+  FEditorFiles.Clear;
+  for Entry in FFileLines.Values do
+    Entry.Free;
+  FFileLines.Clear;
+end;
+
+function TFindingBulbManager.HitPaintedBulb(AEditorWnd: HWND;
+  AEditor: TWinControl; X, Y: Integer; out AFile: string; out ALine: Integer;
+  out ARect: TRect): Boolean;
+var
+  Spot : TBulbSpot;
+  i    : Integer;
+begin
+  Result := False;
+  AFile := '';
+  ALine := -1;
+  ARect := Rect(0, 0, 0, 0);
+  // Die Birne der Caret-Zeile (genau bestimmt) zuerst.
+  if FSpots.TryGetValue(AEditorWnd, Spot) and (Spot.Editor = AEditor)
+     and PaintedBulbRect(AEditor, Spot.Line, ARect)
+     and BulbHit(ARect, X, Y) then
+  begin
+    AFile := Spot.FileName;
+    ALine := Spot.Line;
+    Exit(True);
+  end;
+  for i := 0 to High(GBulbLines) do
+    if GBulbLines[i].Editor = AEditor then
+    begin
+      Result := HitLinesBulb(AEditor, GBulbLines[i].Map, X, Y, ALine, ARect);
+      if Result then
+        AFile := GBulbLines[i].FileName;
+      Exit;
+    end;
+end;
+
 function TFindingBulbManager.HandleMouse(AEditor: TWinControl;
   AButton: TBulbMouseButton; X, Y: Integer; ADown,
   ACanSwallow: Boolean): Boolean;
@@ -1663,13 +2160,15 @@ function TFindingBulbManager.HandleMouse(AEditor: TWinControl;
 // einen gemerkten Linksklick-Druck.
 var
   H       : HWND;
-  Spot    : TBulbSpot;
   R       : TRect;
   Acts    : TBulbClickActions;
   Pressed : Boolean;
+  HitFile : string;
+  HitLine : Integer;
 begin
   Result := False;
-  if (FMode <> ebmPaint) or FDestroying or (FSpots.Count = 0)
+  if (FMode <> ebmPaint) or FDestroying
+     or ((FSpots.Count = 0) and (Length(GBulbLines) = 0))
      or not Assigned(AEditor) or not AEditor.HandleAllocated then
   begin
     if ADown then FPressWnd := 0;
@@ -1679,37 +2178,86 @@ begin
   Pressed := FPressWnd = H;
   if ADown or (AButton = bmbLeft) then
     FPressWnd := 0;
-  if not FSpots.TryGetValue(H, Spot) or (Spot.Editor <> AEditor) then Exit;
-  if not PaintedBulbRect(AEditor, Spot.Line, R) or not BulbHit(R, X, Y) then
-    Exit;
+  if not HitPaintedBulb(H, AEditor, X, Y, HitFile, HitLine, R) then Exit;
   Acts := BulbClickActions(AButton, ADown, ACanSwallow, Pressed);
   if bcaRememberPress in Acts then
     FPressWnd := H;
   if bcaOpenMenu in Acts then
   begin
-    // Unter der Birne, wie bei der Fenster-Birne (ShowMenu).
-    FMenuWnd := H;
-    FMenuAt  := AEditor.ClientToScreen(Point(R.Left, R.Bottom));
+    // Unter der Birne, wie bei der Fenster-Birne (ShowMenu); das Menue
+    // gehoert zur getroffenen Zeile, nicht zwingend zur Caret-Zeile.
+    FMenuWnd  := H;
+    FMenuFile := HitFile;
+    FMenuLine := HitLine;
+    FMenuAt   := AEditor.ClientToScreen(Point(R.Left, R.Bottom));
     PostMessage(FWnd, WM_SCA_BULB_MENU, 0, 0);
   end;
   Result := Acts <> [];
 end;
 
+// Caret von AEditor an den Anfang der Zeile ALine von AFile setzen, wenn
+// er auf einer anderen Zeile derselben Datei steht (Klick auf die Birne
+// einer anderen Zeile; Funde tragen keine Spalte). True, wenn versetzt.
+// Zeigt der Editor inzwischen eine andere Datei, bleibt der Caret.
+function MoveCaretToBulbLine(AEditor: TWinControl; const AFile: string;
+  ALine: Integer): Boolean;
+var
+  Svc     : INTACodeEditorServices;
+  View    : IOTAEditView;
+  CurFile : string;
+  CurLine : Integer;
+  EdPos   : TOTAEditPos;
+begin
+  Result := False;
+  if not Supports(BorlandIDEServices, INTACodeEditorServices, Svc) then Exit;
+  View := Svc.GetViewForEditor(AEditor);
+  if not TIDEEditor.ViewFileAndLine(View, CurFile, CurLine) then Exit;
+  if not SameText(CurFile, AFile) or (CurLine = ALine) then Exit;
+  EdPos.Col  := 1;
+  EdPos.Line := ALine;
+  View.CursorPos := EdPos;
+  View.Paint;
+  Result := True;
+end;
+
 procedure TFindingBulbManager.OpenPaintedMenu;
 // Aus der Nachrichtenschleife (WM_SCA_BULB_MENU), nicht aus dem
-// Maus-Rueckruf des Editors. Die Funde kommen von der gemerkten Zeile der
-// Birne, nicht vom Caret (Delphi 12 hat ihn beim Klick versetzt).
+// Maus-Rueckruf des Editors. Die Funde kommen von der getroffenen Zeile
+// (FMenuFile/FMenuLine), nicht vom Caret: Delphi 12 hat ihn beim Klick
+// versetzt, und die Birne kann zu einer anderen Zeile gehoeren (immer an)
+// - dann wird der Caret erst dorthin gesetzt. Die Antwort des Menues geht
+// nur in die Entscheidung, wenn das Menue zur gemerkten Caret-Birne
+// gehoert; sonst rechnet UpdateEditor die Caret-Zeile neu.
 var
-  H    : HWND;
-  Ed   : TWinControl;
-  Spot : TBulbSpot;
+  H     : HWND;
+  Ed    : TWinControl;
+  FName : string;
+  Line  : Integer;
+  Spot  : TBulbSpot;
+  Moved : Boolean;
+  Note  : Boolean;
 begin
   H := FMenuWnd;
   FMenuWnd := 0;
-  if (H = 0) or FDestroying then Exit;
+  FName := FMenuFile;
+  Line  := FMenuLine;
+  if (H = 0) or FDestroying or (Line < 1) then Exit;
   Ed := EditorOf(H);
-  if not Assigned(Ed) or not FSpots.TryGetValue(H, Spot) then Exit;
-  FillBulbMenu(H, Ed, Spot.FileName, Spot.Line);
+  if not Assigned(Ed) then Exit;
+  Moved := False;
+  try
+    Moved := MoveCaretToBulbLine(Ed, FName, Line);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+      BulbLog('OpenPaintedMenu caret ' + E.Message);
+  end;
+  Note := not Moved and FSpots.TryGetValue(H, Spot) and (Spot.Line = Line)
+    and SameText(Spot.FileName, FName);
+  if not Note then
+    FDecisions.Remove(H);
+  FillBulbMenu(H, Ed, FName, Line, Note);
   FMenu.PopupComponent := nil;
   FMenu.Popup(FMenuAt.X, FMenuAt.Y);
 end;
@@ -1776,11 +2324,12 @@ begin
       BulbLog('BulbBeforeMenu ' + E.Message);
     end;
   end;
-  FillBulbMenu(EditorWnd, Ed, FileName, Line);
+  FillBulbMenu(EditorWnd, Ed, FileName, Line, True);
 end;
 
 procedure TFindingBulbManager.FillBulbMenu(AEditorWnd: HWND;
-  AEditor: TWinControl; const AFile: string; ALine: Integer);
+  AEditor: TWinControl; const AFile: string; ALine: Integer;
+  ANoteAnswer: Boolean);
 var
   Model     : TFindingMenuModel;
   Item      : TMenuItem;
@@ -1802,7 +2351,8 @@ begin
       LogProviderErrors(Model.Errors);
       FActions := Model.Actions;
       FillPopupFromModel(FMenu, Model, ActionClick, 0, FMenu, nil);
-      NoteProviderAnswerIn(FDecisions, AEditorWnd, not Model.IsEmpty);
+      if ANoteAnswer then
+        NoteProviderAnswerIn(FDecisions, AEditorWnd, not Model.IsEmpty);
       if Model.IsEmpty then
         Schedule(AEditor);
     end;
@@ -1852,9 +2402,11 @@ end;
 
 { ---- Anmeldung ---- }
 
-procedure RegisterFindingBulb(const AFindingsAt: TBulbFindingsAt);
+procedure RegisterFindingBulb(const AFindingsAt: TBulbFindingsAt;
+  const AFileFindings: TBulbFileFindings);
 var
-  Mode : TEditorBulbMode;
+  Mode   : TEditorBulbMode;
+  Always : Boolean;
 begin
   if Assigned(GBulbManager) then Exit;
   // [UI] EditorBulbMode (s. Kopf): paint (Standard) oder window. Eine
@@ -1871,7 +2423,21 @@ begin
       BulbLog('EditorBulbMode ' + E.Message);
     end;
   end;
-  GBulbManager := TFindingBulbManager.Create(AFindingsAt, Mode);
+  // [UI] EditorBulbAlways (s. Kopf, Not-Aus): 1 (Standard) = Birne auf
+  // jeder Zeile mit moeglicher Hilfe, 0 = nur die Caret-Zeile wie bisher.
+  try
+    Always := TRepoSettings.QuickReadBool('UI', 'EditorBulbAlways', True);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    on E: Exception do
+    begin
+      Always := True;
+      BulbLog('EditorBulbAlways ' + E.Message);
+    end;
+  end;
+  GBulbManager := TFindingBulbManager.Create(AFindingsAt, AFileFindings, Mode,
+    Always);
 end;
 
 procedure UnregisterFindingBulb;
@@ -1885,41 +2451,81 @@ begin
     GBulbManager.Schedule(AEditor);
 end;
 
+// Malpfad: die Caret-Birne von AEditor auf ALine (GBulbSpots). Nur
+// Zeigervergleich und Zahl.
+function SpotAtLine(AEditor: TWinControl; ALine: Integer;
+  out ASpot: TBulbSpot): Boolean;
+var
+  i : Integer;
+begin
+  for i := 0 to High(GBulbSpots) do
+    if (GBulbSpots[i].Editor = AEditor) and (GBulbSpots[i].Line = ALine) then
+    begin
+      ASpot := GBulbSpots[i];
+      Exit(True);
+    end;
+  Result := False;
+end;
+
+// Malpfad: die Kandidaten-Birne von AEditor auf ALine (GBulbLines) - ein
+// Zeigervergleich je Editor und ein Nachschlagen in den Kandidaten.
+function LinesAtLine(AEditor: TWinControl; ALine: Integer;
+  out AFileName: string; out ASeverity: TFindingSeverity): Boolean;
+var
+  i : Integer;
+begin
+  for i := 0 to High(GBulbLines) do
+    if GBulbLines[i].Editor = AEditor then
+    begin
+      Result := GBulbLines[i].Map.TryGet(ALine, ASeverity);
+      if Result then
+        AFileName := GBulbLines[i].FileName;
+      Exit;
+    end;
+  Result := False;
+end;
+
 function FindingBulbPaintGutter(const AContext: INTACodeEditorPaintContext;
   const ASegment: TRect): Boolean;
-// Je Gutter-Zeile und Malrunde gerufen: ohne Birne nur der Laengenvergleich,
-// sonst zuerst Editor und Zeile (Zeigervergleich, Zahl), erst dann Datei
-// und Zeilenzustand. Die Datei wird ueber den NAMEN verglichen - ob
-// Buffer.FileName (Merker) und Context.FileName immer gleich geschrieben
-// sind, ist ungemessen; derselbe Name im selben Editor auf derselben Zeile
-// ist kein realistischer Fehlgriff.
+// Je Gutter-Zeile und Malrunde gerufen: ohne Birne nur zwei
+// Laengenvergleiche, sonst zuerst Editor und Zeile (Zeigervergleich, Zahl,
+// ein Nachschlagen), erst bei einem Treffer Datei und Zeilenzustand. Die
+// Datei wird ueber den NAMEN verglichen - ob Buffer.FileName (Merker) und
+// Context.FileName immer gleich geschrieben sind, ist ungemessen; derselbe
+// Name im selben Editor auf derselben Zeile ist kein realistischer
+// Fehlgriff. Caret-Birne und Kandidaten-Birne derselben Zeile sind EINE
+// Birne in der staerkeren Farbe (CombineBulbSeverity).
 var
-  i        : Integer;
   Ed       : TWinControl;
   Line     : Integer;
   Spot     : TBulbSpot;
-  Found    : Boolean;
+  HasSpot  : Boolean;
+  InMap    : Boolean;
+  MapFile  : string;
+  MapSev   : TFindingSeverity;
+  Sev      : TFindingSeverity;
+  CtxName  : string;
   LS       : INTACodeEditorLineState;
   LineR    : TRect;
   CodeLeft : Integer;
   R        : TRect;
 begin
   Result := False;
-  if Length(GBulbSpots) = 0 then Exit;
+  if (Length(GBulbSpots) = 0) and (Length(GBulbLines) = 0) then Exit;
   try
-    Ed    := AContext.EditControl;
-    Line  := AContext.LogicalLineNum;
-    Found := False;
-    for i := 0 to High(GBulbSpots) do
-      if (GBulbSpots[i].Editor = Ed) and (GBulbSpots[i].Line = Line) then
-      begin
-        Spot  := GBulbSpots[i];
-        Found := True;
-        Break;
-      end;
-    if not Found or not Assigned(Ed) then Exit;
-    if not SameText(ExtractFileName(Spot.FileName),
-                    ExtractFileName(AContext.FileName)) then Exit;
+    Ed   := AContext.EditControl;
+    Line := AContext.LogicalLineNum;
+    if not Assigned(Ed) then Exit;
+    HasSpot := SpotAtLine(Ed, Line, Spot);
+    InMap   := LinesAtLine(Ed, Line, MapFile, MapSev);
+    if not HasSpot and not InMap then Exit;
+    CtxName := ExtractFileName(AContext.FileName);
+    if HasSpot and not SameText(ExtractFileName(Spot.FileName), CtxName) then
+      HasSpot := False;
+    if InMap and not SameText(ExtractFileName(MapFile), CtxName) then
+      InMap := False;
+    if not CombineBulbSeverity(HasSpot, Spot.Severity, InMap, MapSev, Sev) then
+      Exit;
     LS := AContext.LineState;
     if not Assigned(LS) then Exit;
     // Senkrecht die Zeile, die gerade gemalt wird (frisch); waagerecht wie
@@ -1933,7 +2539,7 @@ begin
     if not BulbPaintBounds(BulbInputFor(Ed, LineR.Top,
          LineR.Bottom - LineR.Top, CodeLeft), R) then Exit;
     if not BulbInSegment(ASegment, R) then Exit;
-    DrawPaintedBulb(AContext.Canvas, R);
+    DrawPaintedBulb(AContext.Canvas, R, BulbColorOf(Sev));
     Result := True;
   except
     on EStackExhausted do raise;
@@ -1963,10 +2569,11 @@ end;
 
 function FindingBulbModeName: string;
 begin
-  if Assigned(GBulbManager) then
-    Result := EditorBulbModeName(GBulbManager.FMode)
-  else
-    Result := 'off';
+  if not Assigned(GBulbManager) then
+    Exit('off');
+  Result := EditorBulbModeName(GBulbManager.FMode);
+  if GBulbManager.FMode = ebmPaint then
+    Result := Result + ' always=' + IntToStr(Ord(GBulbManager.FAlways));
 end;
 
 // Ein finalization-Abschnitt ist nur hinter einem initialization-Abschnitt

@@ -36,6 +36,9 @@ type
     [Test] procedure H2164_ForeignLanguage_NoFix;
     [Test] procedure Stale_NoFix;
     [Test] procedure UnknownNumber_NoFix;
+    // Vorab-Frage der Gluehbirne "immer an" (2026-12-18): nur Tabellen-
+    // Hilfen, nicht das Unterdruecken (E7, nur Kontextmenue).
+    [Test] procedure HasHelp_RowsOnly;
     [Test] procedure WarnTable_Consistent;
     [Test] procedure WarnTable_HintsAndRowsNotInside;
     [Test] procedure Suppress_WrapsLine_MenuOnly;
@@ -420,6 +423,30 @@ begin
   Assert.IsFalse(TRdxDccFixes.Handles('H9999'));
   Assert.AreEqual<Integer>(0, Length(FixesOn(SrcImpl,
     Msg('H9999', 14, ['a', 'b']))));
+end;
+
+procedure TTestRdxDccFixes.HasHelp_RowsOnly;
+var
+  i, j : Integer;
+  Row  : Boolean;
+begin
+  for i := 0 to DCC_ROW_HIGH do
+    Assert.IsTrue(TRdxDccFixes.HasHelp(DCC_NUMBERS[i]), DCC_NUMBERS[i]);
+  Assert.IsTrue(TRdxDccFixes.HasHelp(LowerCase(DCC_NUMBERS[0])),
+    'Gross/Klein egal wie Handles');
+  // Nummern nur in der $WARN-Tabelle (ohne eigene Zeile) haben keine
+  // Hilfe; W1000 steht in beiden Tabellen und zaehlt ueber die Zeile.
+  for i := 0 to DCC_WARN_HIGH do
+  begin
+    Row := False;
+    for j := 0 to DCC_ROW_HIGH do
+      if SameText(DCC_NUMBERS[j], DCC_WARN_NUMBERS[i]) then
+        Row := True;
+    Assert.AreEqual<Boolean>(Row, TRdxDccFixes.HasHelp(DCC_WARN_NUMBERS[i]),
+      DCC_WARN_NUMBERS[i] + ': Hilfe nur mit eigener Zeile');
+  end;
+  Assert.IsFalse(TRdxDccFixes.HasHelp('H9999'));
+  Assert.IsFalse(TRdxDccFixes.HasHelp(''));
 end;
 
 procedure TTestRdxDccFixes.WarnTable_Consistent;

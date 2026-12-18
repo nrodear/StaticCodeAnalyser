@@ -271,6 +271,17 @@ type
     // Timeout, Wochen-Review 2026-10-21).
     class function FindingDiagnosis(const AFinding: TLeakFinding): string; static;
 
+    // Vorab-Frage der Gluehbirne "immer an" (uFindingActions, VERTRAG
+    // "VORAB-FRAGE"): KANN Describe zu diesem Fund eine Hilfe (fakFix)
+    // liefern? Billig - nur Art, fixMode im Katalog und Datei-Endung, kein
+    // Text, kein Parse. Eine Obergrenze: True fuer jede Art, fuer die ein
+    // Rezept mit fakFix greifen kann (fixMode auto: Format() aus
+    // Verkettung; assisted: Vorlagen SCA003/SCA218; die Hilfe-Tabelle
+    // TRdxFixTable; SCA165 Marker entfernen); fixMode none sperrt alles wie
+    // in Describe. Ob die Hilfe an DIESER Stelle verfuegbar ist, sagt erst
+    // Describe.
+    class function MayOfferFix(const AFinding: TLeakFinding): Boolean; static;
+
     // Die Eintraege zu AFinding (Reihenfolge und Inhalt s. Kopf). ALines
     // ist der Text der Datei (gehoert dem Aufrufer; Rezepte und Planer
     // lesen nur), ASource seine Herkunft, AText der geparste (txBuffer)
@@ -1042,6 +1053,23 @@ begin
       [ACtx.Finding.ResolvedRuleId]), '', False, nil)
   else
     Add(AList, DIAG_PREFIX + _('nothing to offer'), '', False, nil);
+end;
+
+class function TRdxActionCore.MayOfferFix(
+  const AFinding: TLeakFinding): Boolean;
+var
+  Mode : string;
+begin
+  Result := False;
+  // Dieselben Ausstiege wie FindingDiagnosis, ohne deren Texte.
+  if not Assigned(AFinding) or (AFinding.FileName = '')
+     or (AFinding.LineInt < 1) or not IsPascalSource(AFinding.FileName) then
+    Exit;
+  Mode := LowerCase(TRuleCatalog.GetRuleCanonical(AFinding.Kind).FixMode);
+  if Mode = FIX_NONE then Exit;
+  Result := (Mode = 'auto') or (Mode = 'assisted')
+    or TRdxFixTable.Handles(AFinding.Kind)
+    or (AFinding.Kind = fkUnusedSuppression);
 end;
 
 class function TRdxActionCore.FindingDiagnosis(

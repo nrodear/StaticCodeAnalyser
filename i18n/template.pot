@@ -297,7 +297,7 @@ msgstr ""
 msgid "\"absolute Result\" in line %d - Result is written through the alias; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:729
+#: reDelphix/source/uRdxDccFixes.pas:733
 msgid "\"absolute\" in the declarations of %s - an alias can read %s; %s"
 msgstr ""
 
@@ -317,7 +317,7 @@ msgstr ""
 msgid "\"var\" in the body (line %d) - an inline variable can carry the same name; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1088
+#: reDelphix/source/uRdxDccFixes.pas:1092
 msgid "\"with\" in line %d before the call - the new name can mean a member; %s"
 msgstr ""
 
@@ -553,11 +553,11 @@ msgstr ""
 msgid "%s [log: %s]"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1055
+#: reDelphix/source/uRdxDccFixes.pas:1059
 msgid "%s also names something else in line %d - the name can mean another symbol at the call; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1142
+#: reDelphix/source/uRdxDccFixes.pas:1146
 msgid "%s and %s differ in form (parameters, return type or calling convention) - %s"
 msgstr ""
 
@@ -673,7 +673,7 @@ msgstr ""
 msgid "%s is \"%s\" - other code depends on its exact signature"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1140
+#: reDelphix/source/uRdxDccFixes.pas:1144
 msgid "%s is %s itself"
 msgstr ""
 
@@ -693,7 +693,7 @@ msgstr ""
 msgid "%s is a const parameter - FreeAndNil does not reach the caller's variable (FPC: error, Delphi up to 10.3: E2197)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:895
+#: reDelphix/source/uRdxDccFixes.pas:899
 msgid "%s is a local routine of %s - the compiler checks it together with %s, {$WARN} around this line has no effect"
 msgstr ""
 
@@ -701,7 +701,7 @@ msgstr ""
 msgid "%s is a member of %s - the method can implement it"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1021
+#: reDelphix/source/uRdxDccFixes.pas:1025
 msgid "%s is a method here - only free routines are compared"
 msgstr ""
 
@@ -736,7 +736,7 @@ msgstr ""
 msgid "%s is also the name of a routine of this unit - the right side may be a (recursive) call"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:863
+#: reDelphix/source/uRdxDccFixes.pas:867
 msgid "%s is an anonymous method - the compiler checks it together with the routine around it, {$WARN} around this line has no effect"
 msgstr ""
 
@@ -871,7 +871,7 @@ msgstr ""
 msgid "%s is not declared in the var section of %s (an inline variable or one of an outer routine)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1014
+#: reDelphix/source/uRdxDccFixes.pas:1018
 msgid "%s is not declared once in the interface and implemented once in this file (%d headers) - the signature cannot be compared here"
 msgstr ""
 
@@ -971,11 +971,11 @@ msgstr ""
 msgid "%s of a custom memory manager (qualified) - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1127
+#: reDelphix/source/uRdxDccFixes.pas:1131
 msgid "%s on line %d is assigned, not called"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1125
+#: reDelphix/source/uRdxDccFixes.pas:1129
 msgid "%s on line %d is no plain call"
 msgstr ""
 
@@ -983,7 +983,7 @@ msgstr ""
 msgid "%s on the reported line"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:368
+#: reDelphix/source/uRdxDccFixes.pas:372
 msgid "%s stands as \"&%s\" on line %d - the quick fix does not rewrite escaped names; %s"
 msgstr ""
 
@@ -1100,7 +1100,7 @@ msgstr ""
 msgid "%s.Resume is the body of a loop or with statement (\"%s\" before it)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:1041
+#: reDelphix/source/uRdxActionCore.pas:1052
 msgid "%s: no fixMode in the rule catalog"
 msgstr ""
 
@@ -1243,10 +1243,10 @@ msgstr ""
 msgid "Add an empty else branch"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Add override to %s"
 msgstr ""
 
@@ -1254,10 +1254,10 @@ msgstr ""
 msgid "Add raise; to the empty except block"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Add reintroduce to %s"
 msgstr ""
 
@@ -1270,10 +1270,10 @@ msgstr ""
 msgid "Add rules..."
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Add unit %s at the start of the uses clause"
 msgstr ""
 
@@ -1340,7 +1340,7 @@ msgstr ""
 msgid "Analyse Branch-Changes"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6206
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6265
 msgid "Analyse current file (silent)"
 msgstr ""
 
@@ -1577,8 +1577,8 @@ msgstr ""
 msgid "Bugs"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:571
-#: reDelphix/source/uRdxActionCore.pas:588
+#: reDelphix/source/uRdxActionCore.pas:582
+#: reDelphix/source/uRdxActionCore.pas:599
 #: reDelphix/source/uRdxFixTable.pas:3611
 msgid "Build Format() from concatenation"
 msgstr ""
@@ -1663,19 +1663,19 @@ msgstr ""
 msgid "Cause"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "CharInSet is False for characters above #255 - \"in\" reduced them to their low byte"
 msgstr ""
 
@@ -1801,7 +1801,7 @@ msgstr ""
 msgid "Code Smell"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6295
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6354
 msgid "Code actions"
 msgstr ""
 
@@ -1875,10 +1875,10 @@ msgstr ""
 msgid "Constructor invoked on instance - no allocation, fields re-initialised over live data"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Convert explicitly with %s(...)"
 msgstr ""
 
@@ -1897,18 +1897,18 @@ msgstr ""
 msgid "Copy Jira issue"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:886
+#: reDelphix/source/uRdxActionCore.pas:897
 msgid "Copy Locate call to clipboard"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:875
-#: reDelphix/source/uRdxActionCore.pas:877
+#: reDelphix/source/uRdxActionCore.pas:886
+#: reDelphix/source/uRdxActionCore.pas:888
 msgid "Copy OnFilterRecord template to clipboard"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:604
-#: reDelphix/source/uRdxActionCore.pas:610
-#: reDelphix/source/uRdxActionCore.pas:616
+#: reDelphix/source/uRdxActionCore.pas:615
+#: reDelphix/source/uRdxActionCore.pas:621
+#: reDelphix/source/uRdxActionCore.pas:627
 msgid "Copy parameterized template to clipboard"
 msgstr ""
 
@@ -2098,10 +2098,10 @@ msgstr ""
 msgid "Delphi project/group (*.dproj;*.groupproj)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Deprecated %s: \"%s\""
 msgstr ""
 
@@ -2407,8 +2407,8 @@ msgid "Finding"
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:3279
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6330
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1845
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6389
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:2395
 msgid "Finding action failed: %s"
 msgstr ""
 
@@ -2687,10 +2687,10 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Initialize %s at the start of the routine"
 msgstr ""
 
@@ -2698,10 +2698,10 @@ msgstr ""
 msgid "Initialize Result first: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Initialize Result of %s at the start"
 msgstr ""
 
@@ -2898,7 +2898,7 @@ msgstr ""
 msgid "Line"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:552
+#: reDelphix/source/uRdxActionCore.pas:563
 msgid "Line %d:%d to %d:%d"
 msgstr ""
 
@@ -2910,9 +2910,9 @@ msgstr ""
 msgid "Line too long for the editor selection (the editor reaches at most column %d)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:852
-#: reDelphix/source/uRdxActionCore.pas:881
-#: reDelphix/source/uRdxActionCore.pas:890
+#: reDelphix/source/uRdxActionCore.pas:863
+#: reDelphix/source/uRdxActionCore.pas:892
+#: reDelphix/source/uRdxActionCore.pas:901
 msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
 msgstr ""
 
@@ -3130,7 +3130,7 @@ msgstr ""
 msgid "Nil dereference: access through a possibly nil reference"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1819
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:2369
 msgid "No actions for this line"
 msgstr ""
 
@@ -3325,7 +3325,7 @@ msgstr ""
 msgid "Please respond with three sections"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6815
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6874
 #: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1086
 msgid "Plugin Open Error"
 msgstr ""
@@ -3569,8 +3569,8 @@ msgstr ""
 msgid "Remove bidi control characters (as #$ code in strings)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:937
-#: reDelphix/source/uRdxActionCore.pas:940
+#: reDelphix/source/uRdxActionCore.pas:948
+#: reDelphix/source/uRdxActionCore.pas:951
 msgid "Remove ineffective suppression marker"
 msgstr ""
 
@@ -3588,10 +3588,10 @@ msgstr ""
 msgid "Remove the always-true condition"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Remove the assignment to %s"
 msgstr ""
 
@@ -3667,17 +3667,17 @@ msgstr ""
 msgid "Remove unit %s from uses"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Remove unused private method %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 #: reDelphix/source/uRdxFixTable.pas:3590
 msgid "Remove unused variable %s"
 msgstr ""
@@ -3718,10 +3718,10 @@ msgstr ""
 msgid "Replace begin with initialization"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Replace deprecated %s by %s"
 msgstr ""
 
@@ -3893,7 +3893,7 @@ msgstr ""
 msgid "Scanning... %d found"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:625
+#: reDelphix/source/uRdxActionCore.pas:636
 msgid "Scope table not loaded (unitscopes.txt)"
 msgstr ""
 
@@ -4002,8 +4002,8 @@ msgstr ""
 msgid "Show annotation overlay on hover (otherwise click marked line)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:543
-#: reDelphix/source/uRdxActionCore.pas:552
+#: reDelphix/source/uRdxActionCore.pas:554
+#: reDelphix/source/uRdxActionCore.pas:563
 msgid "Show location"
 msgstr ""
 
@@ -4099,16 +4099,16 @@ msgstr ""
 msgid "Static Code Analyser could not read the compiler messages: %s. The editor help for compiler messages stays without data; this notice appears once per IDE session."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1485
+#: StaticCodeAnalyserIDE/uIDEFindingBulb.pas:1741
 msgid "Static Code Analyser: actions for this line"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6207
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6266
 msgid "Static Code Analyser: analyse this file, no dock opens"
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5215
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6680
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6739
 msgid "Static Code Analysis"
 msgstr ""
 
@@ -4150,11 +4150,11 @@ msgstr ""
 msgid "Suppress"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:908
+#: reDelphix/source/uRdxActionCore.pas:919
 msgid "Suppress here"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:913
+#: reDelphix/source/uRdxActionCore.pas:924
 msgid "Suppress in this file"
 msgstr ""
 
@@ -4173,7 +4173,7 @@ msgstr ""
 msgid "Suppress not available: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1601
+#: reDelphix/source/uRdxDccFixes.pas:1610
 msgid "Suppress this warning on this line ({$WARN %s OFF})"
 msgstr ""
 
@@ -4391,10 +4391,10 @@ msgstr ""
 msgid "Use Assigned() instead of comparing with nil"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:378
-#: reDelphix/source/uRdxDccFixes.pas:1380
-#: reDelphix/source/uRdxDccFixes.pas:1405
-#: reDelphix/source/uRdxDccFixes.pas:1427
+#: reDelphix/source/uRdxDccFixes.pas:382
+#: reDelphix/source/uRdxDccFixes.pas:1389
+#: reDelphix/source/uRdxDccFixes.pas:1414
+#: reDelphix/source/uRdxDccFixes.pas:1436
 msgid "Use CharInSet for \"%s in [...]\""
 msgstr ""
 
@@ -4831,7 +4831,7 @@ msgstr ""
 msgid "absolute variable - it occupies the memory of another one"
 msgstr ""
 
-#: reDelphix/source/uRdxProvider.pas:285
+#: reDelphix/source/uRdxProvider.pas:292
 msgid "action kind %d without execution"
 msgstr ""
 
@@ -5050,19 +5050,19 @@ msgstr ""
 msgid "call with several arguments - no template"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "calls through %s now reach this method - check that it should override"
 msgstr ""
 
@@ -5399,7 +5399,7 @@ msgstr ""
 msgid "compiler directive between the two sections - conditional code could need both keywords"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:720
+#: reDelphix/source/uRdxDccFixes.pas:724
 msgid "compiler directive in %s - an inactive branch can read %s; %s"
 msgstr ""
 
@@ -5543,7 +5543,7 @@ msgstr ""
 msgid "declaration and implementation of %s differ (procedure/function)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1033
+#: reDelphix/source/uRdxDccFixes.pas:1037
 msgid "declaration and implementation of %s differ in form"
 msgstr ""
 
@@ -5644,7 +5644,7 @@ msgstr ""
 msgid "doubled apostrophes"
 msgstr ""
 
-#: reDelphix/source/uRdxProvider.pas:494
+#: reDelphix/source/uRdxProvider.pas:509
 msgid "editor buffer empty or not readable"
 msgstr ""
 
@@ -5715,12 +5715,12 @@ msgstr ""
 msgid "file changed - the compiler reported %s in line %d, and the line could not be found again safely"
 msgstr ""
 
-#: reDelphix/source/uRdxProvider.pas:500
+#: reDelphix/source/uRdxProvider.pas:515
 msgid "file not found: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:976
-#: reDelphix/source/uRdxProvider.pas:510
+#: reDelphix/source/uRdxActionCore.pas:987
+#: reDelphix/source/uRdxProvider.pas:525
 msgid "file not readable"
 msgstr ""
 
@@ -5728,7 +5728,7 @@ msgstr ""
 msgid "file uses VCL and FMX: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:630
+#: reDelphix/source/uRdxActionCore.pas:641
 msgid "file with an FPC switch or FPC mode - FPC 3.2 knows no unit scopes"
 msgstr ""
 
@@ -5740,11 +5740,11 @@ msgstr ""
 msgid "finally and end are not alone on their lines (code or comment beside them)"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:1051
+#: reDelphix/source/uRdxActionCore.pas:1079
 msgid "finding without file name"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:1053
+#: reDelphix/source/uRdxActionCore.pas:1081
 msgid "finding without line"
 msgstr ""
 
@@ -5815,7 +5815,7 @@ msgstr ""
 msgid "h2. Code analysis: "
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1025
+#: reDelphix/source/uRdxDccFixes.pas:1029
 msgid "header of %s in line %d not readable"
 msgstr ""
 
@@ -5907,35 +5907,35 @@ msgstr ""
 msgid "inline variables exist from Delphi 10.3 on - the file has traces of older compilers (%s, line %d)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "inserts \"%s := %s;\" as the first statement - check whether the missing assignment is a bug"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "inserts \"Result := %s;\" as the first statement - changes behavior only where Result was undefined"
 msgstr ""
 
@@ -5981,7 +5981,7 @@ msgstr ""
 msgid "line %d adds an object that is not created right there (or with a non-literal argument such as an owner) - it may have another owner"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:717
+#: reDelphix/source/uRdxDccFixes.pas:721
 msgid "line %d assigns Result of %s, the message names %s - compile again"
 msgstr ""
 
@@ -6038,11 +6038,11 @@ msgstr ""
 msgid "line %d declares \"%s\" again or uses it as a name (parameter, field, nested declaration)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1176
+#: reDelphix/source/uRdxDccFixes.pas:1180
 msgid "line %d does not call \"X.Resume\" exactly once"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1442
+#: reDelphix/source/uRdxDccFixes.pas:1451
 msgid "line %d does not declare %s - for an inline variable the compiler reports the end of its block; %s"
 msgstr ""
 
@@ -6050,15 +6050,15 @@ msgstr ""
 msgid "line %d does not look like code (no \";\" at the end, no \":=\", no begin/procedure/function)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1123
+#: reDelphix/source/uRdxDccFixes.pas:1127
 msgid "line %d does not name %s exactly once"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:905
+#: reDelphix/source/uRdxDccFixes.pas:909
 msgid "line %d ends no routine - compile again"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:889
+#: reDelphix/source/uRdxDccFixes.pas:893
 msgid "line %d ends no routine of its own (an anonymous method in %s?) - {$WARN} around this line has no effect"
 msgstr ""
 
@@ -6090,7 +6090,7 @@ msgstr ""
 msgid "line %d is ambiguous (%d statements)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1492
+#: reDelphix/source/uRdxDccFixes.pas:1501
 msgid "line %d is empty"
 msgstr ""
 
@@ -6115,7 +6115,7 @@ msgstr ""
 msgid "line %d is out of range (declaration moved?)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1487
+#: reDelphix/source/uRdxDccFixes.pas:1496
 msgid "line %d is part of a multi-line string"
 msgstr ""
 
@@ -6279,7 +6279,7 @@ msgstr ""
 msgid "network path %s - the quick fix reads no project or include files there (the menu is built in the main thread); %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:951
+#: reDelphix/source/uRdxDccFixes.pas:955
 msgid "network path - the quick fix reads no form or include files there; %s"
 msgstr ""
 
@@ -6726,7 +6726,7 @@ msgstr ""
 msgid "no implementation of %s.%s in the file (include file? abstract?)"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1130
+#: reDelphix/source/uRdxDccFixes.pas:1134
 msgid "no implementation section - the file is no unit"
 msgstr ""
 
@@ -7053,8 +7053,8 @@ msgstr ""
 msgid "nothing precedes the range, and it reaches the end of the file - %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:1044
 #: reDelphix/source/uRdxActionCore.pas:1055
+#: reDelphix/source/uRdxActionCore.pas:1083
 msgid "nothing to offer"
 msgstr ""
 
@@ -7347,7 +7347,7 @@ msgstr ""
 msgid "own constructor %s.Create - not provable that True still means CreateSuspended"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:649
+#: reDelphix/source/uRdxActionCore.pas:660
 msgid "own unit %s in the project"
 msgstr ""
 
@@ -7550,41 +7550,41 @@ msgstr ""
 msgid "routine header in the body - end of the routine not certain"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:878
-#: reDelphix/source/uRdxDccFixes.pas:1076
+#: reDelphix/source/uRdxDccFixes.pas:882
+#: reDelphix/source/uRdxDccFixes.pas:1080
 #: reDelphix/source/uRdxResultFixes.pas:931
 msgid "routine in line %d: %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "same conversion - characters outside the code page are still lost; the cast only makes it visible"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "same meaning - %s and %s are declared in this file with the same signature"
 msgstr ""
 
@@ -7676,19 +7676,19 @@ msgstr ""
 msgid "same meaning - the call stays as a statement and runs exactly once as before; the with header and the empty block go away"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "same meaning - the cast does what the implicit conversion did"
 msgstr ""
 
@@ -7708,19 +7708,19 @@ msgstr ""
 msgid "same meaning - the compiler does not read \"_\" in numbers; digit separators exist only from Delphi 11 on, FPC does not know them"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "same meaning - the compiler proved that nothing calls it"
 msgstr ""
 
@@ -7754,19 +7754,19 @@ msgstr ""
 msgid "same meaning - the method needs no object (no Self); calls Obj.M(..) stay valid, a use as method pointer (of object) in another unit then no longer compiles"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "same meaning - the method stays a new one beside %s.%s; only the warning goes"
 msgstr ""
 
@@ -7774,19 +7774,19 @@ msgstr ""
 msgid "same meaning - the name appears nowhere else in the code of the file; documentation and a comment above it that names the routine go with it"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "same meaning - the right side is a literal and the compiler proved that the value is never read"
 msgstr ""
 
@@ -7798,7 +7798,7 @@ msgstr ""
 msgid "same meaning - the section can then get a finalization"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1245
+#: reDelphix/source/uRdxDccFixes.pas:1249
 msgid "same meaning - the thread was created suspended and is started here for the first time (as SCA113)"
 msgstr ""
 
@@ -7806,19 +7806,19 @@ msgstr ""
 msgid "same meaning - the thread was created suspended in this routine (Create(True)) and never started; Start then works like Resume"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 #: reDelphix/source/uRdxFixTable.pas:3557
 msgid "same meaning - the variable appears nowhere else"
 msgstr ""
@@ -8103,7 +8103,7 @@ msgstr ""
 msgid "the arm labels are numbers - the case selects on an integer, values without an arm are normal there, and raise would break that path"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:704
+#: reDelphix/source/uRdxDccFixes.pas:708
 msgid "the assignment does not end with \";\" on line %d - %s"
 msgstr ""
 
@@ -8111,7 +8111,7 @@ msgstr ""
 msgid "the assignment does not stand alone on its line"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:714
+#: reDelphix/source/uRdxDccFixes.pas:718
 msgid "the assignment does not stand in the body of a routine"
 msgstr ""
 
@@ -8127,7 +8127,7 @@ msgstr ""
 msgid "the assignment has no effect - if another value was meant (typo), it is still missing"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:707
+#: reDelphix/source/uRdxDccFixes.pas:711
 msgid "the assignment is the branch of \"%s\" - removing it would change the structure; %s"
 msgstr ""
 
@@ -8278,7 +8278,7 @@ msgstr ""
 msgid "the call of %s runs from line %d to line %d across a compiler directive or a comment or string spanning lines"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1081
+#: reDelphix/source/uRdxDccFixes.pas:1085
 msgid "the call stands in the method %s - a member of the class or its ancestors can carry the new name; %s"
 msgstr ""
 
@@ -8368,8 +8368,8 @@ msgstr ""
 msgid "the class name \"%s\" contains characters outside A-Z, a-z, 0-9 and \"_\" - the help cannot find every spelling of it"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:652
-#: reDelphix/source/uRdxActionCore.pas:723
+#: reDelphix/source/uRdxActionCore.pas:663
+#: reDelphix/source/uRdxActionCore.pas:734
 msgid "the clause would no longer be sorted (new SCA142)"
 msgstr ""
 
@@ -8402,19 +8402,19 @@ msgstr ""
 msgid "the comparison with True/False is no longer at the reported place"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "the compiler expands %s inline only with this unit in uses"
 msgstr ""
 
@@ -8529,7 +8529,7 @@ msgstr ""
 msgid "the declaration of %s in line %d is not readable"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1136
+#: reDelphix/source/uRdxDccFixes.pas:1140
 msgid "the declaration of %s in this file is not deprecated - the message means another %s"
 msgstr ""
 
@@ -8553,19 +8553,19 @@ msgstr ""
 msgid "the declaration of %s.%s in line %d cannot be read - whether it is abstract remains open; %s"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:580
-#: reDelphix/source/uRdxDccFixes.pas:627
-#: reDelphix/source/uRdxDccFixes.pas:744
-#: reDelphix/source/uRdxDccFixes.pas:787
-#: reDelphix/source/uRdxDccFixes.pas:789
-#: reDelphix/source/uRdxDccFixes.pas:844
-#: reDelphix/source/uRdxDccFixes.pas:846
-#: reDelphix/source/uRdxDccFixes.pas:963
-#: reDelphix/source/uRdxDccFixes.pas:1217
-#: reDelphix/source/uRdxDccFixes.pas:1229
-#: reDelphix/source/uRdxDccFixes.pas:1248
-#: reDelphix/source/uRdxDccFixes.pas:1407
-#: reDelphix/source/uRdxDccFixes.pas:1460
+#: reDelphix/source/uRdxDccFixes.pas:584
+#: reDelphix/source/uRdxDccFixes.pas:631
+#: reDelphix/source/uRdxDccFixes.pas:748
+#: reDelphix/source/uRdxDccFixes.pas:791
+#: reDelphix/source/uRdxDccFixes.pas:793
+#: reDelphix/source/uRdxDccFixes.pas:848
+#: reDelphix/source/uRdxDccFixes.pas:850
+#: reDelphix/source/uRdxDccFixes.pas:967
+#: reDelphix/source/uRdxDccFixes.pas:1221
+#: reDelphix/source/uRdxDccFixes.pas:1233
+#: reDelphix/source/uRdxDccFixes.pas:1252
+#: reDelphix/source/uRdxDccFixes.pas:1416
+#: reDelphix/source/uRdxDccFixes.pas:1469
 msgid "the deprecation text names no replacement that can be proven here - replace by hand"
 msgstr ""
 
@@ -9845,7 +9845,7 @@ msgstr ""
 msgid "the reported nesting is not inside the last if of the routine - a guard clause would not flatten it"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:711
+#: reDelphix/source/uRdxDccFixes.pas:715
 msgid "the right side is not a literal - a call can have side effects; %s"
 msgstr ""
 
@@ -10299,7 +10299,7 @@ msgstr ""
 msgid "untyped \"out\" parameter - \"var\" would mean something else"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:627
+#: reDelphix/source/uRdxActionCore.pas:638
 #: reDelphix/source/uRdxPlacesRunner.pas:1062
 #: reDelphix/source/uRdxPlacesRunner.pas:1741
 msgid "uses clause contains compiler directives (line %d)"
@@ -10315,16 +10315,16 @@ msgstr ""
 msgid "uses entry in line %d not readable"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:718
+#: reDelphix/source/uRdxActionCore.pas:729
 msgid "uses: qualify %s"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:722
-#: reDelphix/source/uRdxActionCore.pas:730
+#: reDelphix/source/uRdxActionCore.pas:733
+#: reDelphix/source/uRdxActionCore.pas:741
 msgid "uses: qualify all %d entries"
 msgstr ""
 
-#: reDelphix/source/uRdxActionCore.pas:703
+#: reDelphix/source/uRdxActionCore.pas:714
 msgid "uses: qualify entries"
 msgstr ""
 
@@ -10400,7 +10400,7 @@ msgstr ""
 msgid "with statement names multiple targets - ambiguous member lookup"
 msgstr ""
 
-#: reDelphix/source/uRdxDccFixes.pas:1610
+#: reDelphix/source/uRdxDccFixes.pas:1619
 msgid "wraps the line in {$WARN %s OFF} and {$WARN %s DEFAULT}"
 msgstr ""
 

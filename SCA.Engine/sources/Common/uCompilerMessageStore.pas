@@ -52,11 +52,14 @@ type
   strict private
     FFiles       : TDictionary<string, TCompilerFileMessages>;
     FLastRunKind : TCompilerRunKind;
+    FGeneration  : Cardinal;
     function GroupByFile(const AMessages: TArray<TCompilerMessage>)
       : TDictionary<string, TCompilerFileMessages>;
     procedure ForgetScope(const AScope: TArray<string>);
     procedure Replace(const AOutput: TCompilerOutput;
       const AHashOf: TCompilerTextHashFunc);
+    // Generation weiterzaehlen (ohne Ueberlauf-Ausnahme unter $Q+).
+    procedure Touch;
   public
     constructor Create;
     destructor Destroy; override;
@@ -95,6 +98,12 @@ type
     function FileNames: TArray<string>;
     // Art des zuletzt uebernommenen Laufs; crkUnknown nach Create/Clear.
     property LastRunKind: TCompilerRunKind read FLastRunKind;
+    // Zaehlt jede Aenderung (Apply, ApplyScoped, Clear, NoteText) - fuer
+    // Abnehmer, die sich etwas aus dem Speicher merken (Gluehbirne "immer
+    // an": Zeilen mit Meldung je Datei) und nur bei einer Aenderung neu
+    // rechnen wollen. Startet bei 0; laeuft ueber (Cardinal), verglichen
+    // wird nur auf Gleichheit.
+    property Generation: Cardinal read FGeneration;
   end;
 
 implementation
@@ -194,12 +203,22 @@ begin
     Groups.Free;
   end;
   FLastRunKind := AOutput.RunKind;
+  Touch;
+end;
+
+procedure TCompilerMessageStore.Touch;
+begin
+  if FGeneration = High(Cardinal) then
+    FGeneration := 0
+  else
+    Inc(FGeneration);
 end;
 
 procedure TCompilerMessageStore.Clear;
 begin
   FFiles.Clear;
   FLastRunKind := crkUnknown;
+  Touch;
 end;
 
 function TCompilerMessageStore.MessagesFor(const AFileName: string;
@@ -243,6 +262,7 @@ begin
     else
       Entry.Messages[i].LineText := '';
   FFiles.AddOrSetValue(AFileName, Entry);
+  Touch;
 end;
 
 function TCompilerMessageStore.TryGetTextHash(const AFileName: string;
