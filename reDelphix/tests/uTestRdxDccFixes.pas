@@ -1904,25 +1904,49 @@ begin
       W := W + S[i];
 end;
 
-// Die Hilfen AFixes zu AC auf ASrc: Outcome und das Stueck After.
-procedure CheckRealCase(const ASrc: string; const AC: TRealCase;
-  const AFixes: TArray<TRdxDccFix>);
+// Ergebnis der ersten freien Hilfe aus AFixes auf ASrc (flach); False,
+// wenn keine frei ist.
+function FirstFreeFixOutput(const ASrc: string;
+  const AFixes: TArray<TRdxDccFix>; out AOutput: string): Boolean;
 var
-  T    : TArray<TRdxDccFix>;
-  i    : Integer;
-  Out_ : string;
+  T : TArray<TRdxDccFix>;
+  i : Integer;
 begin
-  Assert.AreEqual(AC.Outcome, OutcomeOf(AFixes), AC.Text);
-  if AC.After = '' then Exit;
+  Result  := False;
+  AOutput := '';
   T := TableFixes(AFixes);
   for i := 0 to High(T) do
     if T[i].Enabled then
     begin
-      Out_ := Flat(Apply(ASrc, T[i].Edits));
-      Assert.IsTrue(Pos(AC.After, Out_) > 0, AC.Text + ' -> ' + Out_);
-      Exit;
+      AOutput := Flat(Apply(ASrc, T[i].Edits));
+      Result  := True;
+      Break;
     end;
-  Assert.IsTrue(False, 'keine freie Hilfe: ' + AC.Text);
+end;
+
+// Die Hilfen AFixes zu AC auf ASrc: Outcome und das Stueck After.
+// Bewusst flach (keine Schleife mit Exit, Meldungen vorher gebildet):
+// dcc32/dcc64 meldeten hier sporadisch F2084 am Routinenende (3x am
+// 2026-12-18: D13 Win32, D12 Win32, D12 Win64), als die Schleife mit Exit
+// und String-Temporaeren noch in dieser Routine stand.
+procedure CheckRealCase(const ASrc: string; const AC: TRealCase;
+  const AFixes: TArray<TRdxDccFix>);
+var
+  Output : string;
+  Msg    : string;
+begin
+  Assert.AreEqual(AC.Outcome, OutcomeOf(AFixes), AC.Text);
+  if AC.After = '' then Exit;
+  if FirstFreeFixOutput(ASrc, AFixes, Output) then
+  begin
+    Msg := AC.Text + ' -> ' + Output;
+    Assert.IsTrue(Pos(AC.After, Output) > 0, Msg);
+  end
+  else
+  begin
+    Msg := 'keine freie Hilfe: ' + AC.Text;
+    Assert.IsTrue(False, Msg);
+  end;
 end;
 
 procedure CheckRealCases(const ASrc: array of string;
