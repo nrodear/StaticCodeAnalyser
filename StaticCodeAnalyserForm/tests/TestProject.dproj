@@ -219,6 +219,7 @@
         <DCCReference Include="uTestCustomRuleDetector.pas"/>
         <DCCReference Include="uTestConcatToFormat.pas"/>
         <DCCReference Include="uTestCrashDiag.pas"/>
+        <DCCReference Include="uTestLinuxParity.pas"/>
         <DCCReference Include="uTestWithStatement.pas"/>
         <DCCReference Include="uTestGotoStatement.pas"/>
         <DCCReference Include="uTestTabulationCharacter.pas"/>

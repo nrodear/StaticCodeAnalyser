@@ -11,6 +11,12 @@ vergleicht die beiden SARIF-Dateien. Verglichen werden die FUNDE als Menge
     startLine/startColumn/endLine/endColumn
   * partialFingerprints und fingerprints (abschaltbar: --ignore-fingerprints)
 
+--fold-path-case (Linux-Paritaet 2026-12-17): die Pfade gross/klein-
+unabhaengig vergleichen. Windows meldet eine Formdatei unter dem aus der
+Unit GEBILDETEN Namen (ABOUT.PAS -> 'ABOUT.dfm', TFile.Exists faltet), Linux
+unter dem Namen auf der Platte ('ABOUT.DFM'). Mit dem Schalter faellt dann
+auch primaryLocationLineHash weg - er hasht den Pfad; contextHash bleibt.
+
 Ignoriert werden run-Metadaten: tool.driver.version/semanticVersion,
 invocations, Zeitstempel, run.properties, originalUriBaseIds, artifacts,
 die Regel-Tabelle (tool.driver.rules) - die gehoeren zur Plattform, nicht
@@ -18,7 +24,8 @@ zu den Funden.
 
 Aufruf:
   python tools/sarif_parity.py A.sarif B.sarif [--base-dir-a DIR]
-         [--base-dir-b DIR] [--ignore-fingerprints] [--max-diff N]
+         [--base-dir-b DIR] [--ignore-fingerprints] [--fold-path-case]
+         [--max-diff N]
   python tools/sarif_parity.py --selftest
 
 Exit-Codes: 0 gleich, 1 Funde weichen ab, 2 Aufruf-/Lesefehler.
@@ -68,37 +75,46 @@ def norm_uri(uri, base=''):
     return u
 
 
-def _fp(d):
+# Fingerprints, die den Pfad hashen (uExportSARIF.FingerprintHash).
+PATH_FINGERPRINTS = ('primaryLocationLineHash',)
+
+
+def _fp(d, fold_case=False):
     if not isinstance(d, dict):
         return ()
-    return tuple(sorted((str(k), _norm_text(v)) for k, v in d.items()))
+    return tuple(sorted((str(k), _norm_text(v)) for k, v in d.items()
+                        if not (fold_case and k in PATH_FINGERPRINTS)))
 
 
-def result_key(r, base='', ignore_fp=False):
+def result_key(r, base='', ignore_fp=False, fold_case=False):
     loc = {}
     locs = r.get('locations') or []
     if locs:
         loc = locs[0].get('physicalLocation') or {}
     art = (loc.get('artifactLocation') or {}).get('uri', '')
     reg = loc.get('region') or {}
+    uri = norm_uri(art, base)
+    if fold_case:
+        uri = uri.lower()
     key = (
         _norm_text(r.get('ruleId')),
         _norm_text(r.get('level', 'warning')),
         _norm_text((r.get('message') or {}).get('text')),
-        norm_uri(art, base),
+        uri,
         reg.get('startLine'), reg.get('startColumn'),
         reg.get('endLine'), reg.get('endColumn'),
     )
     if not ignore_fp:
-        key += (_fp(r.get('partialFingerprints')), _fp(r.get('fingerprints')))
+        key += (_fp(r.get('partialFingerprints'), fold_case),
+                _fp(r.get('fingerprints'), fold_case))
     return key
 
 
-def findings(doc, base='', ignore_fp=False):
+def findings(doc, base='', ignore_fp=False, fold_case=False):
     c = collections.Counter()
     for run in doc.get('runs') or []:
         for r in run.get('results') or []:
-            c[result_key(r, base, ignore_fp)] += 1
+            c[result_key(r, base, ignore_fp, fold_case)] += 1
     return c
 
 
@@ -108,9 +124,9 @@ def load(path):
 
 
 def compare(doc_a, doc_b, base_a='', base_b='', ignore_fp=False,
-            max_diff=20, out=sys.stdout):
-    a = findings(doc_a, base_a, ignore_fp)
-    b = findings(doc_b, base_b, ignore_fp)
+            max_diff=20, out=sys.stdout, fold_case=False):
+    a = findings(doc_a, base_a, ignore_fp, fold_case)
+    b = findings(doc_b, base_b, ignore_fp, fold_case)
     only_a = a - b
     only_b = b - a
     if not only_a and not only_b:
@@ -185,6 +201,18 @@ def selftest():
     case('anderer Schweregrad', 1, _doc([_res(level='error')]),
          _doc([_res(level='warning')]))
     case('leere Laeufe gleich', 0, _doc([]), _doc([]))
+    # --fold-path-case: Windows 'ABOUT.dfm' (gebildet) gegen Linux 'ABOUT.DFM'
+    win = _res(uri='ex/ABOUT.dfm', fp={'primaryLocationLineHash': 'p1',
+                                       'contextHash/v1': 'c1'})
+    lin = _res(uri='ex/ABOUT.DFM', fp={'primaryLocationLineHash': 'p2',
+                                       'contextHash/v1': 'c1'})
+    case('Pfad-Schreibweise zaehlt ohne Schalter', 1, _doc([win]), _doc([lin]))
+    case('Pfad-Schreibweise gefaltet', 0, _doc([win]), _doc([lin]),
+         fold_case=True)
+    case('gefaltet: contextHash zaehlt weiter', 1, _doc([win]),
+         _doc([_res(uri='ex/ABOUT.DFM', fp={'primaryLocationLineHash': 'p2',
+                                            'contextHash/v1': 'c2'})]),
+         fold_case=True)
 
     # Dateiweg: load() mit BOM
     d = tempfile.mkdtemp(prefix='sarif_parity_')
@@ -209,6 +237,7 @@ def main(argv=None):
     ap.add_argument('--base-dir-a', default='')
     ap.add_argument('--base-dir-b', default='')
     ap.add_argument('--ignore-fingerprints', action='store_true')
+    ap.add_argument('--fold-path-case', action='store_true')
     ap.add_argument('--max-diff', type=int, default=20)
     ap.add_argument('--selftest', action='store_true')
     args = ap.parse_args(argv)
@@ -223,7 +252,8 @@ def main(argv=None):
         print('FEHLER: %s' % e, file=sys.stderr)
         return 2
     return compare(doc_a, doc_b, args.base_dir_a, args.base_dir_b,
-                   args.ignore_fingerprints, args.max_diff)
+                   args.ignore_fingerprints, args.max_diff,
+                   fold_case=args.fold_path_case)
 
 
 if __name__ == '__main__':

@@ -323,11 +323,11 @@ begin
     // handgepflegte Projekte ziehen Units oft NUR von dort.
     if AProjectFile <> '' then
     begin
-      F := ChangeFileExt(AProjectFile, '.dpr');
+      F := TPathCase.OnDisk(ChangeFileExt(AProjectFile, '.dpr'));
       if FileExists(F) then CollectUsesNames(F, UsedNames);
       // .dpk: Kompilat-Wurzel ist die contains-Klausel (uses gibt es in
       // Packages nicht) - Review 2026-07-30, vorher garantierter No-Op.
-      F := ChangeFileExt(AProjectFile, '.dpk');
+      F := TPathCase.OnDisk(ChangeFileExt(AProjectFile, '.dpk'));
       if FileExists(F) then CollectUsesNames(F, UsedNames, DPK_ROOT_CLAUSE);
       // .lpr (A6/C6, 2026-09-18): das Lazarus-Programm ist die
       // uses-Wurzel eines .lpi-Scans. ANDERS als die .dpr steht die
@@ -336,7 +336,7 @@ begin
       // Zeile idempotent (UsedNames dedupliziert). Sie deckt den
       // Randfall .lpi ohne gelistete .lpr, damit der Rat 194/195
       // nicht am Listenzustand haengt.
-      F := ChangeFileExt(AProjectFile, '.lpr');
+      F := TPathCase.OnDisk(ChangeFileExt(AProjectFile, '.lpr'));
       if FileExists(F) then CollectUsesNames(F, UsedNames);
     end;
 
@@ -348,13 +348,13 @@ begin
     if AMemberProjects <> nil then
       for i := 0 to AMemberProjects.Count - 1 do
       begin
-        F := ChangeFileExt(AMemberProjects[i], '.dpr');
+        F := TPathCase.OnDisk(ChangeFileExt(AMemberProjects[i], '.dpr'));
         if FileExists(F) then CollectUsesNames(F, UsedNames);
-        F := ChangeFileExt(AMemberProjects[i], '.dpk');
+        F := TPathCase.OnDisk(ChangeFileExt(AMemberProjects[i], '.dpk'));
         if FileExists(F) then CollectUsesNames(F, UsedNames, DPK_ROOT_CLAUSE);
         // .lpg-Member sind .lpi/.lpk-Pfade (A6/C6) - gleiche
         // .lpr-Nachziehung wie oben, gleiche Idempotenz.
-        F := ChangeFileExt(AMemberProjects[i], '.lpr');
+        F := TPathCase.OnDisk(ChangeFileExt(AMemberProjects[i], '.lpr'));
         if FileExists(F) then CollectUsesNames(F, UsedNames);
       end;
 
@@ -427,8 +427,9 @@ begin
     // DETERMINISTISCHE Ausgabe: nach Pfad sortieren (FindFirst-Reihenfolge
     // ist FS-abhaengig -> sonst nicht byte-stabil). Die Object-Tags wandern
     // beim Sort mit, sodass die passende Message erhalten bleibt.
-    Orphans.CaseSensitive := False;
-    Orphans.Sort;
+    // Plattformfest (nicht Orphans.Sort = AnsiCompareText): die
+    // Fundreihenfolge soll unter Windows und Linux dieselbe sein.
+    TDetectorUtils.SortTextPortable(Orphans);
 
     for i := 0 to Orphans.Count - 1 do
     begin

@@ -105,6 +105,11 @@ type
     [Test] procedure Ffi_PlainUnitCollectsNothing;
     [Test] procedure Ffi_NonImportGenericArgsAreNoFfiTypes;
     [Test] procedure Ffi_NilUnitYieldsEmptySet;
+    // ---- CompareTextPortable / SortTextPortable (SCA198-Paritaet) ----
+    [Test] procedure TextPortable_DotBeforeUnderscore;
+    [Test] procedure TextPortable_PunctuationThenDigitsThenLetters;
+    [Test] procedure TextPortable_CaseOnlyTieBreak;
+    [Test] procedure TextPortable_SortKeepsObjectsAndIsTotal;
   end;
 
 implementation
@@ -1211,6 +1216,88 @@ begin
       'begin'#13#10 +
       '  Foo.Bar := objcclass;'),
     'packed/Generics normalisiert, Zuweisung ist keine Deklaration');
+end;
+
+{ ---- CompareTextPortable / SortTextPortable ---- }
+
+// Die Reihenfolge ist VERTRAG, nicht Geschmack: sie steht in
+// Meldungstexten (SCA198-Partnerliste u.a.), und der Meldungstext gehoert
+// zur Fund-Identitaet. TStringList.Sort ordnete ueber die Kollation des
+// Betriebssystems - Windows 'JvFillIntf.pas' vor 'JvFillIntf_mbe2.pas',
+// Linux umgekehrt (jvcl-Paritaet 2026-12-18). Die Erwartungen hier sind
+// reine Code-Einheiten-Vergleiche und gelten auf jeder Plattform gleich.
+
+procedure TTestDetectorUtils.TextPortable_DotBeforeUnderscore;
+begin
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable(
+    'JvFillIntf.pas', 'JvFillIntf_mbe2.pas') < 0,
+    '''.'' muss vor ''_'' stehen (jvcl-Fall)');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable(
+    'IFoo (JvFillIntf_mbe2.pas:12)', 'IFoo (JvFillIntf.pas:12)') > 0,
+    'dasselbe im Format der SCA198-Partnerliste');
+end;
+
+procedure TTestDetectorUtils.TextPortable_PunctuationThenDigitsThenLetters;
+// Satzzeichen < Ziffern < Buchstaben - darin stimmen Windows- und
+// ICU-Kollation ueberein. Mit CompareText stuende '_' HINTER den
+// Buchstaben, mit LowerCase+CompareStr hinter den Ziffern.
+begin
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('a_b', 'ab') < 0,
+    '''_'' vor Kleinbuchstaben');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('A_B', 'AB') < 0,
+    '''_'' vor Grossbuchstaben');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('a_', 'a1') < 0,
+    '''_'' vor Ziffer');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('a9', 'aa') < 0,
+    'Ziffer vor Buchstabe');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable(
+    'JvFillIntf_mbe2.pas', 'JvFillintf5.pas') < 0,
+    'jvcl-Fall: ''_'' vor ''5'', Gross/Klein egal');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('abc', 'ABD') < 0,
+    'Gross/Klein zaehlt erst bei Gleichstand');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('ab', 'ab_') < 0,
+    'Praefix zuerst');
+end;
+
+procedure TTestDetectorUtils.TextPortable_CaseOnlyTieBreak;
+begin
+  Assert.AreEqual(0, TDetectorUtils.CompareTextPortable('abc', 'abc'),
+    'gleich ist gleich');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('Abc', 'abc') < 0,
+    'Gleichstand ohne Gross/Klein: ordinal, Grossbuchstabe zuerst');
+  Assert.IsTrue(TDetectorUtils.CompareTextPortable('abc', 'Abc') > 0,
+    'Gegenrichtung');
+end;
+
+procedure TTestDetectorUtils.TextPortable_SortKeepsObjectsAndIsTotal;
+var
+  L : TStringList;
+begin
+  L := TStringList.Create;
+  try
+    // Bewusst als sortierte Liste angelegt: SortTextPortable muss
+    // Sorted selbst abschalten, sonst greift CustomSort nicht.
+    // CaseSensitive, damit 'B.pas' neben 'b.pas' bestehen bleibt.
+    L.CaseSensitive := True;
+    L.Sorted := True;
+    L.Duplicates := dupIgnore;
+    L.AddObject('JvFillIntf_mbe2.pas', TObject(1));
+    L.AddObject('b.pas', TObject(2));
+    L.AddObject('JvFillIntf.pas', TObject(3));
+    L.AddObject('B.pas', TObject(4));
+    L.AddObject('a_b.pas', TObject(5));
+    L.AddObject('a1.pas', TObject(6));
+    L.AddObject('JvFillintf5.pas', TObject(7));
+    TDetectorUtils.SortTextPortable(L);
+    Assert.IsFalse(L.Sorted, 'Sorted muss aus sein');
+    Assert.AreEqual(
+      'a_b.pas,a1.pas,B.pas,b.pas,JvFillIntf.pas,JvFillIntf_mbe2.pas,' +
+      'JvFillintf5.pas', L.CommaText, 'Reihenfolge');
+    Assert.AreEqual<Integer>(5, Integer(IntPtr(L.Objects[0])), 'Objects wandern mit (a_b)');
+    Assert.AreEqual<Integer>(1, Integer(IntPtr(L.Objects[5])), 'Objects wandern mit (mbe2)');
+  finally
+    L.Free;
+  end;
 end;
 
 initialization

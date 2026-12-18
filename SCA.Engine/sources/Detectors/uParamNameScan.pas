@@ -152,6 +152,9 @@ implementation
 
 // noinspection-file BeginEndRequired, IfElseBegin, TooLongLine
 
+uses
+  uDetectorUtils;   // SortTextPortable - Platzhalterliste plattformfest
+
 const
   // So viele Platzhalter nennt die Meldung (a), dann ', ...'. Die Liste
   // hilft beim Tippfehler (:CustId vs. 'CustomerId'); zwanzig Namen liest
@@ -1500,7 +1503,9 @@ begin
   try
     for k := 0 to High(ANames) do
       List.Add(':' + ANames[k]);
-    List.Sort;
+    // Nicht List.Sort: die Liste steht im Meldungstext, und die
+    // Gebietsschema-Kollation ordnet '_' unter Windows und Linux anders.
+    TDetectorUtils.SortTextPortable(List);
     Cnt := List.Count;
     if Cnt > MAX_LISTED then Cnt := MAX_LISTED;
     SetLength(Parts, Cnt);

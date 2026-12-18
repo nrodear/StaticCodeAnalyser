@@ -241,7 +241,8 @@ begin
   Lines := TStringList.Create;
   try
     try
-      Lines.LoadFromFile(PasFileName);
+      // Windows unveraendert; POSIX wie Windows (LoadSourceLinesDefault).
+      LoadSourceLinesDefault(Lines, PasFileName);
     except
       // Nur, was LoadFromFile an Dateiproblemen wirft: EFOpenError und
       // EReadError (beide EStreamError) sowie EEncodingError (ungueltiges

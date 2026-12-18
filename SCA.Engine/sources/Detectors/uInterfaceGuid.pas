@@ -136,7 +136,9 @@ function AndereOrte(const ADecl: TInterfaceDecl;
 // Sortiert, damit zwei Laeufe ueber denselben Quelltext denselben Text
 // liefern: die Reihenfolge im Index haengt sonst an der Datei-Reihenfolge
 // des Scans, und ein Fund, dessen Text sich ohne Quelltextaenderung
-// aendert, bricht jede Baseline.
+// aendert, bricht jede Baseline. Plattformfest sortiert (nicht
+// TStringList.Sort): Windows und Linux ordnen '.' und '_' sonst
+// verschieden - siehe TDetectorUtils.CompareTextPortable.
 var
   Andere : TInterfaceDecl;
   Namen  : TStringList;
@@ -152,7 +154,7 @@ begin
       Namen.Add(OrtText(Andere));
     end;
     if Namen.Count = 0 then Exit;
-    Namen.Sort;
+    TDetectorUtils.SortTextPortable(Namen);
     if Namen.Count <= MAX_ORTE then
       Result := string.Join(', ', Namen.ToStringArray)
     else

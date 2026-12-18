@@ -1,4 +1,4 @@
-unit uProjectDesignerFacts;
+﻿unit uProjectDesignerFacts;
 
 // Faktenmodell, Leser und Regeln der Projektdatei-Familie SCA209-SCA217
 // (Konzept_ProjektFormEintraege_2026-12-11, Handtest H1 in RAD Studio 13).
@@ -228,7 +228,8 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  uCrashDiag;   // TPathCase.OnDisk, SourceAnsiEncoding (Linux-Paritaet)
 
 const
   MAX_CHAIN = 32;
@@ -258,7 +259,10 @@ end;
 
 function JoinPath(const ADir, ARel: string): string;
 begin
-  Result := ExpandFileName(IncludeTrailingPathDelimiter(ADir) + NormPath(ARel));
+  // OnDisk: unter Linux die Schreibweise der Platte (die .dproj schreibt,
+  // wie sie will); unter Windows die Identitaet.
+  Result := TPathCase.OnDisk(
+    ExpandFileName(IncludeTrailingPathDelimiter(ADir) + NormPath(ARel)));
 end;
 
 function UnitKey(const AName: string): string;
@@ -368,7 +372,9 @@ begin
   if IsValidUtf8(ABytes, 0) then
     Result := TEncoding.UTF8.GetString(ABytes)
   else
-    Result := TEncoding.ANSI.GetString(ABytes);
+    // Windows unveraendert; POSIX: TEncoding.ANSI haengt dort an der
+    // Locale - dieselbe CP-1252-Lesart wie der Scan (E5).
+    Result := {$IFDEF MSWINDOWS}TEncoding.ANSI{$ELSE}SourceAnsiEncoding{$ENDIF}.GetString(ABytes);
 end;
 
 function ReadBytes(const APath: string; out ABytes: TBytes): Boolean;
@@ -1153,16 +1159,14 @@ end;
 class function TProjectDesignerFacts.FormFileOf(const APasPath: string;
   out AFormType: string): string;
 begin
-  // Linux unterscheidet Gross/Klein: beide ueblichen Schreibweisen.
+  // Linux unterscheidet Gross/Klein: TPathCase.OnDisk findet jede
+  // Schreibweise ('.Dfm' ebenso wie '.DFM'); unter Windows ist es die
+  // Identitaet, und FileExists faltet wie bisher selbst.
   AFormType := 'dfm';
-  Result := ChangeFileExt(APasPath, '.dfm');
-  if FileExists(Result) then Exit;
-  Result := ChangeFileExt(APasPath, '.DFM');
+  Result := TPathCase.OnDisk(ChangeFileExt(APasPath, '.dfm'));
   if FileExists(Result) then Exit;
   AFormType := 'fmx';
-  Result := ChangeFileExt(APasPath, '.fmx');
-  if FileExists(Result) then Exit;
-  Result := ChangeFileExt(APasPath, '.FMX');
+  Result := TPathCase.OnDisk(ChangeFileExt(APasPath, '.fmx'));
   if FileExists(Result) then Exit;
   AFormType := '';
   Result := '';
@@ -1437,9 +1441,9 @@ begin
   end;
   if FMain = '' then
   begin
-    FMain := ChangeFileExt(FDproj, '.dpr');
+    FMain := TPathCase.OnDisk(ChangeFileExt(FDproj, '.dpr'));
     if not FileExists(FMain) then
-      FMain := ChangeFileExt(FDproj, '.dpk');
+      FMain := TPathCase.OnDisk(ChangeFileExt(FDproj, '.dpk'));
     if not FileExists(FMain) then
       FMain := '';
   end;
@@ -1791,7 +1795,7 @@ begin
     if FByName.ContainsKey(UnitKey(N)) then Continue;
     for i := 0 to FDirs.Count - 1 do
     begin
-      Cand := IncludeTrailingPathDelimiter(FDirs[i]) + N + '.pas';
+      Cand := TPathCase.OnDisk(IncludeTrailingPathDelimiter(FDirs[i]) + N + '.pas');
       if not FileExists(Cand) then Continue;
       Result := DiskFacts(Cand);
       if (Result <> nil) and Result.DeclaresClass(AClass) then

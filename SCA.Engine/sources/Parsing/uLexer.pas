@@ -1037,9 +1037,12 @@ begin
     // Scan-Abbruch) - deshalb liegt die GANZE Aufloesung im try.
     // Unlesbar/ungueltig = wie nicht gefunden: das Feature ist
     // best-effort, der Scan selbst darf an einem Include nie scheitern.
-    Pfad := TPath.Combine(FSourceDir, AFileName);
+    // Linux-Paritaet (2026-12-17): OnDisk findet '{$I HTMLHLP.INC}' auch
+    // als HtmlHlp.inc (jvcl ErrLook, SCA013 HtmlHlp.pas:704) und liest
+    // BOM-lose Nicht-UTF-8-Includes wie Windows. Windows: unveraendert.
+    Pfad := TPathCase.OnDisk(TPath.Combine(FSourceDir, AFileName));
     if not TFile.Exists(Pfad) then Exit;
-    IncText := TFile.ReadAllText(Pfad);
+    IncText := ReadSourceTextDefault(Pfad);
   except
     // Ausnahme von 'best-effort': erschoepfter Stapel/Speicher bricht den
     // Scan ab (E3), statt das Include still zu uebergehen.
