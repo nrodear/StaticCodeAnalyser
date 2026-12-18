@@ -15,7 +15,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [v0.9.19.2] - 2026-12-15 - Project files that agree, filter injection, and a command line for Linux
+## [v0.9.19.2] - 2026-12-18 - Project files that agree, filter injection, and a command line for Linux
 
 ### Added - new rules
 
@@ -64,6 +64,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **IDE plugin: the mouse wheel in the file findings panel no longer opens every file on the way** - each notch of the wheel counted as a click and made the editor jump, loading a `.pas` or closing and opening a form module for a `.dfm`. The editor now follows once the wheel has rested for 350 ms.
 - **IDE plugin: the light bulb follows the caret line when you scroll fast** - it stayed at its screen position while the caret line scrolled away.
 - **Linux: form files, include files and file order as on Windows** - a unit finds its `.dfm`/`.fmx` and a `{$I}` directive its include file whatever the case of the name on disk (`ABOUT.PAS` next to `ABOUT.DFM`: 960 DFM findings were missing in the jvcl corpus), the readers of the cross-unit indexes read BOM-less non-UTF-8 files as Windows-1252 like the scan (SCA198 lost the interfaces of such files), and every folder is walked in the order NTFS returns on Windows; Linux names a form file as it is spelled on disk (`ABOUT.DFM`), Windows keeps the name built from the unit (`ABOUT.dfm`) - `tools/sarif_parity.py --fold-path-case` compares the two.
+- **Same order in messages on Windows and Linux** - lists inside a message or report (the partner files of SCA198, the placeholders of SCA199, the names of the data-module split hint, the order of SCA194/195/184 findings, file lists in the HTML report and the findings workbench) were sorted by the collation of the platform, so Windows and Linux could differ in the message text and a baseline from one platform did not match the other; they now use the same platform-independent order (Windows output unchanged).
 
 ---
 
