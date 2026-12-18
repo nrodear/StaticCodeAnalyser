@@ -1227,6 +1227,17 @@ const
     'ClipboardOnClick=1'#13#10 +
     ';ClipboardOnClick=3'#13#10 +
     ''#13#10 +
+    '; EditorBulbMode (string, default: paint)'#13#10 +
+    '; How the IDE plugin shows the light bulb at the caret line:'#13#10 +
+    ';   paint  = painted into the gutter like the finding markers'#13#10 +
+    ';            (default; scrolls smoothly on weak graphics)'#13#10 +
+    ';   window = a small child window in the editor (the behaviour up'#13#10 +
+    ';            to 0.9.19.2) - for comparison or if painting misbehaves'#13#10 +
+    '; Anything else means paint. Takes effect after an IDE restart. The'#13#10 +
+    '; standalone EXE ignores it.'#13#10 +
+    'EditorBulbMode=paint'#13#10 +
+    ';EditorBulbMode=window'#13#10 +
+    ''#13#10 +
     '; Element.<Name> (bool 0/1, default: 1)'#13#10 +
     '; Kill switch per UI element of the IDE plugin: 0 silences exactly'#13#10 +
     '; that element without uninstalling anything - for the case where an'#13#10 +
