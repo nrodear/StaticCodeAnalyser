@@ -1,4 +1,4 @@
-unit uDfmComponentUnused;
+﻿unit uDfmComponentUnused;
 
 // Detektor (SCA184): eine DFM-Komponente einer Form/Frame/DataModule, die
 // NIRGENDS referenziert wird - weder im eigenen Pascal-Code, noch aus einer
@@ -323,7 +323,8 @@ begin
   if APath = '' then Exit;
   if not TFile.Exists(APath) then Exit;
   try
-    Result := TFile.ReadAllText(APath);
+    // Windows unveraendert; POSIX wie Windows (ReadSourceTextDefault).
+    Result := ReadSourceTextDefault(APath);
   except
     if IsFatalScanException(ExceptObject) then raise;   // E3: Stapel/Speicher ist kein Lesefehler
     Result := '';

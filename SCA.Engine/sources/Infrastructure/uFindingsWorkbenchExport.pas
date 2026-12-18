@@ -95,7 +95,9 @@ uses
   uRuleCatalog,
   uSuppression,    // TSuppression.MarkerTextFor - Marker je Dateiart
   uWorkbenchStyle, // geteilter CSS-Kern der Workbench-Seiten
-  uWorkbenchI18n;  // geteilte Oberflaechentexte de/en/fr (07.09.)
+  uWorkbenchI18n,  // geteilte Oberflaechentexte de/en/fr (07.09.)
+  uDetectorUtils;  // CompareTextPortable - Listen plattformfest, nicht
+                   // AnsiCompareText (Kollation des Betriebssystems)
 
 const
   SEV_CSS : array[TLeakSeverity] of string = ('err', 'warn', 'hint');
@@ -1068,7 +1070,7 @@ begin
     function(const A, B: TZaehlEintrag): Integer
     begin
       Result := B.Anzahl - A.Anzahl;
-      if Result = 0 then Result := AnsiCompareText(A.Wert, B.Wert);
+      if Result = 0 then Result := TDetectorUtils.CompareTextPortable(A.Wert, B.Wert);
     end));
   n := Length(Liste);
   if n > TOP_N then n := TOP_N;
@@ -2083,7 +2085,7 @@ begin
   TArray.Sort<TZaehlEintrag>(Result, TComparer<TZaehlEintrag>.Construct(
     function(const A, B: TZaehlEintrag): Integer
     begin
-      Result := AnsiCompareText(A.Wert, B.Wert);
+      Result := TDetectorUtils.CompareTextPortable(A.Wert, B.Wert);
     end));
 end;
 
@@ -2115,7 +2117,7 @@ begin
     function(const A, B: TZaehlEintrag): Integer
     begin
       Result := B.Anzahl - A.Anzahl;
-      if Result = 0 then Result := AnsiCompareText(A.Wert, B.Wert);
+      if Result = 0 then Result := TDetectorUtils.CompareTextPortable(A.Wert, B.Wert);
     end));
 end;
 

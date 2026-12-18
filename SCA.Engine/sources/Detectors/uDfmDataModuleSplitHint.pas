@@ -50,7 +50,8 @@ type
 implementation
 
 uses
-  System.Math;   // Max (Perf Charge Q3: AFromIdx-Untergrenze)
+  System.Math,     // Max (Perf Charge Q3: AFromIdx-Untergrenze)
+  uDetectorUtils;  // SortTextPortable - Namensliste plattformfest
 
 // noinspection-file BeginEndRequired, CanBeStrictPrivate, CyclomaticComplexity, GroupedDeclaration, IfElseBegin, LengthUnderflow, LongMethod, MagicNumber, NilComparison, StringConcatInLoop, TooLongLine, UnsortedUses
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
@@ -92,6 +93,9 @@ begin
     end;
     if Count < Threshold then Exit;
 
+    // Die Namen stehen im Meldungstext: plattformfest ordnen. Die
+    // sortierte Liste (AnsiCompareText) diente nur dem Entdoppeln.
+    TDetectorUtils.SortTextPortable(Names);
     // Display-Liste: max 5 Namen, dann "..." wenn mehr.
     if Names.Count > 5 then
     begin

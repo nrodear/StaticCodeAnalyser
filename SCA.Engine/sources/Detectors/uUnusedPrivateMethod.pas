@@ -161,7 +161,8 @@ begin
   DfmPath := TStaticFiles.PairedFormFile(PasFileName);
   if DfmPath = '' then Exit;
   try
-    DfmText := TFile.ReadAllText(DfmPath);
+    // Windows unveraendert; POSIX wie Windows (ReadSourceTextDefault).
+    DfmText := ReadSourceTextDefault(DfmPath);
   except
     // Datei-IO-Fehler -> wie "keine DFM". Erschoepfter Stapel/Speicher
     // dagegen bricht den Scan ab (E3) - sonst galten die Event-Handler der

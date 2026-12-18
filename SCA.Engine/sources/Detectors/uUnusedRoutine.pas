@@ -1,4 +1,4 @@
-unit uUnusedRoutine;
+﻿unit uUnusedRoutine;
 
 // Detektor: top-level Procedure/Function in einer Unit wird nirgendwo
 // aufgerufen (SCA164).
@@ -121,7 +121,8 @@ implementation
 uses
   uFixArgs,
   System.StrUtils,
-  uFileTextCache, uDetectorUtils, uAstSpans;
+  uFileTextCache, uDetectorUtils, uAstSpans,
+  uCrashDiag;   // TPathCase.OnDisk - Include-Ziel unter Linux unabhaengig von Gross/Klein
 
 const
   // Routinen-Namen die per Konvention implizit gerufen werden.
@@ -349,6 +350,8 @@ begin
     // Dateisystem beim Oeffnen auf, und genau so ist der
     // mORMot-Fall ('..' vor mormot.defines.inc) gemessen worden.
     Voll := ExtractFilePath(ABasisDatei) + AZiel;
+  // Windows: unveraendert; Linux: '{$I JVCL.INC}' trifft auch jvcl.inc.
+  Voll := TPathCase.OnDisk(Voll);
   IncLines := AcquireLines(Voll, IncCached, CtxFileTextCache(AContext));
   if not Assigned(IncLines) then Exit;
   try

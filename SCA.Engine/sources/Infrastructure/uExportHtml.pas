@@ -254,6 +254,7 @@ implementation
 uses
   System.IOUtils,          // TPath (Relativpfad-Anzeige, HtmlDisplayPath)
   uExport, uReportFileWriter, uFixHint, uBaseline,
+  uDetectorUtils,          // SortTextPortable - Dateiliste plattformfest
   uLocalization,           // CurrentLanguage - Regeltexte folgen der App-Sprache
   uWorkbenchStyle,         // geteilter CSS-Kern beider HTML-Exporte (07.09.)
   uWorkbenchI18n;          // Texte der Editorhilfen (wtEditorhilfen, wtWirkung*)
@@ -998,6 +999,10 @@ begin
           end;
         end;
       end;
+    // Die Dateiliste geht in dieser Reihenfolge in den Bericht. Die
+    // sortierte Liste (AnsiCompareText) entdoppelt nur - ihre Ordnung
+    // haengt an der Kollation des Betriebssystems ('.' gegen '_').
+    TDetectorUtils.SortTextPortable(Files);
 
     // Top-N-Detektoren: absteigend nach Count, Tiebreak: Kind-Name aufsteigend.
     KindPairs := TList<TPair<TFindingKind, Integer>>.Create;
@@ -2186,6 +2191,7 @@ begin
         for var BasePair in Bases do
           if BasePair.Value >= 2 then
             GroupBases.Add(BasePair.Key);
+        TDetectorUtils.SortTextPortable(GroupBases);   // plattformfest
         for var gi := 0 to GroupBases.Count - 1 do
         begin
           var GBase := GroupBases[gi];
