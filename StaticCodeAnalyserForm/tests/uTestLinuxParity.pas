@@ -397,6 +397,13 @@ begin
       Assert.AreEqual(SL.Text, SP.Text,
         'LoadFromFile-Lesart weicht von der RTL ab: ' + ExtractFileName(F));
       {$ENDIF}
+      // Default = TFile.ReadAllText (RTL): unter Delphi 12 liest sie
+      // BOM-loses UTF-8 als ANSI, die portable Lesart als UTF-8 - fuer
+      // utf8nobom.pas gilt die Gleichheit deshalb erst ab Delphi 13, wie
+      // bei der ersten Pruefung oben. Produkt unveraendert.
+      {$IF CompilerVersion < 37.0}
+      if not SameText(ExtractFileName(F), 'utf8nobom.pas') then
+      {$IFEND}
       Assert.AreEqual(ReadSourceTextPortable(F), ReadSourceTextDefault(F),
         ExtractFileName(F));
       LoadSourceLinesDefault(SL, F);
