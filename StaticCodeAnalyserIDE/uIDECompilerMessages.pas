@@ -67,10 +67,10 @@ unit uIDECompilerMessages;
 // ist, sonst von der Platte (CompilerFileTextHash, gleiche Bildung wie in
 // uCompilerMessageResolve).
 //
-// UI-Element 'CompilerMessages' (uIDEExpert, SortKey 100), Standard AUS:
-// an nur mit [UI] Element.CompilerMessages=1 in der analyser.ini oder - fuer
-// Testinstanzen, ohne die ini anzufassen - mit der Umgebungsvariablen
-// SCA_COMPILER_MESSAGES=1 im Prozess der IDE. Abbau ueber dieselbe Registry
+// UI-Element 'CompilerMessages' (uIDEExpert, SortKey 100), seit 2026-12-19
+// Standard AN: aus mit [UI] Element.CompilerMessages=0 in der analyser.ini;
+// die Umgebungsvariable SCA_COMPILER_MESSAGES=1 im Prozess der IDE schaltet
+// es fuer Testinstanzen auch gegen ein =0 ein. Abbau ueber dieselbe Registry
 // (UnregisterCompilerMessages): Notifier ab, Hilfsfenster weg (damit
 // verfallen gepostete Nachrichten), Speicher frei; die finalization ist nur
 // das Netz.
@@ -120,7 +120,8 @@ procedure UnregisterCompilerMessages;
 function CompilerMessageStore: TCompilerMessageStore;
 
 // True, wenn im Prozess SCA_COMPILER_MESSAGES=1 gesetzt ist: schaltet das
-// Element ohne analyser.ini ein (Handtest in einer eigenen IDE-Instanz).
+// Element auch gegen [UI] Element.CompilerMessages=0 ein (Handtest in einer
+// eigenen IDE-Instanz).
 function CompilerMessagesForcedByEnvironment: Boolean;
 
 // Text-Hash einer Datei, wie der Leser ihn je Lauf merkt: Editor-Puffer,
