@@ -15,7 +15,7 @@ filtert hinterher. Das Profil entscheidet, wonach überhaupt gesucht wird.
 | `code-quality` | 27 | Wartbarkeit: toter Code, lange Methoden, Komplexität, unbenutzte Uses (SCA007 nur mit `[Detectors] UsesCheck=1`). |
 | `ide-fast` | 21 | Klein genug, um bei jeder geöffneten Datei in der IDE zu laufen. Bugs und Sicherheit, kein Stil. |
 | `dfm-only` | 20 | Nur die Form-Datei-Prüfungen. |
-| `bugs-only` | 21 | Nur Defekte - keine Smells, keine Konventionen. |
+| `bugs-only` | 22 | Nur Defekte - keine Smells, keine Konventionen. |
 | `security` | 10 | Nur Verwundbarkeiten und Hotspots. |
 | `style` | 8 | Die reinen Konventionsregeln, die `default` weglässt. |
 

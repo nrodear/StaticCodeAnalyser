@@ -32,7 +32,8 @@
       "DfmRequiredFieldNotVisible", "DfmCrossFormCoupling",
       "DfmActionMismatch", "DuplicateInterfaceGuid",
       "ParamNameMismatch", "ComparisonPrecedence", "LoopPastHighBound",
-      "FunctionNameRecursion", "FragileNonAsciiIdentifier"
+      "FunctionNameRecursion", "FragileNonAsciiIdentifier",
+      "IdeNotifierExceptionEscape"
     ],
     "code-quality": [
       "EmptyExcept", "UnusedUses", "MissingFinally", "DeadCode",

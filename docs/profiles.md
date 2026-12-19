@@ -15,7 +15,7 @@ profile decides what is looked for in the first place.
 | `code-quality` | 27 | Maintainability: dead code, long methods, complexity, unused uses (SCA007 only with `[Detectors] UsesCheck=1`). |
 | `ide-fast` | 21 | Small enough to run on every file you open in the IDE. Bugs and security, no style. |
 | `dfm-only` | 20 | The form-file checks alone. |
-| `bugs-only` | 21 | Defects only - no smells, no conventions. |
+| `bugs-only` | 22 | Defects only - no smells, no conventions. |
 | `security` | 10 | Vulnerabilities and hotspots only. |
 | `style` | 8 | The pure-convention rules that `default` leaves out. |
 

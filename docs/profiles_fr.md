@@ -15,7 +15,7 @@ référence - filtre ensuite. Le profil décide de ce qui est cherché au dépar
 | `code-quality` | 27 | Maintenabilité : code mort, méthodes longues, complexité, uses inutilisés (SCA007 seulement avec `[Detectors] UsesCheck=1`). |
 | `ide-fast` | 21 | Assez léger pour tourner sur chaque fichier ouvert dans l'IDE. Bugs et sécurité, pas de style. |
 | `dfm-only` | 20 | Uniquement les contrôles sur les fichiers de fiche. |
-| `bugs-only` | 21 | Uniquement les défauts - ni smells, ni conventions. |
+| `bugs-only` | 22 | Uniquement les défauts - ni smells, ni conventions. |
 | `security` | 10 | Uniquement vulnérabilités et points chauds. |
 | `style` | 8 | Les règles de pure convention que `default` laisse de côté. |
 
