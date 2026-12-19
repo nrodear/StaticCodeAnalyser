@@ -42,6 +42,9 @@ type
 
 implementation
 
+// noinspection-file StrictUtf8FileRead
+// Testdaten werden absichtlich streng als UTF-8 gelesen (SCA220 akzeptiert).
+
 uses
   System.SysUtils, System.IOUtils, System.Generics.Collections, System.JSON,
   uSCAConsts, uMethodd12, uRuleCatalog, uLocalization, uExportSARIF;

@@ -831,15 +831,18 @@ type
                                  //          nur in .dpr (Hint).
     fkCreateFormMismatch,        // SCA217 - Application.CreateForm fuer einen Frame oder
                                  //          eine Klasse ohne Designer-Eintrag.
-    // SCA218 - TDataSet.Filter aus unmaskierter Eingabe zusammengesetzt
-    // (Filter-Injection; Variante client/server). Letzter Wert ohne
-    // Zeilenkommentar dahinter: das Gate compile_sanity liest Enum-Werte
-    // nur vor ',' bzw. ')'.
-    fkDataSetFilterInjection
+    fkDataSetFilterInjection,    // SCA218 - TDataSet.Filter aus unmaskierter Eingabe
+                                 //          (Filter-Injection; Variante client/server).
+    fkIdeNotifierExceptionEscape, // SCA219 - Ausnahme kann einen IDE-Notifier-
+                                 //          Callback (ToolsAPI) verlassen.
+    // SCA220 - Datei wird streng als UTF-8 gelesen (TEncoding.UTF8) ohne
+    // try..except. Letzter Wert ohne Zeilenkommentar dahinter: das Gate
+    // compile_sanity liest Enum-Werte nur vor ',' bzw. ')'.
+    fkStrictUtf8FileRead
   );
 
   // Set-Typ fuer Detector-Filter (Profile/EnabledKinds). Delphi-Sets
-  // tragen hoechstens 256 Elemente - aktuell sind 218 belegt (SCA218),
+  // tragen hoechstens 256 Elemente - aktuell sind 220 belegt (SCA220),
   // die Reserve ist also endlich: die Encoding-Familie allein brachte
   // 9 Kinds, die Attribut-Familie 5. Wer sich der Grenze naehert, muss
   // TFindingKinds, PFindingKinds und die Ord(K)+1-basierte SCA-ID-
@@ -1140,7 +1143,9 @@ const
     (Name: 'FormAncestorNotInProject';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkFormAncestorNotInProject
     (Name: 'DprDprojUnitListMismatch';   FindingType: ftCodeSmell;    DefaultSeverity: lsWarning), // fkDprDprojUnitListMismatch
     (Name: 'CreateFormMismatch';         FindingType: ftBug;          DefaultSeverity: lsWarning), // fkCreateFormMismatch
-    (Name: 'DataSetFilterInjection';     FindingType: ftVulnerability; DefaultSeverity: lsWarning)  // fkDataSetFilterInjection
+    (Name: 'DataSetFilterInjection';     FindingType: ftVulnerability; DefaultSeverity: lsWarning), // fkDataSetFilterInjection
+    (Name: 'IdeNotifierExceptionEscape'; FindingType: ftBug;          DefaultSeverity: lsWarning), // fkIdeNotifierExceptionEscape
+    (Name: 'StrictUtf8FileRead';         FindingType: ftBug;          DefaultSeverity: lsHint)     // fkStrictUtf8FileRead
   );
 
 // Convenience-Wrapper - delegieren auf KIND_META.

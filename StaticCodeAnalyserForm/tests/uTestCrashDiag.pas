@@ -66,6 +66,9 @@ type
 
 implementation
 
+// noinspection-file StrictUtf8FileRead
+// Testdaten werden absichtlich streng als UTF-8 gelesen (SCA220 akzeptiert).
+
 uses
   Winapi.Windows,   // GetCurrentProcessId; vor SysUtils, damit SysUtils-Namen gewinnen
   System.SysUtils,

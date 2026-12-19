@@ -231,6 +231,9 @@ type
 
 implementation
 
+// noinspection-file StrictUtf8FileRead
+// Testdaten werden absichtlich streng als UTF-8 gelesen (SCA220 akzeptiert).
+
 uses
   System.Generics.Collections, System.RegularExpressions,
   System.JSON;   // AnchorAndFixModeUseKnownValues liest die rohe Datei
@@ -840,6 +843,9 @@ begin
   Assert.IsTrue(fkComparisonPrecedence in P, 'bugs-only: ComparisonPrecedence fehlt');
   Assert.IsTrue(fkLoopPastHighBound in P, 'bugs-only: LoopPastHighBound fehlt');
   Assert.IsTrue(fkFunctionNameRecursion in P, 'bugs-only: FunctionNameRecursion fehlt');
+  Assert.IsTrue(fkIdeNotifierExceptionEscape in P, 'bugs-only: IdeNotifierExceptionEscape fehlt');
+  // SCA220 ist ein Hint ohne Aufrufer-Sicht - nicht in bugs-only.
+  Assert.IsFalse(fkStrictUtf8FileRead in P, 'bugs-only: StrictUtf8FileRead sollte raus');
   // Draussen: Code Smells und Duplikate.
   Assert.IsFalse(fkLongMethod      in P, 'bugs-only: LongMethod sollte raus');
   Assert.IsFalse(fkMagicNumber     in P, 'bugs-only: MagicNumber sollte raus');

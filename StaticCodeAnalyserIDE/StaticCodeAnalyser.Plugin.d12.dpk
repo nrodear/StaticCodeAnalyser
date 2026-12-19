@@ -342,6 +342,8 @@ contains
   uProjectDesignerRefs in '..\SCA.Engine\sources\Detectors\uProjectDesignerRefs.pas',
   uFilterExprFacts in '..\SCA.Engine\sources\Detectors\uFilterExprFacts.pas',
   uDataSetFilterInjection in '..\SCA.Engine\sources\Detectors\uDataSetFilterInjection.pas',
+  uIdeNotifierExceptionEscape in '..\SCA.Engine\sources\Detectors\uIdeNotifierExceptionEscape.pas',
+  uStrictUtf8FileRead in '..\SCA.Engine\sources\Detectors\uStrictUtf8FileRead.pas',
   uStaticFiles in '..\SCA.Engine\sources\Infrastructure\uStaticFiles.pas',
   uSuppression in '..\SCA.Engine\sources\Infrastructure\uSuppression.pas',
   uSuppressionTelemetry in '..\SCA.Engine\sources\Infrastructure\uSuppressionTelemetry.pas',

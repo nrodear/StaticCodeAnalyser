@@ -89,7 +89,7 @@ implementation
 
 uses
   System.Masks, System.StrUtils, System.IniFiles,
-  uCrashDiag;   // IsFatalScanException (E3)
+  uCrashDiag;   // IsFatalScanException (E3), ReadSourceTextPortable
 
 var
   GRules : TList<TPathOverrideRule> = nil;
@@ -175,9 +175,15 @@ begin
   GRules.Clear;
   if (IniPath = '') or not FileExists(IniPath) then Exit;
 
-  Ini := TMemIniFile.Create(IniPath, TEncoding.UTF8);
+  // Tolerant statt TEncoding.UTF8 (SCA220): eine UTF-16- oder ANSI-ini
+  // warf sonst EEncodingError aus dem Scan-Start; gueltiges UTF-8 liest
+  // sich wie vorher.
+  Ini := TMemIniFile.Create('');
   Section := TStringList.Create;
   try
+    Section.Text := ReadSourceTextPortable(IniPath);
+    Ini.SetStrings(Section);
+    Section.Clear;
     Ini.ReadSection('PathOverrides', Section);
     for KeyName in Section do
     begin

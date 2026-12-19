@@ -108,7 +108,7 @@ type
 
 implementation
 
-// noinspection-file DuplicateString, HardcodedPath, GodClass, LargeClass
+// noinspection-file DuplicateString, HardcodedPath, GodClass, LargeClass, StrictUtf8FileRead
 // Fixture-Ausnahme des Profils: '.html'/'x not freed' wiederholen sich
 // als Pruefgegenstand; die C:-Pfade im DefaultFileName-Fall SIND der
 // getestete Namensvertrag. GodClass/LargeClass: eine DUnitX-Fixture

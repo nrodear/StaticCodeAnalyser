@@ -193,6 +193,7 @@ uses
   uIDEAnalyserForm,           // RunSilentAnalysisForFile
   uIDEToolbar,                // ApplySegoeUI - Plugin-Font
   uLocalization,              // _() Translation-Macro
+  uCrashDiag,           // DebugTrace, DescribeException, EStackExhausted (SCA219)
   uRepoSettings;              // ConfigFilePath fuer analyser.ini
 
 const
@@ -248,11 +249,20 @@ procedure TFindingsPropsEditSvcNotifier.EditorViewActivated(
 var
   FileName: string;
 begin
-  if not Assigned(GFindingsPropsForm) then Exit;
-  if not Assigned(EditView) or not Assigned(EditView.Buffer) then Exit;
-  FileName := EditView.Buffer.FileName;
-  if FileName = '' then Exit;
-  GFindingsPropsForm.HandleEditorViewActivated(FileName);
+  try
+    if not Assigned(GFindingsPropsForm) then Exit;
+    if not Assigned(EditView) or not Assigned(EditView.Buffer) then Exit;
+    FileName := EditView.Buffer.FileName;
+    if FileName = '' then Exit;
+    GFindingsPropsForm.HandleEditorViewActivated(FileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingsPropsEditSvcNotifier.EditorViewActivated: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingsPropsEditSvcNotifier.WindowShow(
