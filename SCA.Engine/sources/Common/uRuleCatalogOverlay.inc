@@ -11,7 +11,7 @@
 const
   // Index == Ord(TFindingKind), Drift-Guard im Leser wie bei
   // RULE_CATALOG_DATA (RuleID muss zur Position passen).
-  RULE_OVERLAY_DE : array[0..217] of TRuleOverlayData = (
+  RULE_OVERLAY_DE : array[0..219] of TRuleOverlayData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -3135,12 +3135,59 @@ const
         'nger eine Datenmenge ist: Deklaration in der Unit (Feld, lokale Variable, Parameter, eigener Nachfahre; Confidence hoch mit einem Eingabe-Token wie Edit1.Text, sonst mittel), Filtered/FilterOptions/OnFilterRecord am selben Empf' +
         #$00E4 +
         'nger (mittel) oder nur Filter-Grammatik im Literal (niedrig, im Standard ausgeblendet). FilterSQL (Devart) und ServerFilter (FPC SQLDB) sind SQL und werden von SCA003 gemeldet.'
+    ),
+    // SCA219
+    (
+      RuleID   : 'SCA219';
+      Name     : 'Ausnahme kann einen IDE-Notifier-Callback verlassen';
+      ShortDesc: 'Eine Methode einer ToolsAPI-Notifier-Klasse (AfterCompile, ProjectCompileFinished, FileNotification, PaintLine ...) enth' +
+        #$00E4 + 'lt Code, der werfen kann, und kein try..except f' + #$00E4 + 'ngt ihn';
+      FullDesc : 'Gilt f' + #$00FC +
+        'r Units, die ToolsAPI (oder ToolsAPI.*) einbinden. Die IDE ruft Notifier-Callbacks aus ihren eigenen Abl' +
+        #$00E4 + 'ufen: Bauen, Speichern, Dateien ' + #$00F6 +
+        'ffnen, Editor malen. Eine Ausnahme, die einen solchen Callback verl' + #$00E4 +
+        'sst, bricht diesen Ablauf ab oder erscheint als Fehler, der mit dem Projekt nichts zu tun hat - nach einem Bau meldet Delphi 12 f' +
+        #$00FC + 'r jedes Projekt "[Fataler Fehler] Keine Zuordnung f' + #$00FC +
+        'r Unicode-Zeichen in der Multibyte-Zielcodeseite vorhanden", obwohl der Compiler fertig war, wenn ein AfterCompile-/ProjectCompileFinished-Handler eine Logdatei nicht lesen kann. Gemeldet werden Methoden einer Klasse, die ein Notifier-Interface nennt' +
+        ' (IOTANotifier, IOTAIDENotifier/50/80, IOTACompileNotifier, IOTAProjectCompileNotifier, IOTAModuleNotifier/80/90, IOTAProjectNotifier, IOTAEditorNotifier, IOTAFormNotifier, INTAEditServicesNotifier, INTAEditViewNotifier, INTACodeEditorEvents/370, IOT' +
+        'AToolsFilterNotifier, IOTADebuggerNotifier/90/100/110, IOTAProcessNotifier/90, IOTAThreadNotifier/160, IOTABreakpointNotifier, IOTAMessageNotifier, INTAMessageNotifier, IOTAEditLineNotifier, INTAIDEThemingServicesNotifier, IOTAProjectFileStorageNotif' +
+        'ier, IOTAEnvironmentOptionsNotifier, IOTAExtensionsNotifier, IOTAIDEInsightNotifier/150) oder von so einer Klasse derselben Unit ableitet, wenn die Methode ein Ereignis dieses Interfaces umsetzt (Getter wie GetName werden nicht gepr' +
+        #$00FC +
+        'ft) und ihr Rumpf einen Aufruf, einen Konstruktor, eine as-Umwandlung oder ein raise enth' +
+        #$00E4 + 'lt, das kein umschlie' + #$00DF + 'endes try..except f' + #$00E4 +
+        'ngt. Ein try..except z' + #$00E4 + 'hlt, wenn sein Handler alles f' + #$00E4 +
+        'ngt (kein on, on Exception, on TObject oder ein else-Zweig) und nicht erneut wirft; try..finally allein sch' +
+        #$00FC +
+        'tzt nicht. Ein Fund je Methode an ihrem Kopf; die Meldung nennt das Interface und die erste ungesch' +
+        #$00FC +
+        'tzte Anweisung. Behebung: den Rumpf in try..except fassen und den Fehler im Meldungsfenster oder einem Log melden, statt ihn entkommen zu lassen.'
+    ),
+    // SCA220
+    (
+      RuleID   : 'SCA220';
+      Name     : 'Datei wird streng als UTF-8 gelesen, ohne try..except';
+      ShortDesc: 'LoadFromFile/LoadFromStream, TFile.ReadAllText/ReadAllLines, TStreamReader.Create oder TMemIniFile.Create mit TEncoding.UTF8 au' +
+        #$00DF + 'erhalb von try..except - eine UTF-16- oder ANSI-Datei wirft EEncodingError';
+      FullDesc : 'TEncoding.UTF8 ist ein TUTF8Encoding mit MB_ERR_INVALID_CHARS: ein einziges Byte, das kein g' +
+        #$00FC + 'ltiges UTF-8 ist - jede ANSI-Datei mit Umlaut, jede UTF-16-Datei mit BOM -, l' +
+        #$00E4 +
+        'sst die Umwandlung scheitern, und TEncoding.GetString wirft EEncodingError "Keine Zuordnung f' +
+        #$00FC +
+        'r Unicode-Zeichen in der Multibyte-Zielcodeseite vorhanden" (englisch "No mapping for the Unicode character exists in the target multi-byte code page"). Gemeldet werden X.LoadFromFile(F, ENC), X.LoadFromStream(S, ENC), TFile.ReadAllText(F, ENC), TFil' +
+        'e.ReadAllLines(F, ENC), TStreamReader.Create(F, ENC ...) und TMemIniFile.Create(F, ENC ...) mit ENC = TEncoding.UTF8 oder TUTF8Encoding.Create, wenn der Aufruf nicht im try-Teil eines try..except derselben Routine steht. Jeder Handler z' +
+        #$00E4 +
+        'hlt als Schutz; ein Aufruf im Handler selbst nicht. Ein try..except beim Aufrufer ist nicht sichtbar, daher nur Hinweis. Behebung: die Ausnahme dort fangen, wo die Datei gelesen wird, oder tolerant lesen: BOM erkennen und von UTF-8 auf ANSI zur' +
+        #$00FC +
+        'ckfallen, oder eine eigene Instanz TUTF8Encoding.Create(CP_UTF8, 0, 0) verwenden (ohne MB_ERR_INVALID_CHARS, ung' +
+        #$00FC +
+        'ltige Bytes werden U+FFFD; der Aufrufer muss sie freigeben). Es gibt keine Editorhilfe: LoadFromFile(F) ohne Kodierung liest eine UTF-8-Datei ohne BOM als ANSI, keine Ein-Zeilen-Ersetzung beh' +
+        #$00E4 + 'lt die Bedeutung.'
     )
   );
 
   // Index == Ord(TFindingKind), Drift-Guard im Leser wie bei
   // RULE_CATALOG_DATA (RuleID muss zur Position passen).
-  RULE_OVERLAY_FR : array[0..217] of TRuleOverlayData = (
+  RULE_OVERLAY_FR : array[0..219] of TRuleOverlayData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -7324,6 +7371,59 @@ const
         #$00E9 + 'ral (basse, masqu' + #$00E9 + 'e par d' + #$00E9 +
         'faut). FilterSQL (Devart) et ServerFilter (FPC SQLDB) sont du SQL et sont signal' + #$00E9 +
         's par SCA003.'
+    ),
+    // SCA219
+    (
+      RuleID   : 'SCA219';
+      Name     : 'Une exception peut quitter un rappel de notificateur de l''IDE';
+      ShortDesc: 'Une m' + #$00E9 +
+        'thode d''une classe de notificateur ToolsAPI (AfterCompile, ProjectCompileFinished, FileNotification, PaintLine ...) contient du code qui peut lever une exception, et aucun try..except ne l''intercepte';
+      FullDesc : 'S''applique aux unit' + #$00E9 +
+        's qui utilisent ToolsAPI (ou ToolsAPI.*). L''IDE appelle les rappels de notificateur depuis ses propres op' +
+        #$00E9 + 'rations : compilation, enregistrement, ouverture de fichiers, dessin de l''' +
+        #$00E9 + 'diteur. Une exception qui quitte un tel rappel interrompt cette op' + #$00E9 +
+        'ration ou appara' + #$00EE + 't comme une erreur sans rapport avec le projet - apr' +
+        #$00E8 +
+        's une compilation, Delphi 12 signale pour chaque projet "[Erreur fatale] No mapping for the Unicode character exists in the target multi-byte code page" alors que le compilateur a termin' +
+        #$00E9 + ', quand un gestionnaire AfterCompile/ProjectCompileFinished ne parvient pas ' +
+        #$00E0 + ' lire un fichier journal. Sont signal' + #$00E9 + 'es les m' + #$00E9 +
+        'thodes d''une classe qui cite une interface de notificateur (IOTANotifier, IOTAIDENotifier/50/80, IOTACompileNotifier, IOTAProjectCompileNotifier, IOTAModuleNotifier/80/90, IOTAProjectNotifier, IOTAEditorNotifier, IOTAFormNotifier, INTAEditServicesNot' +
+        'ifier, INTAEditViewNotifier, INTACodeEditorEvents/370, IOTAToolsFilterNotifier, IOTADebuggerNotifier/90/100/110, IOTAProcessNotifier/90, IOTAThreadNotifier/160, IOTABreakpointNotifier, IOTAMessageNotifier, INTAMessageNotifier, IOTAEditLineNotifier, I' +
+        'NTAIDEThemingServicesNotifier, IOTAProjectFileStorageNotifier, IOTAEnvironmentOptionsNotifier, IOTAExtensionsNotifier, IOTAIDEInsightNotifier/150) ou qui d' +
+        #$00E9 + 'rive d''une telle classe de la m' + #$00EA + 'me unit' + #$00E9 + ', quand la m' +
+        #$00E9 + 'thode impl' + #$00E9 + 'mente un ' + #$00E9 + 'v' + #$00E9 +
+        'nement de cette interface (les accesseurs comme GetName ne sont pas v' + #$00E9 + 'rifi' +
+        #$00E9 +
+        's) et que son corps contient un appel, un constructeur, un transtypage as ou un raise qu''aucun try..except englobant n''intercepte. Un try..except compte quand son gestionnaire intercepte tout (pas de on, on Exception, on TObject ou une partie else) e' +
+        't ne rel' + #$00E8 + 've pas l''exception ; try..finally seul ne prot' + #$00E8 +
+        'ge pas. Un signalement par m' + #$00E9 + 'thode, sur son en-t' + #$00EA +
+        'te ; le message cite l''interface et la premi' + #$00E8 + 're instruction non prot' +
+        #$00E9 + 'g' + #$00E9 +
+        'e. Correction : entourer le corps de try..except et signaler l''erreur dans la fen' +
+        #$00EA + 'tre Messages ou un journal au lieu de la laisser s''' + #$00E9 + 'chapper.'
+    ),
+    // SCA220
+    (
+      RuleID   : 'SCA220';
+      Name     : 'Fichier lu strictement en UTF-8 sans try..except';
+      ShortDesc: 'LoadFromFile/LoadFromStream, TFile.ReadAllText/ReadAllLines, TStreamReader.Create ou TMemIniFile.Create avec TEncoding.UTF8 hors de try..except - un fichier UTF-16 ou ANSI l' +
+        #$00E8 + 've EEncodingError';
+      FullDesc : 'TEncoding.UTF8 est un TUTF8Encoding cr' + #$00E9 + #$00E9 +
+        ' avec MB_ERR_INVALID_CHARS : un seul octet qui n''est pas de l''UTF-8 valide - tout fichier ANSI avec un accent, tout fichier UTF-16 avec BOM - fait ' +
+        #$00E9 + 'chouer la conversion, et TEncoding.GetString l' + #$00E8 +
+        've EEncodingError "No mapping for the Unicode character exists in the target multi-byte code page". Sont signal' +
+        #$00E9 +
+        's X.LoadFromFile(F, ENC), X.LoadFromStream(S, ENC), TFile.ReadAllText(F, ENC), TFile.ReadAllLines(F, ENC), TStreamReader.Create(F, ENC ...) et TMemIniFile.Create(F, ENC ...) avec ENC = TEncoding.UTF8 ou TUTF8Encoding.Create, quand l''appel n''est pas d' +
+        'ans la partie try d''un try..except de la m' + #$00EA +
+        'me routine. Tout gestionnaire compte comme protection ; un appel dans le gestionnaire lui-m' +
+        #$00EA + 'me non. Un try..except chez l''appelant n''est pas visible, d''o' + #$00F9 +
+        ' la s' + #$00E9 + 'v' + #$00E9 + 'rit' + #$00E9 +
+        ' Hint. Correction : intercepter l''exception l' + #$00E0 + ' o' + #$00F9 +
+        ' le fichier est lu, ou lire de fa' + #$00E7 + 'on tol' + #$00E9 + 'rante : d' + #$00E9 +
+        'tecter le BOM et revenir de l''UTF-8 ' + #$00E0 +
+        ' l''ANSI, ou utiliser sa propre instance TUTF8Encoding.Create(CP_UTF8, 0, 0) (sans MB_ERR_INVALID_CHARS, les octets invalides deviennent U+FFFD ; l''appelant doit la lib' +
+        #$00E9 + 'rer). Pas d''aide d''' + #$00E9 +
+        'diteur : LoadFromFile(F) sans encodage lit un fichier UTF-8 sans BOM comme ANSI, aucun remplacement sur une ligne ne garde le sens.'
     )
   );
 

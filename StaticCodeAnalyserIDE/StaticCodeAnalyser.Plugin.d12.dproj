@@ -347,6 +347,8 @@
         <DCCReference Include="..\SCA.Engine\sources\Detectors\uProjectDesignerRefs.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Detectors\uFilterExprFacts.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Detectors\uDataSetFilterInjection.pas"/>
+        <DCCReference Include="..\SCA.Engine\sources\Detectors\uIdeNotifierExceptionEscape.pas"/>
+        <DCCReference Include="..\SCA.Engine\sources\Detectors\uStrictUtf8FileRead.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Infrastructure\uStaticFiles.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Infrastructure\uSuppression.pas"/>
         <DCCReference Include="..\SCA.Engine\sources\Infrastructure\uSuppressionTelemetry.pas"/>

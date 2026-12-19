@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 218 detector rules. Single source of truth: [`rules/sca-rules.json`](../rules/sca-rules.json).
+All 220 detector rules. Single source of truth: [`rules/sca-rules.json`](../rules/sca-rules.json).
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -222,6 +222,8 @@ All 218 detector rules. Single source of truth: [`rules/sca-rules.json`](../rule
 | [SCA216](#sca216) | Unit listed in only one of .dpr and .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA217](#sca217) | Application.CreateForm for a frame or a class without designer entry | Warning | Bug | `uProjectDesignerRefs.pas` |
 | [SCA218](#sca218) | Dataset filter built from unescaped input | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
+| [SCA219](#sca219) | Exception can leave an IDE notifier callback | Warning | Bug | `uIdeNotifierExceptionEscape.pas` |
+| [SCA220](#sca220) | File read strictly as UTF-8 without try..except | Hint | Bug | `uStrictUtf8FileRead.pas` |
 
 ---
 
@@ -6202,4 +6204,86 @@ Variants: `client` (the dataset evaluates the filter itself) and `server` (TFDTa
 
 ---
 
-_For richer per-rule pages with badges and full examples, install Python and run `python tools/gen-rules-docs.py`. Generated files land in `docs/rules/SCA001.md`...`SCA217.md`._
+## SCA219
+**Exception can leave an IDE notifier callback**
+
+> A method of a ToolsAPI notifier class (AfterCompile, ProjectCompileFinished, FileNotification, PaintLine ...) contains code that can raise, and no try..except catches it
+
+| Field | Value |
+|---|---|
+| Severity | Warning | Type | Bug |
+| Tags | `ide`, `toolsapi`, `exception`, `robustness` |
+| Detector | `uIdeNotifierExceptionEscape.pas` |
+
+Applies to units that use ToolsAPI (or ToolsAPI.*). The IDE calls notifier callbacks from its own operations: building, saving, opening files, painting the editor. An exception that leaves such a callback aborts that operation or surfaces as an error that has nothing to do with the project - after a build, Delphi 12 reports "[Fatal Error] No mapping for the Unicode character exists in the target multi-byte code page" for every project although the compiler finished, when an AfterCompile/ProjectCompileFinished handler fails to read a log file. Reported: methods of a class that lists a notifier interface (IOTANotifier, IOTAIDENotifier/50/80, IOTACompileNotifier, IOTAProjectCompileNotifier, IOTAModuleNotifier/80/90, IOTAProjectNotifier, IOTAEditorNotifier, IOTAFormNotifier, INTAEditServicesNotifier, INTAEditViewNotifier, INTACodeEditorEvents/370, IOTAToolsFilterNotifier, IOTADebuggerNotifier/90/100/110, IOTAProcessNotifier/90, IOTAThreadNotifier/160, IOTABreakpointNotifier, IOTAMessageNotifier, INTAMessageNotifier, IOTAEditLineNotifier, INTAIDEThemingServicesNotifier, IOTAProjectFileStorageNotifier, IOTAEnvironmentOptionsNotifier, IOTAExtensionsNotifier, IOTAIDEInsightNotifier/150) or derives from such a class in the same unit, when the method implements an event of that interface (getters such as GetName are not checked) and its body contains a call, a constructor, an 'as' cast or a raise that no enclosing try..except catches. A try..except counts when its handler catches everything (no 'on', 'on Exception', 'on TObject' or an else part) and does not raise again; try..finally alone does not protect. One finding per method, at its header; the message names the interface and the first unguarded statement. Fix: wrap the body in try..except and report the error in the Messages view or a log instead of letting it escape.
+
+```pascal
+// BAD
+procedure TBuildNotifier.ProjectCompileFinished(const Project: IOTAProject;
+  Result: TOTACompileResult);
+begin
+  FLines.LoadFromFile(FindNewestLog, TEncoding.UTF8);  // EEncodingError leaves the IDE
+end;
+
+// GOOD
+procedure TBuildNotifier.ProjectCompileFinished(const Project: IOTAProject;
+  Result: TOTACompileResult);
+begin
+  try
+    FLines.LoadFromFile(FindNewestLog, TEncoding.UTF8);
+  except
+    on E: Exception do
+      LogToMessages(E.Message);
+  end;
+end;
+```
+
+**Not reported:** empty bodies, plain assignments without a call, only `inherited`; intrinsics (Inc, Dec, Include, Exclude, SetLength), Assigned, Length, Supports, type casts `TFoo(X)` and Free/FreeAndNil; units without `ToolsAPI` in the uses clause; getters such as GetName; notifier ancestors from other units and method resolution clauses (known false negatives).
+
+What the message looks like:
+
+```
+TBuildCapture.ProjectCompileFinished is an IDE notifier callback (IOTACompileNotifier) and can raise outside try..except (call ScanForLogFile) - an exception that leaves it aborts the IDE operation (e.g. "[Fatal Error]" after a build); wrap the body in try..except
+```
+
+One finding per method, at the method header.
+
+---
+
+## SCA220
+**File read strictly as UTF-8 without try..except**
+
+> LoadFromFile/LoadFromStream, TFile.ReadAllText/ReadAllLines, TStreamReader.Create or TMemIniFile.Create with TEncoding.UTF8 outside try..except - a UTF-16 or ANSI file raises EEncodingError
+
+| Field | Value |
+|---|---|
+| Severity | Hint | Type | Bug |
+| Tags | `encoding`, `utf-8`, `exception`, `robustness` |
+| Detector | `uStrictUtf8FileRead.pas` |
+
+TEncoding.UTF8 is a TUTF8Encoding created with MB_ERR_INVALID_CHARS: a single byte that is not valid UTF-8 - any ANSI file with an umlaut, any UTF-16 file with BOM - makes the conversion fail, and TEncoding.GetString raises EEncodingError "No mapping for the Unicode character exists in the target multi-byte code page" (German: "Keine Zuordnung für Unicode-Zeichen in der Multibyte-Zielcodeseite vorhanden"). Reported: X.LoadFromFile(F, ENC), X.LoadFromStream(S, ENC), TFile.ReadAllText(F, ENC), TFile.ReadAllLines(F, ENC), TStreamReader.Create(F, ENC ...) and TMemIniFile.Create(F, ENC ...) where ENC is TEncoding.UTF8 or TUTF8Encoding.Create, when the call is not in the try part of a try..except in the same routine. Any handler counts as protection; a call inside a handler does not. A try..except in the caller is not visible, hence severity Hint. Fix: catch the exception where the file is read, or read tolerantly: detect the BOM and fall back from UTF-8 to ANSI, or use an own TUTF8Encoding.Create(CP_UTF8, 0, 0) instance (no MB_ERR_INVALID_CHARS, invalid bytes become U+FFFD; the caller must free it). There is no editor help: LoadFromFile(F) without an encoding reads a UTF-8 file without BOM as ANSI, so no one-line replacement keeps the meaning.
+
+```pascal
+// BAD
+Lines.LoadFromFile(LogFile, TEncoding.UTF8);  // EEncodingError on a UTF-16 or ANSI file
+
+// GOOD
+try
+  Lines.LoadFromFile(LogFile, TEncoding.UTF8);
+except
+  on E: EEncodingError do
+    Lines.LoadFromFile(LogFile);  // BOM detection, else ANSI
+end;
+```
+
+**Not reported:** reading without an explicit encoding; `TUTF8Encoding.Create(CP_UTF8, 0, 0)`; an encoding passed through a variable or `DefaultEncoding` (known false negative); writing (SaveToFile, TFile.WriteAllText, TStreamWriter).
+
+What the message looks like:
+
+```
+LoadFromFile reads the file strictly as UTF-8 outside try..except - a UTF-16 or ANSI file raises EEncodingError "No mapping for the Unicode character exists in the target multi-byte code page"; catch it or read tolerantly (BOM detection, UTF-8 with fallback)
+```
+
+---
+
+_For richer per-rule pages with badges and full examples, install Python and run `python tools/gen-rules-docs.py`. Generated files land in `docs/rules/SCA001.md`...`SCA220.md`._

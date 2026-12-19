@@ -13,7 +13,7 @@
 const
   // Index == Ord(TFindingKind) - die JSON ist positionsgleich zum Enum
   // (Test RuleIDMatchesOrdinal sichert das ab).
-  RULE_CATALOG_DATA : array[0..217] of TRuleFallbackData = (
+  RULE_CATALOG_DATA : array[0..219] of TRuleFallbackData = (
     // SCA001
     (
       RuleID   : 'SCA001';
@@ -3027,6 +3027,39 @@ const
       FixMode  : 'assisted';
       EditorHelp: True;
       EditorHelps: 'SCA218:changes:mask-with-quotedstr,SCA218.2:changes:force-number-inttostr-strtoint,SCA218.3:template:copy-onfilterrecord-template-to-clipboard,SCA218.4:template:copy-locate-call-to-clipboard'
+    ),
+    // SCA219
+    (
+      RuleID   : 'SCA219';
+      Name     : 'Exception can leave an IDE notifier callback';
+      ShortDesc: 'A method of a ToolsAPI notifier class (AfterCompile, ProjectCompileFinished, FileNotification, PaintLine ...) contains code that can raise, and no try..except catches it';
+      BadEx    : 'procedure TBuildNotifier.ProjectCompileFinished(const Project: IOTAProject;' + #13#10 +
+        '  Result: TOTACompileResult);' + #13#10 + 'begin' + #13#10 +
+        '  FLines.LoadFromFile(FindNewestLog, TEncoding.UTF8);  // EEncodingError leaves the IDE' +
+        #13#10 + 'end;';
+      GoodEx   : 'procedure TBuildNotifier.ProjectCompileFinished(const Project: IOTAProject;' + #13#10 +
+        '  Result: TOTACompileResult);' + #13#10 + 'begin' + #13#10 + '  try' + #13#10 +
+        '    FLines.LoadFromFile(FindNewestLog, TEncoding.UTF8);' + #13#10 + '  except' + #13#10 +
+        '    on E: Exception do' + #13#10 + '      LogToMessages(E.Message);' + #13#10 + '  end;' +
+        #13#10 + 'end;';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
+    ),
+    // SCA220
+    (
+      RuleID   : 'SCA220';
+      Name     : 'File read strictly as UTF-8 without try..except';
+      ShortDesc: 'LoadFromFile/LoadFromStream, TFile.ReadAllText/ReadAllLines, TStreamReader.Create or TMemIniFile.Create with TEncoding.UTF8 outside try..except - a UTF-16 or ANSI file raises EEncodingError';
+      BadEx    : 'Lines.LoadFromFile(LogFile, TEncoding.UTF8);  // EEncodingError on a UTF-16 or ANSI file';
+      GoodEx   : 'try' + #13#10 + '  Lines.LoadFromFile(LogFile, TEncoding.UTF8);' + #13#10 + 'except' +
+        #13#10 + '  on E: EEncodingError do' + #13#10 +
+        '    Lines.LoadFromFile(LogFile);  // BOM detection, else ANSI' + #13#10 + 'end;';
+      Anchor   : '';
+      FixMode  : '';
+      EditorHelp: False;
+      EditorHelps: ''
     )
   );
 

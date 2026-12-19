@@ -23,6 +23,7 @@ uses
   uFormatterMarker,      // SCA206 - liest den Dateitext (FindingsOfFile)
   uProjectDesignerRefs,  // SCA213 - liest Dateitext und gleichnamige .dfm/.fmx
   uDataSetFilterInjection, // SCA218 - AST-only (FindingsOf)
+  uIdeNotifierExceptionEscape, uStrictUtf8FileRead, // SCA219/SCA220 - AST-only
   uTodoComment, uEmptyMethod, uFieldLeak, uDuplicateBlock,
   uCyclomaticComplexity, uWithStatement,
   uGotoStatement, uTabulationCharacter, uTooLongLine, uTrailingWhitespace,
@@ -162,6 +163,8 @@ begin
       TEmptyExceptDetector2.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TSQLInjectionDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TDataSetFilterInjectionDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
+      TIdeNotifierExceptionEscapeDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
+      TStrictUtf8FileReadDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       THardcodedSecretDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TFormatMismatchDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);
       TConcatToFormatDetector.AnalyzeUnit(Root, SAMPLE_FILENAME, Result);

@@ -181,6 +181,8 @@ uses
   uFormatterMarker,      // SCA206 - Formatter-Marker {(*} / {*)} kaputt oder ohne Partner
   uProjectDesignerRefs,  // SCA213 - Formular-Unit ohne {$R *.dfm} (SCA209-217 sonst ueber uEngineApi)
   uDataSetFilterInjection, // SCA218 - TDataSet.Filter aus unmaskierter Eingabe
+  uIdeNotifierExceptionEscape, // SCA219 - Ausnahme verlaesst IDE-Notifier-Callback
+  uStrictUtf8FileRead,   // SCA220 - Datei streng als UTF-8 gelesen ohne try..except
   uTodoComment, uEmptyMethod, uFieldLeak, uDuplicateBlock,
   uCyclomaticComplexity, uCustomRuleDetector,
   uDfmAnalysisRunner, uDfmRepoIndex, uSymbolReferenceIndex, uTypeIndex, uAstFileCache,
@@ -791,6 +793,13 @@ begin
   // 'filter' ist NOTWENDIG.
   AddD3('DataSetFilterInjection', fkDataSetFilterInjection,
         TDataSetFilterInjectionDetector.AnalyzeUnit, ['filter']);
+  // SCA219/SCA220 (2026-12-19, Konzept_SCA219_220): SCA219 laeuft nur in
+  // Units mit ToolsAPI im uses - 'toolsapi' ist NOTWENDIG. SCA220 braucht
+  // TEncoding.UTF8 bzw. TUTF8Encoding - 'utf8' ist NOTWENDIG.
+  AddD3('IdeNotifierExceptionEscape', fkIdeNotifierExceptionEscape,
+        TIdeNotifierExceptionEscapeDetector.AnalyzeUnit, ['toolsapi']);
+  AddD3('StrictUtf8FileRead', fkStrictUtf8FileRead,
+        TStrictUtf8FileReadDetector.AnalyzeUnit, ['utf8']);
   // Seit 2026-09-05 context-faehig (Scanwurzel fuers Geltungsbereich-
   // Gate) -> volle 4-Parameter-Registrierung statt AddD3-Adapter.
   AddD('DebugOutput',      fkDebugOutput,     TDebugOutputDetector.AnalyzeUnit);

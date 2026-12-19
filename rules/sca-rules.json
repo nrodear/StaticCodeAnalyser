@@ -5281,6 +5281,81 @@
       "impacts": [
         { "softwareQuality": "SECURITY", "severity": "MEDIUM" }
       ]
+    },
+    {
+      "id": "SCA219",
+      "kind": "IdeNotifierExceptionEscape",
+      "name": "Exception can leave an IDE notifier callback",
+      "shortDescription": "A method of a ToolsAPI notifier class (AfterCompile, ProjectCompileFinished, FileNotification, PaintLine ...) contains code that can raise, and no try..except catches it",
+      "fullDescription": "Applies to units that use ToolsAPI (or ToolsAPI.*). The IDE calls notifier callbacks from its own operations: building, saving, opening files, painting the editor. An exception that leaves such a callback aborts that operation or surfaces as an error that has nothing to do with the project - after a build, Delphi 12 reports \"[Fatal Error] No mapping for the Unicode character exists in the target multi-byte code page\" for every project although the compiler finished, when an AfterCompile/ProjectCompileFinished handler fails to read a log file. Reported: methods of a class that lists a notifier interface (IOTANotifier, IOTAIDENotifier/50/80, IOTACompileNotifier, IOTAProjectCompileNotifier, IOTAModuleNotifier/80/90, IOTAProjectNotifier, IOTAEditorNotifier, IOTAFormNotifier, INTAEditServicesNotifier, INTAEditViewNotifier, INTACodeEditorEvents/370, IOTAToolsFilterNotifier, IOTADebuggerNotifier/90/100/110, IOTAProcessNotifier/90, IOTAThreadNotifier/160, IOTABreakpointNotifier, IOTAMessageNotifier, INTAMessageNotifier, IOTAEditLineNotifier, INTAIDEThemingServicesNotifier, IOTAProjectFileStorageNotifier, IOTAEnvironmentOptionsNotifier, IOTAExtensionsNotifier, IOTAIDEInsightNotifier/150) or derives from such a class in the same unit, when the method implements an event of that interface (getters such as GetName are not checked) and its body contains a call, a constructor, an 'as' cast or a raise that no enclosing try..except catches. A try..except counts when its handler catches everything (no 'on', 'on Exception', 'on TObject' or an else part) and does not raise again; try..finally alone does not protect. One finding per method, at its header; the message names the interface and the first unguarded statement. Fix: wrap the body in try..except and report the error in the Messages view or a log instead of letting it escape.",
+      "defaultSeverity": "Warning",
+      "type": "Bug",
+      "tags": ["ide", "toolsapi", "exception", "robustness"],
+      "detectorUnit": "uIdeNotifierExceptionEscape.pas",
+      "examples": {
+        "bad": "procedure TBuildNotifier.ProjectCompileFinished(const Project: IOTAProject;\n  Result: TOTACompileResult);\nbegin\n  FLines.LoadFromFile(FindNewestLog, TEncoding.UTF8);  // EEncodingError leaves the IDE\nend;",
+        "good": "procedure TBuildNotifier.ProjectCompileFinished(const Project: IOTAProject;\n  Result: TOTACompileResult);\nbegin\n  try\n    FLines.LoadFromFile(FindNewestLog, TEncoding.UTF8);\n  except\n    on E: Exception do\n      LogToMessages(E.Message);\n  end;\nend;"
+      },
+      "exceptions": [
+        {
+          "case": "Empty bodies and plain assignments",
+          "why": "A callback with an empty body, only assignments without a call (Destroyed setting an index to -1) or only 'inherited' cannot raise in practice and is not reported. Intrinsics (Inc, Dec, Include, Exclude, SetLength), Assigned, Length, Supports, type casts TFoo(X) and Free/FreeAndNil do not count as calls.",
+          "example": "procedure TMyNotifier.Destroyed;\nbegin\n  FIndex := -1;  // not reported\nend;"
+        },
+        {
+          "case": "Units without ToolsAPI",
+          "why": "A method named AfterCompile or Modified in a unit that does not use ToolsAPI is not an IDE callback.",
+          "example": "uses System.Classes;  // TMyNotifier.Modified - not reported"
+        },
+        {
+          "case": "Notifier classes from other units",
+          "why": "The class must list the notifier interface itself or derive from a notifier class of the same unit; an ancestor from another unit is not followed (known false negative). Method resolution clauses (procedure IOTANotifier.Modified = DoModified) are not followed either."
+        },
+        {
+          "case": "Function calls without parentheses",
+          "why": "A parameterless function call in an expression without () cannot be told apart from a field and is not counted; a procedure call statement always counts."
+        }
+      ],
+      "cleanCodeAttribute": "LOGICAL",
+      "impacts": [
+        { "softwareQuality": "RELIABILITY", "severity": "MEDIUM" }
+      ]
+    },
+    {
+      "id": "SCA220",
+      "kind": "StrictUtf8FileRead",
+      "name": "File read strictly as UTF-8 without try..except",
+      "shortDescription": "LoadFromFile/LoadFromStream, TFile.ReadAllText/ReadAllLines, TStreamReader.Create or TMemIniFile.Create with TEncoding.UTF8 outside try..except - a UTF-16 or ANSI file raises EEncodingError",
+      "fullDescription": "TEncoding.UTF8 is a TUTF8Encoding created with MB_ERR_INVALID_CHARS: a single byte that is not valid UTF-8 - any ANSI file with an umlaut, any UTF-16 file with BOM - makes the conversion fail, and TEncoding.GetString raises EEncodingError \"No mapping for the Unicode character exists in the target multi-byte code page\" (German: \"Keine Zuordnung für Unicode-Zeichen in der Multibyte-Zielcodeseite vorhanden\"). Reported: X.LoadFromFile(F, ENC), X.LoadFromStream(S, ENC), TFile.ReadAllText(F, ENC), TFile.ReadAllLines(F, ENC), TStreamReader.Create(F, ENC ...) and TMemIniFile.Create(F, ENC ...) where ENC is TEncoding.UTF8 or TUTF8Encoding.Create, when the call is not in the try part of a try..except in the same routine. Any handler counts as protection; a call inside a handler does not. A try..except in the caller is not visible, hence severity Hint. Fix: catch the exception where the file is read, or read tolerantly: detect the BOM and fall back from UTF-8 to ANSI, or use an own TUTF8Encoding.Create(CP_UTF8, 0, 0) instance (no MB_ERR_INVALID_CHARS, invalid bytes become U+FFFD; the caller must free it). There is no editor help: LoadFromFile(F) without an encoding reads a UTF-8 file without BOM as ANSI, so no one-line replacement keeps the meaning.",
+      "defaultSeverity": "Hint",
+      "type": "Bug",
+      "tags": ["encoding", "utf-8", "exception", "robustness"],
+      "detectorUnit": "uStrictUtf8FileRead.pas",
+      "examples": {
+        "bad": "Lines.LoadFromFile(LogFile, TEncoding.UTF8);  // EEncodingError on a UTF-16 or ANSI file",
+        "good": "try\n  Lines.LoadFromFile(LogFile, TEncoding.UTF8);\nexcept\n  on E: EEncodingError do\n    Lines.LoadFromFile(LogFile);  // BOM detection, else ANSI\nend;"
+      },
+      "exceptions": [
+        {
+          "case": "Reading without an explicit encoding",
+          "why": "LoadFromFile(F), TFile.ReadAllText(F) and TStreamReader.Create(F) detect a BOM and otherwise use the ANSI code page, which never raises for invalid bytes.",
+          "example": "Lines.LoadFromFile(LogFile);  // not reported"
+        },
+        {
+          "case": "Tolerant UTF-8 instance and encoding variables",
+          "why": "TUTF8Encoding.Create(CP_UTF8, 0, 0) does not set MB_ERR_INVALID_CHARS and does not raise. An encoding passed through a variable or set via DefaultEncoding is not followed (known false negative).",
+          "example": "Lines.LoadFromFile(LogFile, FTolerantUtf8);  // not reported"
+        },
+        {
+          "case": "Writing",
+          "why": "SaveToFile, TFile.WriteAllText and TStreamWriter encode Unicode text and do not hit this error.",
+          "example": "Lines.SaveToFile(LogFile, TEncoding.UTF8);  // not reported"
+        }
+      ],
+      "cleanCodeAttribute": "COMPLETE",
+      "impacts": [
+        { "softwareQuality": "RELIABILITY", "severity": "LOW" }
+      ]
     }
   ]
 }

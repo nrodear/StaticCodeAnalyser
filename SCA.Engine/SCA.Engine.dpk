@@ -254,6 +254,8 @@ contains
   uProjectDesignerRefs in 'sources\Detectors\uProjectDesignerRefs.pas',
   uFilterExprFacts in 'sources\Detectors\uFilterExprFacts.pas',
   uDataSetFilterInjection in 'sources\Detectors\uDataSetFilterInjection.pas',
+  uIdeNotifierExceptionEscape in 'sources\Detectors\uIdeNotifierExceptionEscape.pas',
+  uStrictUtf8FileRead in 'sources\Detectors\uStrictUtf8FileRead.pas',
   uPathTraversal in 'sources\Detectors\uPathTraversal.pas',
   uPerfHotspots in 'sources\Detectors\uPerfHotspots.pas',
   uPointerArithmeticOnString in 'sources\Detectors\uPointerArithmeticOnString.pas',
