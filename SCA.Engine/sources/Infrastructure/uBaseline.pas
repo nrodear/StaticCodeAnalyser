@@ -1758,7 +1758,10 @@ begin
   if (Findings = nil) or (BaselineFile = '') then Exit;
   if not FileExists(BaselineFile) then Exit;
 
-  Raw := TFile.ReadAllText(BaselineFile, TEncoding.UTF8);
+  // Tolerant statt TEncoding.UTF8 (SCA220): eine von Hand als UTF-16 oder
+  // ANSI gespeicherte Baseline warf sonst EEncodingError; gueltiges UTF-8
+  // liest sich wie vorher.
+  Raw := ReadSourceTextPortable(BaselineFile);
   Root := TJSONObject.ParseJSONValue(Raw);
   if Root = nil then Exit;
 

@@ -779,6 +779,7 @@ uses
   uIDETheme,            // Subscribe - Marken beim Theme-Wechsel neu faerben
   uPathNormalize,       // SPOT fuer Pfad-Normalisierung (Cache-Keys)
   System.IniFiles,      // TMemIniFile - Kopf des Laufzeit-Logs (nur lesen)
+  uCrashDiag,           // DebugTrace, DescribeException, EStackExhausted (SCA219)
   uRepoSettings;        // OverlayPosition aus [UI]
 
 const
@@ -1264,10 +1265,19 @@ end;
 procedure TLineTrackerNotifier.LineChanged(OldLine, NewLine: Integer;
   Data: IntPtr);
 begin
-  // GHighlighter koennte zwischenzeitlich freigegeben sein (Plugin-Unload-
-  // Race). Defensiv pruefen wie SaveAutoClear.
-  if Assigned(GHighlighter) then
-    GHighlighter.OnLineMoved(FFileName, OldLine, NewLine);
+  try
+    // GHighlighter koennte zwischenzeitlich freigegeben sein (Plugin-Unload-
+    // Race). Defensiv pruefen wie SaveAutoClear.
+    if Assigned(GHighlighter) then
+      GHighlighter.OnLineMoved(FFileName, OldLine, NewLine);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TLineTrackerNotifier.LineChanged: ' + DescribeException(E));
+  end;
 end;
 
 { ---- TSaveAutoClearNotifier ---- }
@@ -1291,14 +1301,23 @@ end;
 procedure TSaveAutoClearNotifier.BeforeSave; begin end;
 procedure TSaveAutoClearNotifier.Destroyed;
 begin
-  // Modul wird zerstoert (Tab-Close ODER Projektgruppen-Close beim IDE-
-  // Beenden). Unsere gehaltenen Tracker-/IOTAModule-Referenzen fuer
-  // diese Datei JETZT freigeben - sonst feuert beim TEditBuffer.Destroy
-  // der IDE-interne "TEditSource Referenzzaehler = 1"-Assert (Crash beim
-  // IDE-Schliessen nach Navigation). GHighlighter koennte beim Plugin-
-  // Unload-Race schon weg sein -> defensiv pruefen.
-  if Assigned(GHighlighter) then
-    GHighlighter.OnModuleDestroyed(FFileName);
+  try
+    // Modul wird zerstoert (Tab-Close ODER Projektgruppen-Close beim IDE-
+    // Beenden). Unsere gehaltenen Tracker-/IOTAModule-Referenzen fuer
+    // diese Datei JETZT freigeben - sonst feuert beim TEditBuffer.Destroy
+    // der IDE-interne "TEditSource Referenzzaehler = 1"-Assert (Crash beim
+    // IDE-Schliessen nach Navigation). GHighlighter koennte beim Plugin-
+    // Unload-Race schon weg sein -> defensiv pruefen.
+    if Assigned(GHighlighter) then
+      GHighlighter.OnModuleDestroyed(FFileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TSaveAutoClearNotifier.Destroyed: ' + DescribeException(E));
+  end;
 end;
 procedure TSaveAutoClearNotifier.Modified;   begin end;
 // IOTAModuleNotifier
@@ -3116,24 +3135,51 @@ end;
 // Sichtzustand.
 procedure TFindingEditorEvents.EditorResized(const Editor: TWinControl);
 begin
-  FindingBulbEditorChanged(Editor);   // Gluehbirne: nur vormerken
-  NoteEditorViewChanged(Editor);      // F1: Rechtecke ggf. veraltet
+  try
+    FindingBulbEditorChanged(Editor);   // Gluehbirne: nur vormerken
+    NoteEditorViewChanged(Editor);      // F1: Rechtecke ggf. veraltet
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorResized: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.EditorElided(const Editor: TWinControl;
   const LogicalLineNum: Integer);
 begin
-  ForgetSnapshotsAround(LogicalLineNum);
-  FindingBulbEditorChanged(Editor);   // Gluehbirne: nur vormerken
-  NoteEditorViewChanged(Editor);      // F1: Zeilen darunter verschoben
+  try
+    ForgetSnapshotsAround(LogicalLineNum);
+    FindingBulbEditorChanged(Editor);   // Gluehbirne: nur vormerken
+    NoteEditorViewChanged(Editor);      // F1: Zeilen darunter verschoben
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorElided: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.EditorUnElided(const Editor: TWinControl;
   const LogicalLineNum: Integer);
 begin
-  ForgetSnapshotsAround(LogicalLineNum);
-  FindingBulbEditorChanged(Editor);   // Gluehbirne: nur vormerken
-  NoteEditorViewChanged(Editor);      // F1: Zeilen darunter verschoben
+  try
+    ForgetSnapshotsAround(LogicalLineNum);
+    FindingBulbEditorChanged(Editor);   // Gluehbirne: nur vormerken
+    NoteEditorViewChanged(Editor);      // F1: Zeilen darunter verschoben
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorUnElided: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.ForgetSnapshotsAround(ALine: Integer);
@@ -3218,8 +3264,17 @@ procedure TFindingEditorEvents.EditorMouseDown(const Editor: TWinControl;
 var
   Handled : Boolean;
 begin
-  Handled := False;
-  HandleEditorMouse(Editor, Button, Shift, X, Y, True, False, Handled);
+  try
+    Handled := False;
+    HandleEditorMouse(Editor, Button, Shift, X, Y, True, False, Handled);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorMouseDown: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.EditorMouseUp(const Editor: TWinControl;
@@ -3227,8 +3282,17 @@ procedure TFindingEditorEvents.EditorMouseUp(const Editor: TWinControl;
 var
   Handled : Boolean;
 begin
-  Handled := False;
-  HandleEditorMouse(Editor, Button, Shift, X, Y, False, False, Handled);
+  try
+    Handled := False;
+    HandleEditorMouse(Editor, Button, Shift, X, Y, False, False, Handled);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorMouseUp: ' + DescribeException(E));
+  end;
 end;
 
 {$IF CompilerVersion >= 37.0}
@@ -3236,14 +3300,32 @@ procedure TFindingEditorEvents.EditorMouseDown(const Editor: TWinControl;
   Button: TMouseButton; Shift: TShiftState; X, Y: Integer;
   var Handled: Boolean);
 begin
-  HandleEditorMouse(Editor, Button, Shift, X, Y, True, True, Handled);
+  try
+    HandleEditorMouse(Editor, Button, Shift, X, Y, True, True, Handled);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorMouseDown: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.EditorMouseUp(const Editor: TWinControl;
   Button: TMouseButton; Shift: TShiftState; X, Y: Integer;
   var Handled: Boolean);
 begin
-  HandleEditorMouse(Editor, Button, Shift, X, Y, False, True, Handled);
+  try
+    HandleEditorMouse(Editor, Button, Shift, X, Y, False, True, Handled);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorMouseUp: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.EditorKeyDown(const Editor: TWinControl;
@@ -3313,18 +3395,27 @@ procedure TFindingEditorEvents.PaintGutter(const Rect: TRect;
 var
   T0 : Int64;
 begin
-  if not FPerfOn then
-  begin
-    PaintGutterCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
-    Exit;
-  end;
-  T0 := EditorPerfStamp;
   try
-    PaintGutterCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
-  finally
-    Inc(FPerfOwn, EditorPerfStamp - T0);
-    if not BeforeEvent then
-      Inc(FPerfGutters);
+    if not FPerfOn then
+    begin
+      PaintGutterCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+      Exit;
+    end;
+    T0 := EditorPerfStamp;
+    try
+      PaintGutterCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+    finally
+      Inc(FPerfOwn, EditorPerfStamp - T0);
+      if not BeforeEvent then
+        Inc(FPerfGutters);
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.PaintGutter: ' + DescribeException(E));
   end;
 end;
 
@@ -3426,16 +3517,25 @@ procedure TFindingEditorEvents.EditorScrolled(const Editor: TWinControl;
 var
   T0 : Int64;
 begin
-  if not EditorPerfOn then
-  begin
-    EditorScrolledCore(Editor);
-    Exit;
-  end;
-  T0 := EditorPerfStamp;
   try
-    EditorScrolledCore(Editor);
-  finally
-    EditorPerfEventUs('scroll', EditorPerfUs(T0, EditorPerfStamp));
+    if not EditorPerfOn then
+    begin
+      EditorScrolledCore(Editor);
+      Exit;
+    end;
+    T0 := EditorPerfStamp;
+    try
+      EditorScrolledCore(Editor);
+    finally
+      EditorPerfEventUs('scroll', EditorPerfUs(T0, EditorPerfStamp));
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorScrolled: ' + DescribeException(E));
   end;
 end;
 
@@ -3529,99 +3629,108 @@ procedure TFindingEditorEvents.EditorMouseMove(const Editor: TWinControl;
 var
   HitLine       : Integer;
 begin
-  // Hot path: erst die billigsten Bailouts, dann Hit-Test, dann Show/Hide.
-  // Nur-Text-Modus: es gibt kein Fenster zu zeigen oder zu verstecken -
-  // ohne diesen Ausstieg bewaffnete jeder Hover den 200ms-FHoverWatch,
-  // der nur ein nie gezeigtes Fenster verstecken kann (Review 2026-08-13).
-  if GTextOnlyHint then Exit;
-  if not Assigned(GAnnotationOverlay) or not Assigned(GHighlighter) then Exit;
-  if FRenderedRects.Count = 0 then
-  begin
-    RepairEmptyHitCache(Editor);               // M-F1a, s. dort
-    Exit;
-  end;
-  if Editor <> FSavedEditor then               // Maus in anderem Editor
-  begin
-    GAnnotationOverlay.HideOverlay;
-    FHoveredLine := -1;
-    Exit;
-  end;
-  // Defense-in-Depth: Tab-Switch ohne PaintLine-Trigger (rare, aber kommt
-  // beim Show-without-Repaint vor). Wenn die zuletzt gemalte Datei nicht
-  // dieselbe ist, die der GHighlighter aktiv haelt, sind FRenderedRects
-  // stale - kein Overlay.
-  if not GHighlighter.HasMarksForFile(FLastPaintedFile) then
-  begin
-    GAnnotationOverlay.HideOverlay;
-    FHoveredLine := -1;
-    FRenderedRects.Clear;
-    FRenderedTextEnds.Clear;
-    FRenderedHintRects.Clear;
-    FHoverWatch.Enabled := False;
-    // F1: jedes Leeren des Speichers zaehlt die Generation hoch - sonst
-    // passte der Schluessel nach dem naechsten partiellen Paint wieder auf
-    // den bestaetigten, und der Speicher bliebe unvollstaendig.
-    FHitRepair.BumpGeneration;
-    Exit;
-  end;
+  try
+    // Hot path: erst die billigsten Bailouts, dann Hit-Test, dann Show/Hide.
+    // Nur-Text-Modus: es gibt kein Fenster zu zeigen oder zu verstecken -
+    // ohne diesen Ausstieg bewaffnete jeder Hover den 200ms-FHoverWatch,
+    // der nur ein nie gezeigtes Fenster verstecken kann (Review 2026-08-13).
+    if GTextOnlyHint then Exit;
+    if not Assigned(GAnnotationOverlay) or not Assigned(GHighlighter) then Exit;
+    if FRenderedRects.Count = 0 then
+    begin
+      RepairEmptyHitCache(Editor);               // M-F1a, s. dort
+      Exit;
+    end;
+    if Editor <> FSavedEditor then               // Maus in anderem Editor
+    begin
+      GAnnotationOverlay.HideOverlay;
+      FHoveredLine := -1;
+      Exit;
+    end;
+    // Defense-in-Depth: Tab-Switch ohne PaintLine-Trigger (rare, aber kommt
+    // beim Show-without-Repaint vor). Wenn die zuletzt gemalte Datei nicht
+    // dieselbe ist, die der GHighlighter aktiv haelt, sind FRenderedRects
+    // stale - kein Overlay.
+    if not GHighlighter.HasMarksForFile(FLastPaintedFile) then
+    begin
+      GAnnotationOverlay.HideOverlay;
+      FHoveredLine := -1;
+      FRenderedRects.Clear;
+      FRenderedTextEnds.Clear;
+      FRenderedHintRects.Clear;
+      FHoverWatch.Enabled := False;
+      // F1: jedes Leeren des Speichers zaehlt die Generation hoch - sonst
+      // passte der Schluessel nach dem naechsten partiellen Paint wieder auf
+      // den bestaetigten, und der Speicher bliebe unvollstaendig.
+      FHitRepair.BumpGeneration;
+      Exit;
+    end;
 
-  // Hit-Test gegen alle gerenderten Marker-Rects.
-  HitLine := HitTestLine(X, Y);
-  if HitLine < 0 then
-  begin
-    // Maus hat die markierte Zeile verlassen - aber wenn sie gerade ueber
-    // dem Overlay schwebt, NICHT verstecken (sonst kann der Close-[x]-
-    // Button nie erreicht werden). HoverWatch-Timer laeuft weiter; sobald
-    // der User Editor + Overlay verlaesst, kicked DoHoverWatch das Hide.
-    if IsCursorOverOverlay then Exit;
-    GAnnotationOverlay.HideOverlay;
-    FHoveredLine := -1;
-    FHoverWatch.Enabled := False;
-    // STALE-CACHE-WORKAROUND: Wenn wir Marks haben aber FRenderedRects
-    // weniger Eintraege als FMarks hat, koennten Rects fuer sichtbare
-    // Marker fehlen (passiert nach Wheel-Scroll bei dem EditorScrolled
-    // nicht zuverlaessig feuert). Re-Invalidate forciert PaintLine, damit
-    // FRenderedRects beim naechsten MouseMove vollstaendig ist.
-    //
-    // F1 (Caret-Untersuchung 2026-10-12): hier stand nur eine Drossel
-    // ("max alle 500ms"). Jeder Fehltreffer - auch ueber Fortsetzungszeilen
-    // eines Bereichsfunds, im Gutter oder bei einem von Windows
-    // synthetisierten WM_MOUSEMOVE - malte damit alle 500 ms den ganzen
-    // Editor neu, und jeder dieser Paints startete die Blinkphase des
-    // Carets neu: er blinkte unregelmaessig, und das Blink-Ende nach ~5 s
-    // kam nie. Jetzt repariert der Fehltreffer nur, wenn sich der
-    // Sichtzustand seit dem letzten bestaetigten Voll-Repaint geaendert hat
-    // (uHitCacheRepair) - ein zweiter im selben Zustand kann dem Speicher
-    // nichts hinzufuegen. Die Drossel bleibt als Obergrenze.
-    if Assigned(GHighlighter) and GHighlighter.HasMarks
-       and WantsHitCacheRepair(Editor) then
-      GHighlighter.InvalidateAllLines;
-    Exit;
-  end;
+    // Hit-Test gegen alle gerenderten Marker-Rects.
+    HitLine := HitTestLine(X, Y);
+    if HitLine < 0 then
+    begin
+      // Maus hat die markierte Zeile verlassen - aber wenn sie gerade ueber
+      // dem Overlay schwebt, NICHT verstecken (sonst kann der Close-[x]-
+      // Button nie erreicht werden). HoverWatch-Timer laeuft weiter; sobald
+      // der User Editor + Overlay verlaesst, kicked DoHoverWatch das Hide.
+      if IsCursorOverOverlay then Exit;
+      GAnnotationOverlay.HideOverlay;
+      FHoveredLine := -1;
+      FHoverWatch.Enabled := False;
+      // STALE-CACHE-WORKAROUND: Wenn wir Marks haben aber FRenderedRects
+      // weniger Eintraege als FMarks hat, koennten Rects fuer sichtbare
+      // Marker fehlen (passiert nach Wheel-Scroll bei dem EditorScrolled
+      // nicht zuverlaessig feuert). Re-Invalidate forciert PaintLine, damit
+      // FRenderedRects beim naechsten MouseMove vollstaendig ist.
+      //
+      // F1 (Caret-Untersuchung 2026-10-12): hier stand nur eine Drossel
+      // ("max alle 500ms"). Jeder Fehltreffer - auch ueber Fortsetzungszeilen
+      // eines Bereichsfunds, im Gutter oder bei einem von Windows
+      // synthetisierten WM_MOUSEMOVE - malte damit alle 500 ms den ganzen
+      // Editor neu, und jeder dieser Paints startete die Blinkphase des
+      // Carets neu: er blinkte unregelmaessig, und das Blink-Ende nach ~5 s
+      // kam nie. Jetzt repariert der Fehltreffer nur, wenn sich der
+      // Sichtzustand seit dem letzten bestaetigten Voll-Repaint geaendert hat
+      // (uHitCacheRepair) - ein zweiter im selben Zustand kann dem Speicher
+      // nichts hinzufuegen. Die Drossel bleibt als Obergrenze.
+      if Assigned(GHighlighter) and GHighlighter.HasMarks
+         and WantsHitCacheRepair(Editor) then
+        GHighlighter.InvalidateAllLines;
+      Exit;
+    end;
 
-  // Schon dieselbe Zeile UND Overlay sichtbar -> nichts zu tun (Cache hit
-  // vermeidet redundante ShowAt-Calls bei Mausbewegung INNERHALB der Zeile).
-  // Wichtig: nur wenn Overlay tatsaechlich sichtbar ist, sonst wuerden wir
-  // verpassen es zu re-zeigen wenn es zwischendurch versteckt wurde
-  // (Window-Deactivate, Hide-on-Mouse-Leave, Editor-Repaint, ...).
-  if (HitLine = FHoveredLine) and GAnnotationOverlay.Visible then
-  begin
-    FHoverWatch.Enabled := True;
-    Exit;
-  end;
+    // Schon dieselbe Zeile UND Overlay sichtbar -> nichts zu tun (Cache hit
+    // vermeidet redundante ShowAt-Calls bei Mausbewegung INNERHALB der Zeile).
+    // Wichtig: nur wenn Overlay tatsaechlich sichtbar ist, sonst wuerden wir
+    // verpassen es zu re-zeigen wenn es zwischendurch versteckt wurde
+    // (Window-Deactivate, Hide-on-Mouse-Leave, Editor-Repaint, ...).
+    if (HitLine = FHoveredLine) and GAnnotationOverlay.Visible then
+    begin
+      FHoverWatch.Enabled := True;
+      Exit;
+    end;
 
-  // User-Option: Overlay erscheint NUR beim Klick (Default), nicht beim
-  // Hover. EditorMouseDown ruft denselben ShowOverlayForLine-Helper.
-  if not IsShowOnHoverEnabled then
-  begin
-    // Hover-Path deaktiviert - HoverWatch-Timer trotzdem laufen lassen
-    // damit das Overlay nach Leave wieder versteckt wird (User klickte
-    // vorher, jetzt verlaesst er die Zeile).
-    FHoverWatch.Enabled := True;
-    Exit;
-  end;
+    // User-Option: Overlay erscheint NUR beim Klick (Default), nicht beim
+    // Hover. EditorMouseDown ruft denselben ShowOverlayForLine-Helper.
+    if not IsShowOnHoverEnabled then
+    begin
+      // Hover-Path deaktiviert - HoverWatch-Timer trotzdem laufen lassen
+      // damit das Overlay nach Leave wieder versteckt wird (User klickte
+      // vorher, jetzt verlaesst er die Zeile).
+      FHoverWatch.Enabled := True;
+      Exit;
+    end;
 
-  ShowOverlayForLine(HitLine);
+    ShowOverlayForLine(HitLine);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EditorMouseMove: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditorEvents.ShowOverlayForLine(AHitLine: Integer);
@@ -3732,38 +3841,47 @@ end;
 procedure TFindingEditorEvents.BeginPaint(const Editor: TWinControl;
   const ForceFullRepaint: Boolean);
 begin
-  // Laufzeit-Log (s. FPerfOn): ohne Schalter nur diese Abfrage.
-  FPerfOn := EditorPerfOn;
-  if FPerfOn then
-  begin
-    FPerfOwn     := 0;
-    FPerfLines   := 0;
-    FPerfGutters := 0;
-    FPerfDeco    := 0;
-    FPerfDecoT   := 0;
-    FPerfStart   := EditorPerfStamp;
-  end;
-  // WICHTIG: FRenderedRects NUR bei ForceFullRepaint leeren!
-  //
-  // Caret-Blink + jeder MouseMove triggern partielle Repaints
-  // (ForceFullRepaint=False) bei denen PaintLine NICHT fuer alle markierten
-  // Zeilen gerufen wird (nur der Caret-Bereich wird neu gemalt). Wuerden
-  // wir hier unbedingt leeren, bliebe der Hit-Test-Cache leer und Hover
-  // wuerde nicht greifen.
-  //
-  // Bei partiellen Repaints bleiben die markierten Zeilen sichtbar auf
-  // dem Bildschirm — also bleiben die gespeicherten Rects gueltig.
-  if (Editor = FSavedEditor) and ForceFullRepaint then
-  begin
-    FRenderedRects.Clear;
-    FRenderedTextEnds.Clear;
-    FRenderedHintRects.Clear;
-    // F1 (Gegenpruefung 2.8, Ergaenzung 1): der Speicher ist leer, der
-    // Sichtzustand aber unveraendert. War dieser Paint nur partiell, muss
-    // der naechste Fehltreffer noch EINMAL reparieren duerfen. Laeuft er im
-    // Auftrag einer Reparatur, bestaetigt EndPaint gleich den neuen Stand
-    // mit - eine Repaint-Schleife entsteht daraus nicht.
-    FHitRepair.BumpGeneration;
+  try
+    // Laufzeit-Log (s. FPerfOn): ohne Schalter nur diese Abfrage.
+    FPerfOn := EditorPerfOn;
+    if FPerfOn then
+    begin
+      FPerfOwn     := 0;
+      FPerfLines   := 0;
+      FPerfGutters := 0;
+      FPerfDeco    := 0;
+      FPerfDecoT   := 0;
+      FPerfStart   := EditorPerfStamp;
+    end;
+    // WICHTIG: FRenderedRects NUR bei ForceFullRepaint leeren!
+    //
+    // Caret-Blink + jeder MouseMove triggern partielle Repaints
+    // (ForceFullRepaint=False) bei denen PaintLine NICHT fuer alle markierten
+    // Zeilen gerufen wird (nur der Caret-Bereich wird neu gemalt). Wuerden
+    // wir hier unbedingt leeren, bliebe der Hit-Test-Cache leer und Hover
+    // wuerde nicht greifen.
+    //
+    // Bei partiellen Repaints bleiben die markierten Zeilen sichtbar auf
+    // dem Bildschirm — also bleiben die gespeicherten Rects gueltig.
+    if (Editor = FSavedEditor) and ForceFullRepaint then
+    begin
+      FRenderedRects.Clear;
+      FRenderedTextEnds.Clear;
+      FRenderedHintRects.Clear;
+      // F1 (Gegenpruefung 2.8, Ergaenzung 1): der Speicher ist leer, der
+      // Sichtzustand aber unveraendert. War dieser Paint nur partiell, muss
+      // der naechste Fehltreffer noch EINMAL reparieren duerfen. Laeuft er im
+      // Auftrag einer Reparatur, bestaetigt EndPaint gleich den neuen Stand
+      // mit - eine Repaint-Schleife entsteht daraus nicht.
+      FHitRepair.BumpGeneration;
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.BeginPaint: ' + DescribeException(E));
   end;
 end;
 
@@ -3962,18 +4080,27 @@ procedure TFindingEditorEvents.PaintLine(const Rect: TRect;
 var
   T0 : Int64;
 begin
-  if not FPerfOn then
-  begin
-    PaintLineCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
-    Exit;
-  end;
-  T0 := EditorPerfStamp;
   try
-    PaintLineCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
-  finally
-    Inc(FPerfOwn, EditorPerfStamp - T0);
-    if not BeforeEvent then
-      Inc(FPerfLines);
+    if not FPerfOn then
+    begin
+      PaintLineCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+      Exit;
+    end;
+    T0 := EditorPerfStamp;
+    try
+      PaintLineCore(Rect, Stage, BeforeEvent, AllowDefaultPainting, Context);
+    finally
+      Inc(FPerfOwn, EditorPerfStamp - T0);
+      if not BeforeEvent then
+        Inc(FPerfLines);
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.PaintLine: ' + DescribeException(E));
   end;
 end;
 
@@ -4180,31 +4307,40 @@ var
   T1   : Int64;
   Wall : TPerfEvent;
 begin
-  if not FPerfOn then
-  begin
-    EndPaintCore(Editor);
-    Exit;
-  end;
-  FPerfOn := False;
-  T0 := EditorPerfStamp;
   try
-    EndPaintCore(Editor);
-  finally
-    T1 := EditorPerfStamp;
-    Wall := PerfEvent('paint', EditorPerfUs(FPerfStart, T1));
-    Wall.FileName := FLastPaintedFile;
-    EditorPerfEvent(Wall);
-    EditorPerfEventUs('paint.own', EditorPerfUs(0, FPerfOwn + (T1 - T0)));
-    if FPerfDeco > 0 then
-      EditorPerfEventUs('paint.deco', EditorPerfUs(0, FPerfDecoT));
-    if FPerfLines > 0 then
+    if not FPerfOn then
     begin
-      if (FPerfFrame <> 0) and (EditorPerfUs(FPerfFrame, FPerfStart)
-            <= Int64(PERF_FRAME_GAP_MAX_MS) * 1000) then
-        EditorPerfEventUs(PERF_KIND_FRAME, EditorPerfUs(FPerfFrame, FPerfStart));
-      FPerfFrame := FPerfStart;
+      EndPaintCore(Editor);
+      Exit;
     end;
-    EditorPerfTick;
+    FPerfOn := False;
+    T0 := EditorPerfStamp;
+    try
+      EndPaintCore(Editor);
+    finally
+      T1 := EditorPerfStamp;
+      Wall := PerfEvent('paint', EditorPerfUs(FPerfStart, T1));
+      Wall.FileName := FLastPaintedFile;
+      EditorPerfEvent(Wall);
+      EditorPerfEventUs('paint.own', EditorPerfUs(0, FPerfOwn + (T1 - T0)));
+      if FPerfDeco > 0 then
+        EditorPerfEventUs('paint.deco', EditorPerfUs(0, FPerfDecoT));
+      if FPerfLines > 0 then
+      begin
+        if (FPerfFrame <> 0) and (EditorPerfUs(FPerfFrame, FPerfStart)
+              <= Int64(PERF_FRAME_GAP_MAX_MS) * 1000) then
+          EditorPerfEventUs(PERF_KIND_FRAME, EditorPerfUs(FPerfFrame, FPerfStart));
+        FPerfFrame := FPerfStart;
+      end;
+      EditorPerfTick;
+    end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditorEvents.EndPaint: ' + DescribeException(E));
   end;
 end;
 
@@ -4294,34 +4430,43 @@ procedure TFileClosingNotifier.FileNotification(
   NotifyCode: TOTAFileNotification; const FileName: string;
   var Cancel: Boolean);
 begin
-  // Spur: in welchem Zustand die IDE eine Unit oder DFM oeffnet - gemessen
-  // gleicht der Puffer hier noch der Datei; "geaendert" wird eine Unit erst
-  // spaeter (uIDEEditorIntegration, "Vergleichsstand").
-  if (NotifyCode = ofnFileOpened)
-     and (SameText(ExtractFileExt(FileName), '.pas')
-       or SameText(ExtractFileExt(FileName), '.dfm')) then
-    NavTraceState('ide: FileOpened ' + ExtractFileName(FileName), FileName);
-  if NotifyCode <> ofnFileClosing then Exit;
-  // Belegt in der Spur, dass ein Schliessen aus der Fund-Navigation
-  // (TIDEEditor.ShowDfmAsTextAtLine) diese Abraeum-Haken wirklich erreicht.
-  NavTrace('ide: FileClosing ' + ExtractFileName(FileName));
-  // Der Vergleichsstand der Fund-Navigation gilt nur fuer dieses Oeffnen.
   try
-    TIDEEditor.NoteFileClosing(FileName);
-  except
-    // IDE-Teardown-Pfad: nie eine Exception in die IDE propagieren.
-  end;
-  if Assigned(GHighlighter) then
+    // Spur: in welchem Zustand die IDE eine Unit oder DFM oeffnet - gemessen
+    // gleicht der Puffer hier noch der Datei; "geaendert" wird eine Unit erst
+    // spaeter (uIDEEditorIntegration, "Vergleichsstand").
+    if (NotifyCode = ofnFileOpened)
+       and (SameText(ExtractFileExt(FileName), '.pas')
+         or SameText(ExtractFileExt(FileName), '.dfm')) then
+      NavTraceState('ide: FileOpened ' + ExtractFileName(FileName), FileName);
+    if NotifyCode <> ofnFileClosing then Exit;
+    // Belegt in der Spur, dass ein Schliessen aus der Fund-Navigation
+    // (TIDEEditor.ShowDfmAsTextAtLine) diese Abraeum-Haken wirklich erreicht.
+    NavTrace('ide: FileClosing ' + ExtractFileName(FileName));
+    // Der Vergleichsstand der Fund-Navigation gilt nur fuer dieses Oeffnen.
     try
-      GHighlighter.HandleFileClosing(FileName);
+      TIDEEditor.NoteFileClosing(FileName);
     except
       // IDE-Teardown-Pfad: nie eine Exception in die IDE propagieren.
     end;
-  if Assigned(GFileClosingSubscriber) then
-    try
-      GFileClosingSubscriber(FileName);
-    except
-    end;
+    if Assigned(GHighlighter) then
+      try
+        GHighlighter.HandleFileClosing(FileName);
+      except
+        // IDE-Teardown-Pfad: nie eine Exception in die IDE propagieren.
+      end;
+    if Assigned(GFileClosingSubscriber) then
+      try
+        GFileClosingSubscriber(FileName);
+      except
+      end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFileClosingNotifier.FileNotification: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFileClosingNotifier.BeforeCompile(const Project: IOTAProject;

@@ -422,9 +422,18 @@ end;
 
 procedure TFindingModuleNotifier.AfterSave;
 begin
-  // Save fertig - Manager bittet um Re-Analyse (mit Debounce).
-  if Assigned(GWatchMode) then
-    GWatchMode.NotifyFileSaved(FFileName);
+  try
+    // Save fertig - Manager bittet um Re-Analyse (mit Debounce).
+    if Assigned(GWatchMode) then
+      GWatchMode.NotifyFileSaved(FFileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingModuleNotifier.AfterSave: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingModuleNotifier.BeforeSave;       begin end;
@@ -434,8 +443,17 @@ procedure TFindingModuleNotifier.Destroyed;
 // hielten ihre IOTAModule-Refs ueber den Modul-Teardown hinaus (gleicher
 // Refcount-Crash-Mechanismus wie e2c73d4, nur ueber den Watch-Slot).
 begin
-  if Assigned(GWatchMode) then
-    GWatchMode.HandleModuleDestroyed(FFileName);
+  try
+    if Assigned(GWatchMode) then
+      GWatchMode.HandleModuleDestroyed(FFileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingModuleNotifier.Destroyed: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingModuleNotifier.Modified;
@@ -443,16 +461,34 @@ procedure TFindingModuleNotifier.Modified;
 // haengt nur an FWatchedFile (Single-File-Watch) - kein zusaetzlicher
 // Gate noetig, der Manager filtert ohnehin gegen FWatchedFile.
 begin
-  if Assigned(GWatchMode) then
-    GWatchMode.NotifyFileEdited(FFileName);
+  try
+    if Assigned(GWatchMode) then
+      GWatchMode.NotifyFileEdited(FFileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingModuleNotifier.Modified: ' + DescribeException(E));
+  end;
 end;
 procedure TFindingModuleNotifier.ModuleRenamed(const NewName: string);
 begin
-  // Welle 1b: Manager-Keys VOR dem eigenen Update umziehen (FFileName
-  // ist hier noch der alte Pfad).
-  if Assigned(GWatchMode) then
-    GWatchMode.HandleModuleRenamed(FFileName, NewName);
-  FFileName := TWatchModeManager.NormalizePath(NewName);
+  try
+    // Welle 1b: Manager-Keys VOR dem eigenen Update umziehen (FFileName
+    // ist hier noch der alte Pfad).
+    if Assigned(GWatchMode) then
+      GWatchMode.HandleModuleRenamed(FFileName, NewName);
+    FFileName := TWatchModeManager.NormalizePath(NewName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingModuleNotifier.ModuleRenamed: ' + DescribeException(E));
+  end;
 end;
 
 function TFindingModuleNotifier.CheckOverwrite: Boolean;
@@ -482,10 +518,19 @@ begin end;
 procedure TFindingModuleNotifier.AfterRename(
   const OldFileName, NewFileName: string);
 begin
-  // Welle 1b: siehe ModuleRenamed - Keys/Snapshots im Manager umziehen.
-  if Assigned(GWatchMode) then
-    GWatchMode.HandleModuleRenamed(OldFileName, NewFileName);
-  FFileName := TWatchModeManager.NormalizePath(NewFileName);
+  try
+    // Welle 1b: siehe ModuleRenamed - Keys/Snapshots im Manager umziehen.
+    if Assigned(GWatchMode) then
+      GWatchMode.HandleModuleRenamed(OldFileName, NewFileName);
+    FFileName := TWatchModeManager.NormalizePath(NewFileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingModuleNotifier.AfterRename: ' + DescribeException(E));
+  end;
 end;
 
 { ---- TFindingEditSvcNotifier ---- }
@@ -507,12 +552,21 @@ procedure TFindingEditSvcNotifier.EditorViewModified(
 var
   FileName : string;
 begin
-  if not Assigned(GWatchMode) then Exit;
-  if not GWatchMode.Active then Exit;
-  if not Assigned(EditView) or not Assigned(EditView.Buffer) then Exit;
-  FileName := EditView.Buffer.FileName;
-  if FileName = '' then Exit;
-  GWatchMode.NotifyFileEdited(FileName);
+  try
+    if not Assigned(GWatchMode) then Exit;
+    if not GWatchMode.Active then Exit;
+    if not Assigned(EditView) or not Assigned(EditView.Buffer) then Exit;
+    FileName := EditView.Buffer.FileName;
+    if FileName = '' then Exit;
+    GWatchMode.NotifyFileEdited(FileName);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TFindingEditSvcNotifier.EditorViewModified: ' + DescribeException(E));
+  end;
 end;
 
 procedure TFindingEditSvcNotifier.WindowShow(const EditWindow: INTAEditWindow;

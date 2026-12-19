@@ -7,7 +7,7 @@ specific to this tool.
 
 Status legend: ✅ implemented · 🟡 partial · 🔲 open
 
-**Summary:** All **218 rule kinds** from the canonical roster [`rules/sca-rules.json`](rules/sca-rules.json) are enumerated in this file - all implemented except the reserved number SCA208 (delivered by **165 pipeline registrations**; several classes emit multiple kinds — e.g. `uVisibilityCheck` → 3 visibility kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 and SCA207, `uDfmAnalysisRunner` → 23 DFM kinds; **SCA194/SCA195, SCA209–SCA212 and SCA214–SCA217 are project-scope, not AST-based** — emitted from the project/group scan dispatch, not the per-file detector registry; **SCA201** comes from the configuration pass over .ini files). 45 / 50 Sonar-rule slots complete, #16 partial; the 4 open slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) need type-inference / cross-unit resolution and have no SCA-ID yet.
+**Summary:** All **220 rule kinds** from the canonical roster [`rules/sca-rules.json`](rules/sca-rules.json) are enumerated in this file - all implemented except the reserved number SCA208 (delivered by **167 pipeline registrations**; several classes emit multiple kinds — e.g. `uVisibilityCheck` → 3 visibility kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 and SCA207, `uDfmAnalysisRunner` → 23 DFM kinds; **SCA194/SCA195, SCA209–SCA212 and SCA214–SCA217 are project-scope, not AST-based** — emitted from the project/group scan dispatch, not the per-file detector registry; **SCA201** comes from the configuration pass over .ini files). 45 / 50 Sonar-rule slots complete, #16 partial; the 4 open slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) need type-inference / cross-unit resolution and have no SCA-ID yet.
 
 Remaining 4 open slots all need type-inference / flow-analysis / cross-unit symbol resolution: #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** has a conservative MVP (`SCA166`) — full path-sensitivity remains open for Phase 3.
 
@@ -495,6 +495,15 @@ A `TDataSet.Filter` is an expression the client evaluates (FireDAC expression en
 | SCA | Rule | Description | Severity | Type | Status | Unit |
 |-----|------|-------------|----------|------|--------|------|
 | SCA218 | **DataSetFilterInjection** | `DS.Filter := 'Name = ''' + Edit1.Text + ''''` - filter expression built from a value that is not escaped (QuotedStr, number/date producers, constants and `Filter := Edit1.Text` as a whole are not reported on the client side) | Warning | Vulnerability | ✅ | `uDataSetFilterInjection` |
+
+## 🧯 IDE plugin robustness and strict UTF-8 reads (2 rules, SCA219–SCA220)
+
+An exception that leaves a ToolsAPI notifier callback aborts the IDE operation that called it; after a build Delphi 12 then reports `[Fatal Error] No mapping for the Unicode character exists in the target multi-byte code page` for every project. The typical cause is a file read with `TEncoding.UTF8`, which raises `EEncodingError` for any UTF-16 or ANSI file.
+
+| SCA | Rule | Description | Severity | Type | Status | Unit |
+|-----|------|-------------|----------|------|--------|------|
+| SCA219 | **IdeNotifierExceptionEscape** | a method of a class that lists a ToolsAPI notifier interface (IOTAIDENotifier, IOTACompileNotifier, INTAEditServicesNotifier, INTACodeEditorEvents ...) implements one of its events and contains a call, constructor, `as` cast or `raise` that no catch-all try..except without re-raise encloses; only units with `ToolsAPI` in the uses clause | Warning | Bug | ✅ | `uIdeNotifierExceptionEscape.pas` |
+| SCA220 | **StrictUtf8FileRead** | `LoadFromFile`/`LoadFromStream`, `TFile.ReadAllText`/`ReadAllLines`, `TStreamReader.Create` or `TMemIniFile.Create` with `TEncoding.UTF8` (or `TUTF8Encoding.Create`) outside the try part of a try..except in the same routine; no editor help (no one-line replacement keeps the meaning) | Hint | Bug | ✅ | `uStrictUtf8FileRead.pas` |
 
 ## ⚙️ Configuration — SCA001 OwnershipSinks (memory-leak whitelist)
 

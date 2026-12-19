@@ -11,7 +11,7 @@ knowing the internal units.
 
 - **Package:** `SCA.Engine` (`requires rtl, xmlrtl;` — `xmlrtl` reads `.dproj`/`.groupproj` for the project scopes; no VCL/FMX dependency)
 - **Version:** 0.9.19 (`uSCAConsts.SCA_VERSION`)
-- **Scope:** 218 rules (rule IDs `SCA001`–`SCA218`, `rules/sca-rules.json`)
+- **Scope:** 220 rules (rule IDs `SCA001`–`SCA220`, `rules/sca-rules.json`)
 
 ---
 

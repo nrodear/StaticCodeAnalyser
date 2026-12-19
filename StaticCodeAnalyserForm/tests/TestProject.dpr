@@ -149,6 +149,8 @@ uses
   uTestProjectDesignerRefs in 'uTestProjectDesignerRefs.pas',
   uTestFilterExprFacts in 'uTestFilterExprFacts.pas',
   uTestDataSetFilterInjection in 'uTestDataSetFilterInjection.pas',
+  uTestIdeNotifierExceptionEscape in 'uTestIdeNotifierExceptionEscape.pas',
+  uTestStrictUtf8FileRead in 'uTestStrictUtf8FileRead.pas',
   uTestOwnershipSinks in 'uTestOwnershipSinks.pas',
   uTestVisibilityCheck in 'uTestVisibilityCheck.pas',
   uTestSynchronizeInDestructor in 'uTestSynchronizeInDestructor.pas',

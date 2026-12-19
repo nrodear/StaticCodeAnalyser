@@ -6,7 +6,7 @@ Orientiert sich am Sonar-50er-Katalog plus eigene Bonus-Detektoren.
 
 Status: ✅ implementiert | 🟡 teilweise | 🔲 offen
 
-**Zusammenfassung:** Alle **218 Regel-Kinds** des kanonischen Rosters [`rules/sca-rules.json`](rules/sca-rules.json) sind in dieser Datei aufgeführt - alle implementiert bis auf die reservierte Nummer SCA208 (geliefert von **165 Pipeline-Registrierungen**; einige Klassen emittieren mehrere Kinds — z. B. `uVisibilityCheck` → 3 Visibility-Kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 und SCA207, `uDfmAnalysisRunner` → 23 DFM-Kinds; **SCA194/SCA195, SCA209–SCA212 und SCA214–SCA217 sind projekt-weit, nicht AST-basiert** — emittiert aus dem Projekt-/Gruppen-Scan-Dispatch, nicht der per-Datei-Detektor-Registry; **SCA201** kommt aus dem Konfigurations-Durchlauf über .ini-Dateien). 45 / 50 Sonar-Regel-Slots vollständig, #16 teilweise; die 4 offenen Slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) brauchen Typ-Inferenz / Cross-Unit-Auflösung und haben noch keine SCA-ID.
+**Zusammenfassung:** Alle **220 Regel-Kinds** des kanonischen Rosters [`rules/sca-rules.json`](rules/sca-rules.json) sind in dieser Datei aufgeführt - alle implementiert bis auf die reservierte Nummer SCA208 (geliefert von **167 Pipeline-Registrierungen**; einige Klassen emittieren mehrere Kinds — z. B. `uVisibilityCheck` → 3 Visibility-Kinds, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 und SCA207, `uDfmAnalysisRunner` → 23 DFM-Kinds; **SCA194/SCA195, SCA209–SCA212 und SCA214–SCA217 sind projekt-weit, nicht AST-basiert** — emittiert aus dem Projekt-/Gruppen-Scan-Dispatch, nicht der per-Datei-Detektor-Registry; **SCA201** kommt aus dem Konfigurations-Durchlauf über .ini-Dateien). 45 / 50 Sonar-Regel-Slots vollständig, #16 teilweise; die 4 offenen Slots (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) brauchen Typ-Inferenz / Cross-Unit-Auflösung und haben noch keine SCA-ID.
 
 Verbleibende 4 offene Slots brauchen Typ-Inferenz / Flow-Analyse / Cross-Unit-Symbol-Resolution: #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** ist als konservativer MVP (`SCA166`) ausgeliefert — Full Path-Sensitivity bleibt fuer Phase 3 offen.
 
@@ -496,6 +496,15 @@ Ein `TDataSet.Filter` ist ein Ausdruck, den der Client auswertet (FireDAC-Expres
 | SCA | Regel | Beschreibung | Severity | Typ | Status | Unit |
 |-----|-------|--------------|----------|-----|--------|------|
 | SCA218 | **DataSetFilterInjection** | `DS.Filter := 'Name = ''' + Edit1.Text + ''''` - Filterausdruck aus einem nicht maskierten Wert gebaut (QuotedStr, Zahl-/Datums-Erzeuger, Konstanten und `Filter := Edit1.Text` als Ganzes meldet die Client-Seite nicht) | Warning | Vulnerability | ✅ | `uDataSetFilterInjection` |
+
+## 🧯 Robustheit von IDE-Plugins und strenges UTF-8-Lesen (2 Regeln, SCA219–SCA220)
+
+Eine Ausnahme, die einen ToolsAPI-Notifier-Callback verlässt, bricht den IDE-Ablauf ab, der ihn gerufen hat; nach einem Bau meldet Delphi 12 dann für jedes Projekt `[Fataler Fehler] Keine Zuordnung für Unicode-Zeichen in der Multibyte-Zielcodeseite vorhanden`. Typische Ursache ist eine mit `TEncoding.UTF8` gelesene Datei, die bei jeder UTF-16- oder ANSI-Datei `EEncodingError` wirft.
+
+| SCA | Regel | Beschreibung | Severity | Typ | Status | Unit |
+|-----|-------|--------------|----------|-----|--------|------|
+| SCA219 | **IdeNotifierExceptionEscape** | eine Methode einer Klasse, die ein ToolsAPI-Notifier-Interface nennt (IOTAIDENotifier, IOTACompileNotifier, INTAEditServicesNotifier, INTACodeEditorEvents ...), setzt eines seiner Ereignisse um und enthält einen Aufruf, Konstruktor, `as`-Umwandlung oder `raise`, den kein alles fangendes try..except ohne erneutes Werfen umschließt; nur Units mit `ToolsAPI` im uses | Warning | Bug | ✅ | `uIdeNotifierExceptionEscape.pas` |
+| SCA220 | **StrictUtf8FileRead** | `LoadFromFile`/`LoadFromStream`, `TFile.ReadAllText`/`ReadAllLines`, `TStreamReader.Create` oder `TMemIniFile.Create` mit `TEncoding.UTF8` (oder `TUTF8Encoding.Create`) außerhalb des try-Teils eines try..except derselben Routine; keine Editorhilfe (keine Ein-Zeilen-Ersetzung behält die Bedeutung) | Hint | Bug | ✅ | `uStrictUtf8FileRead.pas` |
 
 ## ⚙️ Konfiguration — SCA001 OwnershipSinks (MemoryLeak-Whitelist)
 

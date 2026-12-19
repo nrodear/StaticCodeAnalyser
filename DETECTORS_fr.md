@@ -7,7 +7,7 @@ poignée de détecteurs bonus propres à cet outil.
 
 Légende des statuts : ✅ implémenté · 🟡 partiel · 🔲 ouvert
 
-**Résumé :** Les **218 kinds de règles** du roster canonique [`rules/sca-rules.json`](rules/sca-rules.json) sont énumérés dans ce fichier - tous implémentés sauf le numéro réservé SCA208 (portés par **165 enregistrements de pipeline** ; plusieurs classes émettent plusieurs kinds — p. ex. `uVisibilityCheck` → 3 kinds de visibilité, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 et SCA207, `uDfmAnalysisRunner` → 23 kinds DFM ; **SCA194/SCA195, SCA209–SCA212 et SCA214–SCA217 sont à portée projet, non basés sur l'AST** — émis par le dispatch du scan projet/groupe, pas par le registre de détecteurs par fichier ; **SCA201** provient de la passe de configuration sur les fichiers .ini). 45 / 50 slots de règles Sonar complets, #16 partiel ; les 4 slots ouverts (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) exigent de l'inférence de types / une résolution inter-unités et n'ont pas encore de SCA-ID.
+**Résumé :** Les **220 kinds de règles** du roster canonique [`rules/sca-rules.json`](rules/sca-rules.json) sont énumérés dans ce fichier - tous implémentés sauf le numéro réservé SCA208 (portés par **167 enregistrements de pipeline** ; plusieurs classes émettent plusieurs kinds — p. ex. `uVisibilityCheck` → 3 kinds de visibilité, `uPerfHotspots` → SCA110–112, `uSourceEncoding` → SCA185–193 et SCA207, `uDfmAnalysisRunner` → 23 kinds DFM ; **SCA194/SCA195, SCA209–SCA212 et SCA214–SCA217 sont à portée projet, non basés sur l'AST** — émis par le dispatch du scan projet/groupe, pas par le registre de détecteurs par fichier ; **SCA201** provient de la passe de configuration sur les fichiers .ini). 45 / 50 slots de règles Sonar complets, #16 partiel ; les 4 slots ouverts (#20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI) exigent de l'inférence de types / une résolution inter-unités et n'ont pas encore de SCA-ID.
 
 Les 4 slots encore ouverts exigent tous inférence de types / analyse de flux / résolution de symboles inter-unités : #20 ResultNotChecked, #22 CyclicUnitDep, #42 UnnecessaryCast, #49 DeprecatedAPI. **#16 UninitVar** dispose d'un MVP conservateur (`SCA166`) — la sensibilité complète aux chemins reste ouverte pour la phase 3.
 
@@ -500,6 +500,15 @@ Un `TDataSet.Filter` est une expression évaluée par le client (moteur d'expres
 | SCA | Règle | Description | Sévérité | Type | Statut | Unit |
 |-----|-------|-------------|----------|------|--------|------|
 | SCA218 | **DataSetFilterInjection** | `DS.Filter := 'Name = ''' + Edit1.Text + ''''` - expression de filtre construite à partir d'une valeur non échappée (QuotedStr, producteurs de nombres/dates, constantes et `Filter := Edit1.Text` en entier ne sont pas signalés côté client) | Warning | Vulnerability | ✅ | `uDataSetFilterInjection` |
+
+## 🧯 Robustesse des plugins IDE et lecture UTF-8 stricte (2 règles, SCA219–SCA220)
+
+Une exception qui quitte un rappel de notificateur ToolsAPI interrompt l'opération de l'IDE qui l'a appelé ; après une compilation, Delphi 12 signale alors pour chaque projet `[Erreur fatale] No mapping for the Unicode character exists in the target multi-byte code page`. La cause typique est un fichier lu avec `TEncoding.UTF8`, qui lève `EEncodingError` pour tout fichier UTF-16 ou ANSI.
+
+| SCA | Règle | Description | Severity | Type | Statut | Unité |
+|-----|-------|-------------|----------|------|--------|-------|
+| SCA219 | **IdeNotifierExceptionEscape** | une méthode d'une classe qui cite une interface de notificateur ToolsAPI (IOTAIDENotifier, IOTACompileNotifier, INTAEditServicesNotifier, INTACodeEditorEvents ...) implémente un de ses événements et contient un appel, un constructeur, un transtypage `as` ou un `raise` qu'aucun try..except attrapant tout sans relance n'entoure ; seulement les unités avec `ToolsAPI` dans la clause uses | Warning | Bug | ✅ | `uIdeNotifierExceptionEscape.pas` |
+| SCA220 | **StrictUtf8FileRead** | `LoadFromFile`/`LoadFromStream`, `TFile.ReadAllText`/`ReadAllLines`, `TStreamReader.Create` ou `TMemIniFile.Create` avec `TEncoding.UTF8` (ou `TUTF8Encoding.Create`) hors de la partie try d'un try..except de la même routine ; pas d'aide d'éditeur (aucun remplacement sur une ligne ne garde le sens) | Hint | Bug | ✅ | `uStrictUtf8FileRead.pas` |
 
 ## ⚙️ Configuration — SCA001 OwnershipSinks (liste blanche des fuites mémoire)
 

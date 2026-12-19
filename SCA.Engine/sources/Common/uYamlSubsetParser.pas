@@ -109,7 +109,8 @@ implementation
 // Self-scan Stil-Cluster - im jeweiligen File idiomatisch oder Hot-Path-bedingt.
 
 uses
-  System.IOUtils, System.StrUtils;
+  System.StrUtils,
+  uCrashDiag;   // ReadSourceTextPortable (SCA220)
 
 { TYamlNode }
 
@@ -514,7 +515,10 @@ end;
 
 class function TYamlParser.ParseFile(const FileName: string): TYamlNode;
 begin
-  Result := ParseString(TFile.ReadAllText(FileName, TEncoding.UTF8));
+  // Tolerant statt TEncoding.UTF8 (SCA220): BOM, sonst UTF-8, wenn die
+  // Bytes gueltig sind, sonst ANSI. Gueltiges UTF-8 liest sich wie vorher;
+  // eine UTF-16- oder ANSI-Datei wirft kein EEncodingError mehr.
+  Result := ParseString(ReadSourceTextPortable(FileName));
 end;
 
 end.

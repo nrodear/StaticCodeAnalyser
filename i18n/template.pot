@@ -100,8 +100,8 @@ msgstr ""
 msgid "\"%s\" between Create(True) and Resume - Resume could run more than once or for another thread"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2416
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2462
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2419
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2465
 msgid "\"%s\" comes from the project file %s and is read-only."
 msgstr ""
 
@@ -149,11 +149,11 @@ msgstr ""
 msgid "\"%s\" is \"%s\" - a linker, a library or C code binds the routine by its exact name"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2407
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2410
 msgid "\"%s\" is a built-in profile and cannot be changed."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2456
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2459
 msgid "\"%s\" is a built-in profile."
 msgstr ""
 
@@ -387,11 +387,11 @@ msgstr ""
 msgid "%d file(s) - running..."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2007
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2026
 msgid "%d findings"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2002
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2021
 msgid "%d findings on this line"
 msgstr ""
 
@@ -582,7 +582,7 @@ msgstr ""
 msgid "%s carries %d arguments here, the RTL form without TFormatSettings has %d"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2123
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2126
 msgid "%s contains \"%s\" in several spellings - the alphabetically last one wins."
 msgstr ""
 
@@ -859,7 +859,7 @@ msgstr ""
 msgid "%s is not a pointer type of the RTL with one target type"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1924
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1927
 msgid "%s is not a valid JSON object."
 msgstr ""
 
@@ -1136,7 +1136,7 @@ msgstr ""
 msgid "(no file)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1984
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:2003
 msgid "(unnamed)"
 msgstr ""
 
@@ -1196,7 +1196,7 @@ msgstr ""
 msgid "@%s in line %d - the pointer can change"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2398
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2401
 #: SCA.SharedUI/sources/uProfileViewer.pas:707
 msgid "A profile without rules would find nothing."
 msgstr ""
@@ -1336,7 +1336,7 @@ msgstr ""
 msgid "AllocMem without assignment - the buffer cannot be tracked"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2393
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2396
 msgid "Allowed characters: letters, digits, hyphen, underscore and dot."
 msgstr ""
 
@@ -1378,7 +1378,7 @@ msgstr ""
 msgid "Analysing: "
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:1148
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:1202
 msgid "Analysing: %s"
 msgstr ""
 
@@ -1660,7 +1660,7 @@ msgstr ""
 msgid "Cannot open or find the file in the editor"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1916
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1919
 msgid "Cannot read %s: %s"
 msgstr ""
 
@@ -2208,7 +2208,7 @@ msgid "EAbort is swallowed on purpose - \"raise;\" would show the abort"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:515
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1851
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1870
 msgid "ERROR"
 msgstr ""
 
@@ -2401,7 +2401,7 @@ msgstr ""
 msgid "File not found: "
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:1899
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:1902
 msgid "File not found: %s"
 msgstr ""
 
@@ -2555,7 +2555,7 @@ msgid "Grouped variable/field declaration - one per line"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:517
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1853
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1872
 msgid "HINT"
 msgstr ""
 
@@ -2933,11 +2933,11 @@ msgstr ""
 msgid "Live Data Window: the filter can reach the SQL WHERE - QuotedStr only doubles quotes; a server that treats a backslash as escape (e.g. MySQL) needs more - prefer OnFilterRecord"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:726
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:780
 msgid "Live analysis of %s aborted (%s) - previous findings kept."
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:696
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:750
 msgid "Live analysis of %s: the findings could not be shown (%s)."
 msgstr ""
 
@@ -3346,8 +3346,8 @@ msgstr ""
 msgid "Please respond with three sections"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6874
-#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1086
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6910
+#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1096
 msgid "Plugin Open Error"
 msgstr ""
 
@@ -3414,19 +3414,19 @@ msgstr ""
 msgid "Project profile \"%s\" - active on next analysis run, not saved (it belongs to this project)"
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2133
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2136
 msgid "Project profile \"%s\" from %s replaces your own profile of the same name for this project."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2117
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2120
 msgid "Project profile \"%s\" in %s is ignored: the name belongs to a built-in profile."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2142
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2145
 msgid "Project profile \"%s\" in %s names no rule this version knows - it runs all rules."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2189
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2192
 msgid "Project profiles not loaded, the scan runs without them: %s"
 msgstr ""
 
@@ -3489,7 +3489,7 @@ msgstr ""
 msgid "Quick-Fix: the reDelphix package is not loaded"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1854
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1873
 msgid "READ ERROR"
 msgstr ""
 
@@ -3895,7 +3895,7 @@ msgstr ""
 msgid "Save the changes to profile \"%s\"?"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:1025
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:1079
 msgid "Saved, queueing analysis: %s"
 msgstr ""
 
@@ -4129,13 +4129,13 @@ msgid "Static Code Analyser: analyse this file, no dock opens"
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:5215
-#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6739
+#: StaticCodeAnalyserIDE/uIDEAnalyserForm.pas:6775
 msgid "Static Code Analysis"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:280
-#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1067
-#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1085
+#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:290
+#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1077
+#: StaticCodeAnalyserIDE/uIDEFindingsPropertiesForm.pas:1095
 msgid "Static Code Analysis - File"
 msgstr ""
 
@@ -4289,7 +4289,7 @@ msgid "The function name on the right side is a recursive call, not the current 
 msgstr ""
 
 #: StaticCodeAnalyserIDE/uIDEAnalyseRunner.pas:812
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:729
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:783
 msgid "The memory of the IDE may be damaged - save your work and restart the IDE."
 msgstr ""
 
@@ -4297,11 +4297,11 @@ msgstr ""
 msgid "The memory of the program may be damaged - restart the analyser and report the problem."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2384
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2387
 msgid "The profile name must not be empty."
 msgstr ""
 
-#: SCA.Engine/sources/Common/uRuleCatalog.pas:2468
+#: SCA.Engine/sources/Common/uRuleCatalog.pas:2471
 msgid "There is no profile \"%s\"."
 msgstr ""
 
@@ -4491,7 +4491,7 @@ msgid "Vulnerability"
 msgstr ""
 
 #: SCA.Engine/sources/Output/uFindingCopyText.pas:516
-#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1852
+#: StaticCodeAnalyserIDE/uIDELineHighlighter.pas:1871
 msgid "WARNING"
 msgstr ""
 
@@ -4515,11 +4515,11 @@ msgstr ""
 msgid "Warnings (all)"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:915
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:969
 msgid "Watch: could not attach to %s"
 msgstr ""
 
-#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:927
+#: StaticCodeAnalyserIDE/uIDEWatchMode.pas:981
 msgid "Watching: %s"
 msgstr ""
 

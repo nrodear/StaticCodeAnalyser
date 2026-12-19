@@ -136,6 +136,7 @@ uses
   ToolsAPI, ToolsAPI.Editor,
   uAnalyserTheme,  // RefreshEditorBgDarkCache - geteilter Cache in SCA.SharedUI
   uWindowFrame,    // ApplyTitleBarTheme - die Titelzeile folgt nur DWM
+  uCrashDiag,           // DebugTrace, DescribeException, EStackExhausted (SCA219)
   uIDEColors;   // IDE_BG_OPTIONS_FRAME (kuratierter Dark-Ton) fuer OptionsFrameBg
 
 type
@@ -293,8 +294,17 @@ end;
 
 procedure TThemeNotifier.ChangedTheme;
 begin
-  if Assigned(FOwner) then
-    FOwner.NotifyChanged;
+  try
+    if Assigned(FOwner) then
+      FOwner.NotifyChanged;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TThemeNotifier.ChangedTheme: ' + DescribeException(E));
+  end;
 end;
 
 procedure TThemeNotifier.Detach;

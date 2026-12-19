@@ -1,6 +1,6 @@
 ﻿# StaticCodeAnalyser — Rule Catalog
 
-All 218 detector rules. Click an ID for full details.
+All 220 detector rules. Click an ID for full details.
 
 | ID | Name | Severity | Type | Detector |
 |---|---|---|---|---|
@@ -222,6 +222,8 @@ All 218 detector rules. Click an ID for full details.
 | [SCA216](SCA216.md) | Unit listed in only one of .dpr and .dproj | Warning | Code Smell | `uProjectDesignerRefs.pas` |
 | [SCA217](SCA217.md) | Application.CreateForm for a frame or a class without designer entry | Warning | Bug | `uProjectDesignerRefs.pas` |
 | [SCA218](SCA218.md) | Dataset filter built from unescaped input | Warning | Vulnerability | `uDataSetFilterInjection.pas` |
+| [SCA219](SCA219.md) | Exception can leave an IDE notifier callback | Warning | Bug | `uIdeNotifierExceptionEscape.pas` |
+| [SCA220](SCA220.md) | File read strictly as UTF-8 without try..except | Hint | Bug | `uStrictUtf8FileRead.pas` |
 
 ---
 
