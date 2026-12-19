@@ -3156,9 +3156,14 @@ const
         'ft) und ihr Rumpf einen Aufruf, einen Konstruktor, eine as-Umwandlung oder ein raise enth' +
         #$00E4 + 'lt, das kein umschlie' + #$00DF + 'endes try..except f' + #$00E4 +
         'ngt. Ein try..except z' + #$00E4 + 'hlt, wenn sein Handler alles f' + #$00E4 +
-        'ngt (kein on, on Exception, on TObject oder ein else-Zweig) und nicht erneut wirft; try..finally allein sch' +
+        'ngt (kein on, on Exception, on TObject oder ein else-Zweig) und dieser alles fangende Teil nicht erneut wirft; ein raise in einem Handler f' +
         #$00FC +
-        'tzt nicht. Ein Fund je Methode an ihrem Kopf; die Meldung nennt das Interface und die erste ungesch' +
+        'r eine bestimmte Klasse (on EAbort do raise) ist gewollt und erlaubt. try..finally allein sch' +
+        #$00FC + 'tzt nicht. Ein Aufruf einer Routine derselben Unit (ohne Empf' + #$00E4 +
+        'nger oder ' + #$00FC + 'ber Self) z' + #$00E4 +
+        'hlt nicht, wenn diese Routine selbst nichts ungesch' + #$00FC + 'tzt werfen l' + #$00E4 +
+        'sst (Callback, der an eine gesch' + #$00FC +
+        'tzte XxxCore-Methode weitergibt). Ein Fund je Methode an ihrem Kopf; die Meldung nennt das Interface und die erste ungesch' +
         #$00FC +
         'tzte Anweisung. Behebung: den Rumpf in try..except fassen und den Fehler im Meldungsfenster oder einem Log melden, statt ihn entkommen zu lassen.'
     ),
@@ -7395,8 +7400,14 @@ const
         'nement de cette interface (les accesseurs comme GetName ne sont pas v' + #$00E9 + 'rifi' +
         #$00E9 +
         's) et que son corps contient un appel, un constructeur, un transtypage as ou un raise qu''aucun try..except englobant n''intercepte. Un try..except compte quand son gestionnaire intercepte tout (pas de on, on Exception, on TObject ou une partie else) e' +
-        't ne rel' + #$00E8 + 've pas l''exception ; try..finally seul ne prot' + #$00E8 +
-        'ge pas. Un signalement par m' + #$00E9 + 'thode, sur son en-t' + #$00EA +
+        't que cette partie qui intercepte tout ne rel' + #$00E8 +
+        've pas l''exception ; un raise dans un gestionnaire pour une classe pr' + #$00E9 +
+        'cise (on EAbort do raise) est voulu et admis. try..finally seul ne prot' + #$00E8 +
+        'ge pas. Un appel d''une routine de la m' + #$00EA + 'me unit' + #$00E9 + ' (sans r' +
+        #$00E9 + 'cepteur ou via Self) ne compte pas quand cette routine ne peut elle-m' + #$00EA +
+        'me rien lever sans protection (rappel qui d' + #$00E9 + 'l' + #$00E8 + 'gue ' + #$00E0 +
+        ' une m' + #$00E9 + 'thode XxxCore prot' + #$00E9 + 'g' + #$00E9 +
+        'e). Un signalement par m' + #$00E9 + 'thode, sur son en-t' + #$00EA +
         'te ; le message cite l''interface et la premi' + #$00E8 + 're instruction non prot' +
         #$00E9 + 'g' + #$00E9 +
         'e. Correction : entourer le corps de try..except et signaler l''erreur dans la fen' +

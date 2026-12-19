@@ -42,6 +42,8 @@ type
     [Test] procedure NonCallbackMethod_NoFinding;
     [Test] procedure ClassWithoutNotifierInterface_NoFinding;
     [Test] procedure CastAndStringLiteral_NoFinding;
+    [Test] procedure ReRaiseOfSpecificClass_NoFinding;
+    [Test] procedure CalleeInUnitGuarded_NoFinding;
   end;
 
   [TestFixture]
@@ -147,6 +149,7 @@ begin
 end;
 
 // IDE-Notifier-Unit mit einer Methode AfterCompile; ABody ist ihr Rumpf.
+// Helper ruft eine fremde Routine und kann damit werfen.
 function IdeSrc(const AUses, AParents, ABody: string): string;
 begin
   Result :=
@@ -161,6 +164,7 @@ begin
     'implementation' + NL +
     'procedure TMyNotifier.Helper;' + NL +
     'begin' + NL +
+    '  DoWork;' + NL +
     'end;' + NL +
     'procedure TMyNotifier.AfterCompile(Succeeded: Boolean);' + NL +
     'begin' + NL +
@@ -451,10 +455,8 @@ procedure TTestIdeNotifierExceptionEscapeNeg.NonCallbackMethod_NoFinding;
 var
   Src : string;
 begin
+  // Helper ist kein Callback, sein Rumpf (DoWork) wird nicht gemeldet.
   Src := StdSrc('  FIndex := 0;' + NL);
-  // Helper ist kein Callback; sein Rumpf bekommt einen Aufruf.
-  Src := StringReplace(Src, 'procedure TMyNotifier.Helper;' + NL + 'begin' + NL,
-    'procedure TMyNotifier.Helper;' + NL + 'begin' + NL + '  DoWork;' + NL, []);
   AssertNone(Src, 'Methode ohne Callback-Namen');
 end;
 
@@ -470,6 +472,58 @@ begin
     '  FObj := TObject(FPtr);' + NL +
     '  FIntf := IOTAProject(FRaw);' + NL +
     '  FName := ''Helper(1) as X'';' + NL), 'Typumwandlung und Literal');
+end;
+
+// Muster des eigenen Plugins: EAbort/EStackExhausted bewusst durchreichen,
+// alles andere loggen.
+procedure TTestIdeNotifierExceptionEscapeNeg.ReRaiseOfSpecificClass_NoFinding;
+begin
+  AssertNone(StdSrc(
+    '  try' + NL +
+    '    Helper;' + NL +
+    '  except' + NL +
+    '    on EStackExhausted do raise;' + NL +
+    '    on EAbort do raise;' + NL +
+    '    on E: Exception do' + NL +
+    '      LogToMessages(E.Message);' + NL +
+    '  end;' + NL), 'raise nur fuer bestimmte Klassen');
+end;
+
+// Callback ruft XxxCore derselben Unit, das selbst alles faengt.
+procedure TTestIdeNotifierExceptionEscapeNeg.CalleeInUnitGuarded_NoFinding;
+var
+  Src : string;
+begin
+  Src :=
+    'unit t;' + NL +
+    'interface' + NL +
+    'uses ToolsAPI;' + NL +
+    'type' + NL +
+    '  TMyNotifier = class(TNotifierObject, IOTAIDENotifier)' + NL +
+    '    procedure AfterCompile(Succeeded: Boolean);' + NL +
+    '    procedure AfterCompileCore(Succeeded: Boolean);' + NL +
+    '  end;' + NL +
+    'implementation' + NL +
+    'procedure TMyNotifier.AfterCompileCore(Succeeded: Boolean);' + NL +
+    'begin' + NL +
+    '  try' + NL +
+    '    DoWork;' + NL +
+    '  except' + NL +
+    '    on E: Exception do LogToMessages(E.Message);' + NL +
+    '  end;' + NL +
+    'end;' + NL +
+    'procedure TMyNotifier.AfterCompile(Succeeded: Boolean);' + NL +
+    'begin' + NL +
+    '  AfterCompileCore(Succeeded);' + NL +
+    '  Self.AfterCompileCore(not Succeeded);' + NL +
+    'end;' + NL +
+    'end.';
+  AssertNone(Src, 'Aufruf einer geschuetzten Routine der Unit');
+  // Gegenprobe: ohne das try..except im Core ist der Callback ein Fund.
+  Src := StringReplace(Src, '  try' + NL + '    DoWork;' + NL + '  except' + NL +
+    '    on E: Exception do LogToMessages(E.Message);' + NL + '  end;' + NL,
+    '  DoWork;' + NL, []);
+  AssertOneAt(Src, 'procedure TMyNotifier.AfterCompile(', 'Core ohne Schutz');
 end;
 
 { TTestIdeNotifierExceptionEscapeFacts }

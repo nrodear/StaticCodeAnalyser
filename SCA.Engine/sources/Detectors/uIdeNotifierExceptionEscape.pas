@@ -30,9 +30,15 @@ unit uIdeNotifierExceptionEscape;
 // von Feldern nicht zu unterscheiden und zaehlen nicht (Grenze, FN-Seite).
 // 'inherited' zaehlt nicht: meist die Leermethoden von TNotifierObject.
 //
-// "Schuetzend": try..except, dessen Handler alles fangen (kein on-Handler,
-// on Exception/TObject oder else-Zweig) und kein raise enthalten. Code im
-// Handler selbst gilt als bewusst (wie SCA041), ein raise dort nicht.
+// Aufrufe einer Routine DIESER Unit, deren eigener Rumpf nichts ungeschuetzt
+// werfen laesst (Fixpunkt ueber die Unit), zaehlen nicht - das haeufige
+// Muster "Callback ruft XxxCore, XxxCore hat das try..except".
+//
+// "Schuetzend": try..except mit einem alles fangenden Teil (kein on-Handler,
+// on Exception/TObject oder else-Zweig), der kein raise enthaelt. Ein raise
+// in einem on-Handler fuer eine bestimmte Klasse (on EAbort do raise) ist
+// bewusstes Durchreichen und hebt den Schutz nicht auf. Code im Handler
+// selbst gilt als bewusst (wie SCA041), ein raise dort nicht.
 // try..finally allein schuetzt nicht.
 //
 // Tabelle: abgeleitet aus ToolsAPI.pas / ToolsAPI.Editor.pas (Studio 23.0
@@ -169,6 +175,12 @@ const
     'longbool;char;ansichar;widechar;string;ansistring;widestring;' +
     'unicodestring;pointer;pchar;pansichar;pwidechar;double;single;' +
     'extended;currency;tobject;iinterface;iunknown;' +
+    // reine RTL-Text-/Pfadfunktionen (werfen hoechstens bei Speichermangel)
+    'sametext;samestr;comparetext;comparestr;uppercase;lowercase;trim;' +
+    'trimleft;trimright;pos;copy;inttostr;min;max;point;rect;' +
+    'extractfileext;extractfilename;extractfilepath;extractfiledir;' +
+    'changefileext;includetrailingpathdelimiter;' +
+    'excludetrailingpathdelimiter;gettickcount;gettickcount64;' +
     // Schluesselwoerter vor '(' ('not (A)', 'x and(y)')
     'not;and;or;xor;div;mod;in;is;shl;shr;to;downto;of;then;do;';
 
@@ -254,8 +266,25 @@ begin
     Copy(S, AOpen + 1, Close - AOpen - 1)));
 end;
 
+// Routinen dieser Unit (klein, ohne Klasse), die nichts ungeschuetzt werfen
+// lassen; nil = keine bekannt.
+type
+  TSafeSet = TDictionary<string, Boolean>;
+
+// Aufruf ohne Empfaenger (oder ueber Self) einer sicheren Routine der Unit?
+function IsSafeLocalCall(const ADesig: string; ASafe: TSafeSet): Boolean;
+var
+  D : string;
+begin
+  if ASafe = nil then Exit(False);
+  D := LowerCase(Trim(ADesig));
+  if D.StartsWith('self.') then D := Copy(D, 6, MaxInt);
+  Result := (D <> '') and (Pos('.', D) = 0) and ASafe.ContainsKey(D);
+end;
+
 // Erster Funktionsaufruf 'Name(' in S (S: Literale schon geleert).
-function FirstRaisingCall(const S: string; out AWhat: string): Boolean;
+function FirstRaisingCall(const S: string; ASafe: TSafeSet;
+  out AWhat: string): Boolean;
 var
   I, Start : Integer;
   Desig    : string;
@@ -268,6 +297,7 @@ begin
     Desig := Copy(S, Start, I - Start);
     if IsSafeCallName(LowerCase(LastSegment(Desig))) then Continue;
     if LooksLikeCast(Desig, ArgCountAt(S, I)) then Continue;
+    if IsSafeLocalCall(Desig, ASafe) then Continue;
     AWhat := 'call ' + Desig;
     Exit(True);
   end;
@@ -287,13 +317,14 @@ begin
     Result := StringReplace(Result, '. ', '.', [rfReplaceAll]);
 end;
 
-function ExprCanRaise(const AExpr: string; out AWhat: string): Boolean;
+function ExprCanRaiseIn(const AExpr: string; ASafe: TSafeSet;
+  out AWhat: string): Boolean;
 var
   S, L : string;
 begin
   AWhat := '';
   S := CompactExpr(AExpr);
-  if FirstRaisingCall(S, AWhat) then Exit(True);
+  if FirstRaisingCall(S, ASafe, AWhat) then Exit(True);
   L := ' ' + LowerCase(S) + ' ';
   if (Pos('.create ', L) > 0) or (Pos('.create;', L) > 0) then
   begin
@@ -308,6 +339,11 @@ begin
   Result := False;
 end;
 
+function ExprCanRaise(const AExpr: string; out AWhat: string): Boolean;
+begin
+  Result := ExprCanRaiseIn(AExpr, nil, AWhat);
+end;
+
 // with-Anweisung: der Parser legt sie als nkCall MIT Kindern ab, Name = die
 // Bezeichner vor 'do' durch Leerzeichen getrennt ('TFoo Create').
 function WithHeadCanRaise(Node: TAstNode; out AWhat: string): Boolean;
@@ -318,14 +354,18 @@ begin
 end;
 
 // Prozeduraufruf in Anweisungsposition.
-function CallStmtCanRaise(Node: TAstNode; out AWhat: string): Boolean;
+function CallStmtCanRaise(Node: TAstNode; ASafe: TSafeSet;
+  out AWhat: string): Boolean;
 var
-  Fn, Args : string;
+  Fn, Args, Desig : string;
 begin
   if Node.Children.Count > 0 then
     Exit(WithHeadCanRaise(Node, AWhat));
   Fn := LowerCase(TDetectorUtils.ExtractCallFunctionName(Node.Name));
-  if not IsSafeCallName(Fn) then
+  Desig := Node.Name;
+  if Pos('(', Desig) > 0 then
+    Desig := Copy(Desig, 1, Pos('(', Desig) - 1);
+  if not (IsSafeCallName(Fn) or IsSafeLocalCall(Desig, ASafe)) then
   begin
     AWhat := 'call ' + Trim(Copy(Node.Name, 1, 60));
     if Pos('(', AWhat) > 0 then
@@ -333,10 +373,11 @@ begin
     Exit(True);
   end;
   Args := TDetectorUtils.ExtractCallArgsRaw(Node.Name);
-  Result := (Args <> '') and ExprCanRaise(Args, AWhat);
+  Result := (Args <> '') and ExprCanRaiseIn(Args, ASafe, AWhat);
 end;
 
-function NodeCanRaise(Node: TAstNode; out AWhat: string): Boolean;
+function NodeCanRaise(Node: TAstNode; ASafe: TSafeSet;
+  out AWhat: string): Boolean;
 begin
   AWhat := '';
   case Node.Kind of
@@ -346,9 +387,10 @@ begin
         Result := True;
       end;
     nkCall:
-      Result := CallStmtCanRaise(Node, AWhat);
+      Result := CallStmtCanRaise(Node, ASafe, AWhat);
     nkAssign, nkIfStmt, nkWhileStmt, nkCaseStmt, nkForStmt, nkExit:
-      Result := (Node.TypeRef <> '') and ExprCanRaise(Node.TypeRef, AWhat);
+      Result := (Node.TypeRef <> '') and
+        ExprCanRaiseIn(Node.TypeRef, ASafe, AWhat);
   else
     Result := False;
   end;
@@ -362,25 +404,26 @@ begin
   Result := (T = 'exception') or (T = 'tobject');
 end;
 
-// Faengt der except-Teil alles und laesst nichts wieder heraus?
+// Faengt der except-Teil alles und laesst nichts wieder heraus? Ein raise
+// in einem on-Handler fuer eine bestimmte Klasse (on EAbort do raise) ist
+// bewusst und zaehlt nicht; ein raise im alles fangenden Teil schon.
 function ExceptBlockGuards(ExBlock: TAstNode): Boolean;
 var
-  Child      : TAstNode;
-  HasOn      : Boolean;
-  CatchAll   : Boolean;
+  Child    : TAstNode;
+  CatchAll : Boolean;
 begin
-  if ExBlock.HasDescendant(nkRaise) then Exit(False);
-  HasOn := False;
   CatchAll := False;
   for Child in ExBlock.Children do
-    if Child.Kind = nkOnHandler then
-    begin
-      HasOn := True;
-      if IsCatchAllType(Child.TypeRef) then CatchAll := True;
-    end
-    else
-      CatchAll := True;   // Rumpf ohne on bzw. else-Zweig
-  Result := CatchAll or not HasOn;
+  begin
+    if (Child.Kind = nkOnHandler) and not IsCatchAllType(Child.TypeRef) then
+      Continue;
+    // Rumpf ohne on, else-Zweig oder on Exception/TObject
+    if (Child.Kind = nkRaise) or Child.HasDescendant(nkRaise) then
+      Exit(False);
+    CatchAll := True;
+  end;
+  // leerer except-Teil faengt ebenfalls alles
+  Result := CatchAll or (ExBlock.Children.Count = 0);
 end;
 
 type
@@ -389,15 +432,15 @@ type
     What  : string;
   end;
 
-procedure FindEscape(Node: TAstNode; AGuarded, AInHandler: Boolean;
-  var AHit: TEscapeHit);
+procedure FindEscape(Node: TAstNode; ASafe: TSafeSet;
+  AGuarded, AInHandler: Boolean; var AHit: TEscapeHit);
 var
   Child, ExBlock : TAstNode;
   What           : string;
   Guards         : Boolean;
 begin
   if AHit.Found then Exit;
-  if (not AGuarded) and NodeCanRaise(Node, What)
+  if (not AGuarded) and NodeCanRaise(Node, ASafe, What)
      and ((not AInHandler) or (Node.Kind = nkRaise)) then
   begin
     AHit.Found := True;
@@ -410,9 +453,11 @@ begin
   Guards := (ExBlock <> nil) and ExceptBlockGuards(ExBlock);
   for Child in Node.Children do
     if Child = ExBlock then
-      FindEscape(Child, AGuarded, True, AHit)
+      // schuetzt der except-Teil, ist auch ein raise fuer eine bestimmte
+      // Klasse (on EAbort do raise) gewollt und kein Fund
+      FindEscape(Child, ASafe, AGuarded or Guards, True, AHit)
     else
-      FindEscape(Child, AGuarded or Guards, AInHandler, AHit);
+      FindEscape(Child, ASafe, AGuarded or Guards, AInHandler, AHit);
 end;
 
 function UnitUsesToolsApi(UnitNode: TAstNode): Boolean;
@@ -518,21 +563,70 @@ begin
   Result := LastSegment(Copy(AMethodName, 1, P - 1));
 end;
 
+function BodyEscapes(M: TAstNode; ASafe: TSafeSet; out AHit: TEscapeHit): Boolean;
+var
+  Body : TAstNode;
+begin
+  AHit := Default(TEscapeHit);
+  Body := M.FindFirstChild(nkBlock);
+  if Body <> nil then
+    FindEscape(Body, ASafe, False, False, AHit);
+  Result := AHit.Found;
+end;
+
+// Fixpunkt: Routinen der Unit, deren Rumpf nichts ungeschuetzt werfen
+// laesst, wobei Aufrufe bereits sicherer Routinen nicht zaehlen. Ein Name
+// (ohne Klasse) ist nur sicher, wenn ALLE Rumpf-Routinen dieses Namens es
+// sind (Ueberladungen, gleichnamige Methoden mehrerer Klassen).
+function BuildSafeRoutines(Methods: TList<TAstNode>): TSafeSet;
+var
+  Unsafe  : TDictionary<string, Boolean>;
+  M       : TAstNode;
+  N       : string;
+  Hit     : TEscapeHit;
+  Changed : Boolean;
+  Pass    : Integer;
+begin
+  Result := TSafeSet.Create;
+  Unsafe := TDictionary<string, Boolean>.Create;
+  try
+    Pass := 0;
+    repeat
+      Inc(Pass);
+      Unsafe.Clear;
+      for M in Methods do
+        if (M.FindFirstChild(nkBlock) <> nil)
+           and BodyEscapes(M, Result, Hit) then
+          Unsafe.AddOrSetValue(LowerCase(LastSegment(M.Name)), True);
+      Changed := False;
+      for M in Methods do
+      begin
+        if M.FindFirstChild(nkBlock) = nil then Continue;
+        N := LowerCase(LastSegment(M.Name));
+        if (N <> '') and not Unsafe.ContainsKey(N)
+           and not Result.ContainsKey(N) then
+        begin
+          Result.Add(N, True);
+          Changed := True;
+        end;
+      end;
+    until (not Changed) or (Pass > 8);
+  finally
+    Unsafe.Free;
+  end;
+end;
+
 procedure CheckMethod(M: TAstNode; const FileName: string;
-  Map: TDictionary<string, string>; Results: TObjectList<TLeakFinding>);
+  Map: TDictionary<string, string>; ASafe: TSafeSet;
+  Results: TObjectList<TLeakFinding>);
 var
   Ifaces, Iface : string;
-  Body          : TAstNode;
   Hit           : TEscapeHit;
 begin
   if not Map.TryGetValue(LowerCase(OwnerClassOf(M.Name)), Ifaces) then Exit;
   Iface := IfaceForCallback(Ifaces, LowerCase(LastSegment(M.Name)));
   if Iface = '' then Exit;
-  Body := M.FindFirstChild(nkBlock);
-  if Body = nil then Exit;
-  Hit := Default(TEscapeHit);
-  FindEscape(Body, False, False, Hit);
-  if not Hit.Found then Exit;
+  if not BodyEscapes(M, ASafe, Hit) then Exit;
   Results.Add(TLeakFinding.New(FileName, M.Name, M.Line,
     Format('%s is an IDE notifier callback (%s) and can raise outside ' +
       'try..except (%s) - an exception that leaves it aborts the IDE ' +
@@ -547,6 +641,7 @@ class procedure TIdeNotifierExceptionEscapeDetector.AnalyzeUnit(
 var
   Map     : TDictionary<string, string>;
   Methods : TList<TAstNode>;
+  Safe    : TSafeSet;
   M       : TAstNode;
 begin
   if (UnitNode = nil) or not UnitUsesToolsApi(UnitNode) then Exit;
@@ -554,10 +649,13 @@ begin
   try
     if Map.Count = 0 then Exit;
     Methods := UnitNode.FindAll(nkMethod);
+    Safe := nil;
     try
+      Safe := BuildSafeRoutines(Methods);
       for M in Methods do
-        CheckMethod(M, FileName, Map, Results);
+        CheckMethod(M, FileName, Map, Safe, Results);
     finally
+      Safe.Free;
       Methods.Free;
     end;
   finally
