@@ -41,12 +41,27 @@ type
     [Test] procedure Rtl_LoadWithoutEncoding_ReadsUtf8NoBomAsAnsi;
   end;
 
+  // Die drei Eigenfunde im Engine-Code (2026-12-19) lesen jetzt tolerant
+  // (uCrashDiag.ReadSourceTextPortable): UTF-16 und ANSI werfen nicht mehr,
+  // gueltiges UTF-8 liest sich wie vorher.
+  [TestFixture]
+  TTestStrictUtf8EngineReaders = class
+  public
+    [Test] procedure Yaml_ParseFile_Utf8Utf16Ansi;
+    [Test] procedure PathOverrides_Load_Utf8Utf16Ansi;
+    [Test] procedure Baseline_Apply_Utf16File;
+  end;
+
 implementation
+
+// noinspection-file StrictUtf8FileRead
+// Testdaten werden absichtlich streng als UTF-8 gelesen (SCA220 akzeptiert).
 
 uses
   System.SysUtils, System.Classes, System.IOUtils, System.Generics.Collections,
   Winapi.Windows,
   uSCAConsts, uMethodd12, uStrictUtf8FileRead,
+  uYamlSubsetParser, uPathOverrides, uBaseline,
   uTestFindingHelper;
 
 const
@@ -372,9 +387,113 @@ begin
   end;
 end;
 
+{ TTestStrictUtf8EngineReaders }
+
+const
+  UE = #$00FC;   // u-Umlaut, Quelltext bleibt ASCII
+
+// Text in drei Kodierungen: UTF-8 ohne BOM, UTF-16LE mit BOM, ANSI.
+function EncodedFile(const AText: string; AKind: Integer): string;
+var
+  B : TBytes;
+begin
+  case AKind of
+    0: B := TEncoding.UTF8.GetBytes(AText);
+    1: B := TEncoding.Unicode.GetPreamble + TEncoding.Unicode.GetBytes(AText);
+  else
+    B := TEncoding.ANSI.GetBytes(AText);
+  end;
+  Result := TempFileWith(B);
+end;
+
+procedure TTestStrictUtf8EngineReaders.Yaml_ParseFile_Utf8Utf16Ansi;
+const
+  KIND_NAMES : array[0..2] of string = ('UTF-8', 'UTF-16', 'ANSI');
+var
+  K    : Integer;
+  F    : string;
+  Root : TYamlNode;
+begin
+  for K := 0 to 2 do
+  begin
+    F := EncodedFile('name: Gr' + UE + 'n' + NL, K);
+    try
+      Root := TYamlParser.ParseFile(F);
+      try
+        Assert.AreEqual('Gr' + UE + 'n', Root.GetString('name'),
+          KIND_NAMES[K] + ': Wert gelesen');
+      finally
+        Root.Free;
+      end;
+    finally
+      TFile.Delete(F);
+    end;
+  end;
+end;
+
+procedure TTestStrictUtf8EngineReaders.PathOverrides_Load_Utf8Utf16Ansi;
+var
+  K : Integer;
+  F : string;
+begin
+  for K := 0 to 2 do
+  begin
+    F := EncodedFile('; Gr' + UE + 'n' + NL + '[PathOverrides]' + NL +
+      '**\gr' + UE + 'n\** = drop:*' + NL, K);
+    try
+      TPathOverrides.Clear;
+      TPathOverrides.Load(F);
+      Assert.AreEqual<Integer>(1, TPathOverrides.RuleCount,
+        'Kodierung ' + IntToStr(K) + ': Regel geladen');
+    finally
+      TPathOverrides.Clear;
+      TFile.Delete(F);
+    end;
+  end;
+end;
+
+procedure TTestStrictUtf8EngineReaders.Baseline_Apply_Utf16File;
+var
+  List    : TObjectList<TLeakFinding>;
+  F, Text : string;
+  Dropped : Integer;
+
+  function NewOne: TLeakFinding;
+  begin
+    Result := TLeakFinding.New(TPath.Combine(TPath.GetTempPath, 'gr' + UE + 'n.pas'),
+      'TFoo.Bar', 10, 'Detail', fkEmptyBlock);
+  end;
+
+begin
+  F := TPath.GetTempFileName;
+  try
+    List := TObjectList<TLeakFinding>.Create(True);
+    try
+      List.Add(NewOne);
+      TBaseline.Write(List, F, TBaselineScope.ByFileName);
+    finally
+      List.Free;
+    end;
+    // Dieselbe Baseline von Hand als UTF-16 gespeichert.
+    Text := TFile.ReadAllText(F, TEncoding.UTF8);
+    TFile.WriteAllText(F, Text, TEncoding.Unicode);
+    List := TObjectList<TLeakFinding>.Create(True);
+    try
+      List.Add(NewOne);
+      Dropped := TBaseline.Apply(List, F, TBaselineScope.ByFileName);
+      Assert.AreEqual<Integer>(1, Dropped, 'UTF-16-Baseline greift');
+    finally
+      List.Free;
+    end;
+  finally
+    TFile.Delete(F);
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TTestStrictUtf8FileRead);
   TDUnitX.RegisterTestFixture(TTestStrictUtf8FileReadNeg);
   TDUnitX.RegisterTestFixture(TTestStrictUtf8FileReadRtl);
+  TDUnitX.RegisterTestFixture(TTestStrictUtf8EngineReaders);
 
 end.

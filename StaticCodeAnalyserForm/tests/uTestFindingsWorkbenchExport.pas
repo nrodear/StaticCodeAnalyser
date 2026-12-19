@@ -80,7 +80,7 @@ type
 
 implementation
 
-// noinspection-file DuplicateString, LargeClass, GodClass
+// noinspection-file DuplicateString, LargeClass, GodClass, StrictUtf8FileRead
 // Fixture-Ausnahme des Profils: HTML-Anker ('</template>', 'tpl-')
 // wiederholen sich als Pruefgegenstand bewusst variiert.
 // GodClass seit dem IDE-Focus-Redesign (08.09.): 19 [Test]-Methoden

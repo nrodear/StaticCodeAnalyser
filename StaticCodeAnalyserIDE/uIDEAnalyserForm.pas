@@ -6401,33 +6401,60 @@ end;
 procedure TEditorContextMenuHook.WindowShow(const EditWindow: INTAEditWindow;
   Show, LoadedFromDesktop: Boolean);
 begin
-  // Feuert vor allem fuer NEU erscheinende Editor-Windows. Bei Plugin-
-  // Install nach IDE-Start sind die Fenster oft schon da -> WindowShow
-  // verpasst sie. Defense-in-depth in WindowActivated + EditorViewActivated.
-  if Show and Assigned(EditWindow) then
-    HookEditorForm(EditWindow.Form);
+  try
+    // Feuert vor allem fuer NEU erscheinende Editor-Windows. Bei Plugin-
+    // Install nach IDE-Start sind die Fenster oft schon da -> WindowShow
+    // verpasst sie. Defense-in-depth in WindowActivated + EditorViewActivated.
+    if Show and Assigned(EditWindow) then
+      HookEditorForm(EditWindow.Form);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TEditorContextMenuHook.WindowShow: ' + DescribeException(E));
+  end;
 end;
 
 procedure TEditorContextMenuHook.WindowActivated(
   const EditWindow: INTAEditWindow);
 begin
-  // Feuert wenn der User in ein Editor-Window klickt / es fokussiert.
-  // Bis dahin ist das TPopupMenu garantiert erzeugt (das ist normalerweise
-  // lazy bei ersten Rechtsklick - aber WindowActivated kommt vor dem 1.
-  // Rechtsklick). HookEditorForm ist idempotent.
-  if Assigned(EditWindow) then
-    HookEditorForm(EditWindow.Form);
+  try
+    // Feuert wenn der User in ein Editor-Window klickt / es fokussiert.
+    // Bis dahin ist das TPopupMenu garantiert erzeugt (das ist normalerweise
+    // lazy bei ersten Rechtsklick - aber WindowActivated kommt vor dem 1.
+    // Rechtsklick). HookEditorForm ist idempotent.
+    if Assigned(EditWindow) then
+      HookEditorForm(EditWindow.Form);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TEditorContextMenuHook.WindowActivated: ' + DescribeException(E));
+  end;
 end;
 
 procedure TEditorContextMenuHook.EditorViewActivated(
   const EditWindow: INTAEditWindow; const EditView: IOTAEditView);
 begin
-  // Feuert bei jedem Tab-Wechsel. Triple-safety damit auch fuer Windows
-  // die wir zum Plugin-Install-Zeitpunkt nicht gesehen haben (Desktop-
-  // Restore, Plugin-Load-after-IDE-Start) der Hook spaetestens beim ersten
-  // Tab-Klick installiert wird.
-  if Assigned(EditWindow) then
-    HookEditorForm(EditWindow.Form);
+  try
+    // Feuert bei jedem Tab-Wechsel. Triple-safety damit auch fuer Windows
+    // die wir zum Plugin-Install-Zeitpunkt nicht gesehen haben (Desktop-
+    // Restore, Plugin-Load-after-IDE-Start) der Hook spaetestens beim ersten
+    // Tab-Klick installiert wird.
+    if Assigned(EditWindow) then
+      HookEditorForm(EditWindow.Form);
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TEditorContextMenuHook.EditorViewActivated: ' + DescribeException(E));
+  end;
 end;
 
 procedure TEditorContextMenuHook.WindowNotification(
@@ -6436,43 +6463,52 @@ var
   Popup : TPopupMenu;
   Weg   : TPopupHookSlot;
 begin
-  // Editor-Window wird zerstoert -> Slot-Eintrag entfernen damit Destroy
-  // nicht auf einen freigegebenen Popup zugreift.
-  //
-  // Der Slot wird ueber die gemerkte FORM gesucht, nicht ueber
-  // FindEditorPopup. Jene Funktion waehlt unter mehreren TPopupMenu-
-  // Komponenten das mit den MEISTEN Items - eine Heuristik, die zum
-  // Hook-Zeitpunkt (vor dem ersten Rechtsklick) und zum Schliess-Zeitpunkt
-  // (nach IDE-Rebuilds im OnPopupHandler) verschiedene Ergebnisse liefern
-  // kann. Traf sie daneben, wurde GAR KEIN Slot entfernt und der
-  // Dictionary-Eintrag behielt Zeiger auf gleich freigegebene TPopupMenu-
-  // und TMenuItem-Objekte. Die Form ist dagegen identisch - sie ist der
-  // Schluessel, den das Ereignis selbst mitbringt.
-  // ALLE Slots der Form, nicht nur der erste (Review-Blocker 2026-08-18):
-  // die Einfuegeseite konnte durch die kippende Popup-Heuristik mehrere
-  // Slots je Form anlegen. Erst sammeln, dann entfernen - Remove waehrend
-  // der Values-Iteration invalidiert den Enumerator.
-  // Die Items des Slots werden dabei nur VERGESSEN, nicht freigegeben
-  // (ForgetItems, Minor 6 Audit reDelphiX 2026-10-07): ob die IDE das
-  // Popup vor oder nach diesem Ereignis zerlegt, ist nicht belegt; die
-  // Kinder gibt das Popup in beiden Faellen selbst frei. Ein schon
-  // freigegebenes Popup hat PopupFreed ohnehin vorher aus FSlots genommen.
-  if (Operation = opRemove) and Assigned(EditWindow) then
-  begin
-    var Opfer := TList<TPopupMenu>.Create;
-    try
-      for var Slot in FSlots.Values do
-        if Slot.Form = EditWindow.Form then
-          Opfer.Add(Slot.Popup);
-      for Popup in Opfer do
-      begin
-        if FSlots.TryGetValue(Popup, Weg) then
-          Weg.ForgetItems;
-        FSlots.Remove(Popup);   // doOwnsValues -> Slot wird gefreut (ohne Items)
+  try
+    // Editor-Window wird zerstoert -> Slot-Eintrag entfernen damit Destroy
+    // nicht auf einen freigegebenen Popup zugreift.
+    //
+    // Der Slot wird ueber die gemerkte FORM gesucht, nicht ueber
+    // FindEditorPopup. Jene Funktion waehlt unter mehreren TPopupMenu-
+    // Komponenten das mit den MEISTEN Items - eine Heuristik, die zum
+    // Hook-Zeitpunkt (vor dem ersten Rechtsklick) und zum Schliess-Zeitpunkt
+    // (nach IDE-Rebuilds im OnPopupHandler) verschiedene Ergebnisse liefern
+    // kann. Traf sie daneben, wurde GAR KEIN Slot entfernt und der
+    // Dictionary-Eintrag behielt Zeiger auf gleich freigegebene TPopupMenu-
+    // und TMenuItem-Objekte. Die Form ist dagegen identisch - sie ist der
+    // Schluessel, den das Ereignis selbst mitbringt.
+    // ALLE Slots der Form, nicht nur der erste (Review-Blocker 2026-08-18):
+    // die Einfuegeseite konnte durch die kippende Popup-Heuristik mehrere
+    // Slots je Form anlegen. Erst sammeln, dann entfernen - Remove waehrend
+    // der Values-Iteration invalidiert den Enumerator.
+    // Die Items des Slots werden dabei nur VERGESSEN, nicht freigegeben
+    // (ForgetItems, Minor 6 Audit reDelphiX 2026-10-07): ob die IDE das
+    // Popup vor oder nach diesem Ereignis zerlegt, ist nicht belegt; die
+    // Kinder gibt das Popup in beiden Faellen selbst frei. Ein schon
+    // freigegebenes Popup hat PopupFreed ohnehin vorher aus FSlots genommen.
+    if (Operation = opRemove) and Assigned(EditWindow) then
+    begin
+      var Opfer := TList<TPopupMenu>.Create;
+      try
+        for var Slot in FSlots.Values do
+          if Slot.Form = EditWindow.Form then
+            Opfer.Add(Slot.Popup);
+        for Popup in Opfer do
+        begin
+          if FSlots.TryGetValue(Popup, Weg) then
+            Weg.ForgetItems;
+          FSlots.Remove(Popup);   // doOwnsValues -> Slot wird gefreut (ohne Items)
+        end;
+      finally
+        Opfer.Free;
       end;
-    finally
-      Opfer.Free;
     end;
+  except
+    on EStackExhausted do raise;
+    on EAbort do raise;
+    // noinspection ExceptionTooGeneral
+    // SCA219: nichts darf die IDE erreichen; Diagnose nur an DebugView
+    on E: Exception do
+      DebugTrace('SCA notifier TEditorContextMenuHook.WindowNotification: ' + DescribeException(E));
   end;
 end;
 
