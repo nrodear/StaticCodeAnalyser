@@ -156,6 +156,7 @@ uses
   uLocalization,
   uCompilerMessageParse,
   uCompilerMessageResolve,
+  uIDEDpccKnowledge,      // E2003: Wissen aus dpcc (Quelle, Vorab-Laden)
   uFindingActionMenu;     // Spur 'offer': dasselbe Modell wie Birne/Menue
 
 const
@@ -1420,6 +1421,9 @@ begin
     Texts.Free;
   end;
   TraceRun(Text, ParsedKind, Output, Stats, Info, Watch.ElapsedMilliseconds);
+  // E2003: dpcc die Bezeichner vorab suchen lassen (blockiert nie) - bis
+  // zum Klick liegt die Antwort meist im Zwischenspeicher von dpcc.
+  PrefetchDpccKnowledge(FStore);
   ProbeOffers;
 end;
 
@@ -1602,6 +1606,9 @@ begin
   GWatchIndex := Services.AddNotifier(Watch);
   GWatch := Watch;
   TraceAppend('registered, notifier index ' + IntToStr(GWatchIndex));
+  // E2003-Hilfe: das Wissen von dpcc gehoert zu diesem Element (ohne
+  // Compiler-Meldungen keine E2003-Zeile); [UI] DpccKnowledge, 32 Bit.
+  RegisterDpccKnowledge;
 end;
 
 procedure UnregisterCompilerMessages;
@@ -1610,6 +1617,7 @@ procedure UnregisterCompilerMessages;
 var
   Services : IOTACompileServices;
 begin
+  UnregisterDpccKnowledge;
   if GWatchIndex >= 0 then
   begin
     try

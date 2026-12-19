@@ -13,8 +13,8 @@
   ========================================================================== }
 
 const
-  // i18n\de.po - 7759 Zeilen, 374775 Bytes
-  CPoLines_de: array[0..7758] of string = (
+  // i18n\de.po - 7810 Zeilen, 376676 Bytes
+  CPoLines_de: array[0..7809] of string = (
     '# German translation for Static Code Analysis Tool for Delphi.',
     '#',
     '# SEED-MIGRATION 2026-07-26: msgstr fuer alle GDeMap-Keys aus dem',
@@ -7773,7 +7773,58 @@ const
     'msgstr "rechts steht kein Literal - ein Aufruf kann Nebenwirkungen haben; %s"',
     '',
     'msgid "the routine %s around the reported line is no function"',
-    'msgstr "die Routine %s um die gemeldete Zeile ist keine Funktion"'
+    'msgstr "die Routine %s um die gemeldete Zeile ist keine Funktion"',
+    '',
+    'msgid "%d more units - use code completion"',
+    'msgstr "%d weitere Units - Code-Vervollst'#$00E4'ndigung benutzen"',
+    '',
+    'msgid "%s declares %s (%s) - found by dpcc"',
+    'msgstr "%s deklariert %s (%s) - von dpcc gefunden"',
+    '',
+    'msgid "Add unit %s to the uses clause"',
+    'msgstr "Unit %s in die uses-Klausel aufnehmen"',
+    '',
+    'msgid "IDE package"',
+    'msgstr "IDE-Package"',
+    '',
+    'msgid "Move unit %s from the implementation to the interface uses"',
+    'msgstr "Unit %s aus dem implementation- in das interface-uses verschieben"',
+    '',
+    'msgid "dpcc index is still being built - no unit for %s yet"',
+    'msgstr "der dpcc-Index wird noch aufgebaut - noch keine Unit f'#$00FC'r %s"',
+    '',
+    'msgid "dpcc index is still being built - the list may be incomplete"',
+    'msgstr "der dpcc-Index wird noch aufgebaut - die Liste kann unvollst'#$00E4'ndig sein"',
+    '',
+    'msgid "dpcc is still searching for %s - open the menu again"',
+    'msgstr "dpcc sucht noch nach %s - das Men'#$00FC' erneut '#$00F6'ffnen"',
+    '',
+    'msgid "dpcc keeps the answer - it is there when the menu opens again"',
+    'msgstr "dpcc beh'#$00E4'lt die Antwort - sie steht beim n'#$00E4'chsten '#$00D6'ffnen des Men'#$00FC's bereit"',
+    '',
+    'msgid "dpcc knows no unit that declares %s"',
+    'msgstr "dpcc kennt keine Unit, die %s deklariert"',
+    '',
+    'msgid "library unit"',
+    'msgstr "Bibliotheks-Unit"',
+    '',
+    'msgid "open the menu again when dpcc has finished indexing"',
+    'msgstr "das Men'#$00FC' erneut '#$00F6'ffnen, wenn dpcc mit dem Indexieren fertig ist"',
+    '',
+    'msgid "project unit"',
+    'msgstr "Projekt-Unit"',
+    '',
+    'msgid "search path unit"',
+    'msgstr "Unit aus dem Suchpfad"',
+    '',
+    'msgid "the interface section needs %s - so far it stands only in the implementation uses"',
+    'msgstr "der interface-Teil braucht %s - bisher steht sie nur im implementation-uses"',
+    '',
+    'msgid "the menu shows the first %d units in the order of dpcc"',
+    'msgstr "das Men'#$00FC' zeigt die ersten %d Units in der Reihenfolge von dpcc"',
+    '',
+    'msgid "units that exist only as .dcu are unknown to dpcc - add the unit by hand"',
+    'msgstr "Units, die es nur als .dcu gibt, kennt dpcc nicht - die Unit von Hand aufnehmen"'
   );
 
   // i18n\en.po - 268 Zeilen, 7196 Bytes
@@ -8048,8 +8099,8 @@ const
     'msgstr "\"%s\" was not imported: %s"'
   );
 
-  // i18n\fr.po - 7755 Zeilen, 389505 Bytes
-  CPoLines_fr: array[0..7754] of string = (
+  // i18n\fr.po - 7806 Zeilen, 391468 Bytes
+  CPoLines_fr: array[0..7805] of string = (
     '# French translation for Static Code Analysis Tool for Delphi.',
     '#',
     'msgid ""',
@@ -15804,7 +15855,58 @@ const
     'msgstr "la partie droite n''est pas un litt'#$00E9'ral - un appel peut avoir des effets de bord ; %s"',
     '',
     'msgid "the routine %s around the reported line is no function"',
-    'msgstr "la routine %s autour de la ligne signal'#$00E9'e n''est pas une fonction"'
+    'msgstr "la routine %s autour de la ligne signal'#$00E9'e n''est pas une fonction"',
+    '',
+    'msgid "%d more units - use code completion"',
+    'msgstr "%d autres unit'#$00E9's - utiliser la compl'#$00E9'tion de code"',
+    '',
+    'msgid "%s declares %s (%s) - found by dpcc"',
+    'msgstr "%s d'#$00E9'clare %s (%s) - trouv'#$00E9' par dpcc"',
+    '',
+    'msgid "Add unit %s to the uses clause"',
+    'msgstr "Ajouter l''unit'#$00E9' %s '#$00E0' la clause uses"',
+    '',
+    'msgid "IDE package"',
+    'msgstr "paquet de l''IDE"',
+    '',
+    'msgid "Move unit %s from the implementation to the interface uses"',
+    'msgstr "D'#$00E9'placer l''unit'#$00E9' %s de la clause uses de l''implementation vers celle de l''interface"',
+    '',
+    'msgid "dpcc index is still being built - no unit for %s yet"',
+    'msgstr "l''index dpcc est encore en construction - pas encore d''unit'#$00E9' pour %s"',
+    '',
+    'msgid "dpcc index is still being built - the list may be incomplete"',
+    'msgstr "l''index dpcc est encore en construction - la liste peut '#$00EA'tre incompl'#$00E8'te"',
+    '',
+    'msgid "dpcc is still searching for %s - open the menu again"',
+    'msgstr "dpcc cherche encore %s - rouvrir le menu"',
+    '',
+    'msgid "dpcc keeps the answer - it is there when the menu opens again"',
+    'msgstr "dpcc garde la r'#$00E9'ponse - elle sera l'#$00E0' '#$00E0' la prochaine ouverture du menu"',
+    '',
+    'msgid "dpcc knows no unit that declares %s"',
+    'msgstr "dpcc ne conna'#$00EE't aucune unit'#$00E9' qui d'#$00E9'clare %s"',
+    '',
+    'msgid "library unit"',
+    'msgstr "unit'#$00E9' de biblioth'#$00E8'que"',
+    '',
+    'msgid "open the menu again when dpcc has finished indexing"',
+    'msgstr "rouvrir le menu quand dpcc a fini l''indexation"',
+    '',
+    'msgid "project unit"',
+    'msgstr "unit'#$00E9' du projet"',
+    '',
+    'msgid "search path unit"',
+    'msgstr "unit'#$00E9' du chemin de recherche"',
+    '',
+    'msgid "the interface section needs %s - so far it stands only in the implementation uses"',
+    'msgstr "la section interface a besoin de %s - elle ne figure jusqu''ici que dans la clause uses de l''implementation"',
+    '',
+    'msgid "the menu shows the first %d units in the order of dpcc"',
+    'msgstr "le menu affiche les %d premi'#$00E8'res unit'#$00E9's dans l''ordre de dpcc"',
+    '',
+    'msgid "units that exist only as .dcu are unknown to dpcc - add the unit by hand"',
+    'msgstr "dpcc ne conna'#$00EE't pas les unit'#$00E9's qui n''existent qu''en .dcu - ajouter l''unit'#$00E9' '#$00E0' la main"'
   );
 
 // Kuerzel aller eingebetteten .po, in Dateisystem-Sortierung. Quelle

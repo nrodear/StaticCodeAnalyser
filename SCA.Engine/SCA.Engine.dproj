@@ -121,6 +121,7 @@
         <DCCReference Include="sources\Common\uCrashDiag.pas"/>
         <DCCReference Include="sources\Common\uDetectorUtils.pas"/>
         <DCCReference Include="sources\Common\uFindingActions.pas"/>
+        <DCCReference Include="sources\Common\uUnitKnowledge.pas"/>
         <DCCReference Include="sources\Common\uFindingActionMenu.pas"/>
         <DCCReference Include="sources\Common\uFixArgs.pas"/>
         <DCCReference Include="sources\Common\uJsonFormat.pas"/>

@@ -98,6 +98,8 @@ contains
   uIDEFindingActionMenu in 'uIDEFindingActionMenu.pas',
   uIDEFindingBulb in 'uIDEFindingBulb.pas',
   uIDECompilerMessages in 'uIDECompilerMessages.pas',
+  uDpccKnowledgeContract in 'uDpccKnowledgeContract.pas',
+  uIDEDpccKnowledge in 'uIDEDpccKnowledge.pas',
   uIDEFindingsPropertiesForm in 'uIDEFindingsPropertiesForm.pas',
   uIDELineHighlighter in 'uIDELineHighlighter.pas',
   uIDEAnnotationOverlay in 'uIDEAnnotationOverlay.pas',

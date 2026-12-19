@@ -145,6 +145,9 @@ unit uFindingActions;
 //   * Generation aendert sich bei JEDER An- und Abmeldung (alle Arten): der
 //     Host merkt sich seine Vorab-Antworten je Datei und rechnet sie neu,
 //     wenn sich die Generation aendert.
+//   * Changed laesst die Generation ebenfalls springen: fuer Wissen von
+//     aussen, auf das eine Vorab-Frage schaut (uUnitKnowledge, dpcc fuer
+//     E2003 - verfuegbar oder nicht).
 
 interface
 
@@ -336,6 +339,11 @@ type
     // Aendert sich bei jeder An- und Abmeldung irgendeiner Art; der Host
     // rechnet gemerkte Vorab-Antworten dann neu.
     class function Generation: Integer; static;
+    // Laesst die Generation springen, ohne dass sich jemand an- oder
+    // abmeldet: Wissen, auf das eine Vorab-Frage schaut, hat sich von
+    // aussen geaendert (uUnitKnowledge - dpcc kommt oder geht, E2003). Der
+    // Host rechnet seine Vorab-Antworten dann neu.
+    class procedure Changed; static;
   end;
 
 implementation
@@ -736,6 +744,17 @@ begin
   GLock.Enter;
   try
     Result := GGen;
+  finally
+    GLock.Leave;
+  end;
+end;
+
+class procedure TFindingActions.Changed;
+begin
+  if GLock = nil then Exit;
+  GLock.Enter;
+  try
+    Inc(GGen);
   finally
     GLock.Leave;
   end;

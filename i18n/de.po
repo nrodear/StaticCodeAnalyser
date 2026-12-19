@@ -7757,3 +7757,54 @@ msgstr "rechts steht kein Literal - ein Aufruf kann Nebenwirkungen haben; %s"
 
 msgid "the routine %s around the reported line is no function"
 msgstr "die Routine %s um die gemeldete Zeile ist keine Funktion"
+
+msgid "%d more units - use code completion"
+msgstr "%d weitere Units - Code-Vervollständigung benutzen"
+
+msgid "%s declares %s (%s) - found by dpcc"
+msgstr "%s deklariert %s (%s) - von dpcc gefunden"
+
+msgid "Add unit %s to the uses clause"
+msgstr "Unit %s in die uses-Klausel aufnehmen"
+
+msgid "IDE package"
+msgstr "IDE-Package"
+
+msgid "Move unit %s from the implementation to the interface uses"
+msgstr "Unit %s aus dem implementation- in das interface-uses verschieben"
+
+msgid "dpcc index is still being built - no unit for %s yet"
+msgstr "der dpcc-Index wird noch aufgebaut - noch keine Unit für %s"
+
+msgid "dpcc index is still being built - the list may be incomplete"
+msgstr "der dpcc-Index wird noch aufgebaut - die Liste kann unvollständig sein"
+
+msgid "dpcc is still searching for %s - open the menu again"
+msgstr "dpcc sucht noch nach %s - das Menü erneut öffnen"
+
+msgid "dpcc keeps the answer - it is there when the menu opens again"
+msgstr "dpcc behält die Antwort - sie steht beim nächsten Öffnen des Menüs bereit"
+
+msgid "dpcc knows no unit that declares %s"
+msgstr "dpcc kennt keine Unit, die %s deklariert"
+
+msgid "library unit"
+msgstr "Bibliotheks-Unit"
+
+msgid "open the menu again when dpcc has finished indexing"
+msgstr "das Menü erneut öffnen, wenn dpcc mit dem Indexieren fertig ist"
+
+msgid "project unit"
+msgstr "Projekt-Unit"
+
+msgid "search path unit"
+msgstr "Unit aus dem Suchpfad"
+
+msgid "the interface section needs %s - so far it stands only in the implementation uses"
+msgstr "der interface-Teil braucht %s - bisher steht sie nur im implementation-uses"
+
+msgid "the menu shows the first %d units in the order of dpcc"
+msgstr "das Menü zeigt die ersten %d Units in der Reihenfolge von dpcc"
+
+msgid "units that exist only as .dcu are unknown to dpcc - add the unit by hand"
+msgstr "Units, die es nur als .dcu gibt, kennt dpcc nicht - die Unit von Hand aufnehmen"
