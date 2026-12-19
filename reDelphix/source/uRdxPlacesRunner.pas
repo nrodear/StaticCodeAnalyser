@@ -256,6 +256,28 @@ type
     // (UnconditionalPlace mit genau dieser Stelle) - sonst Reason.
     class function PlanUsesAtStart(APlaces: TSourcePlaces;
       const AUnitName: string; AAtLine: Integer): TRdxUsesPlan; static;
+    // Compiler-Meldung E2003 mit Kandidaten aus dpcc (Konzept_Dpcc
+    // Wissensdienst 5.5/5.6): wie PlanUsesAtStart, aber "schon da" heisst
+    // genau AFullName oder - nur wenn AShortName nicht leer ist (dpcc:
+    // Kurzform erlaubt) - genau AShortName; kein Vergleich nur ueber das
+    // letzte Glied. Geschrieben wird AShortName nur, wenn erlaubt und die
+    // Datei kurz schreibt (UsesNameFor) oder eine FPC-Weiche traegt, sonst
+    // AFullName - auch fuer Namen ausserhalb der RTL-Scopes.
+    class function PlanKnownUnitAtStart(APlaces: TSourcePlaces;
+      const AFullName, AShortName: string; AAtLine: Integer): TRdxUsesPlan;
+      static;
+    // Der Abschnitt der Zeile ALine fuer die uses-Hilfen (E9): hinter
+    // 'implementation' usImplementation, hinter 'interface' usInterface,
+    // eine Datei ohne beide (Programm) usAny. False: die Zeile liegt vor
+    // dem interface-Teil.
+    class function SectionAt(APlaces: TSourcePlaces; ALine: Integer;
+      out ASection: TUsesSection): Boolean; static;
+    // AName woertlich an den Anfang der Klausel des Abschnitts von AAtLine
+    // (wie PlanUsesAtStart, ohne "schon da" und ohne Kurzform in einer
+    // Klausel mit Zweigen) - E2003 "vom implementation- ins interface-uses
+    // verschieben": der Name, wie er unten steht. Needed ist immer True.
+    class function PlanInsertAtStart(APlaces: TSourcePlaces;
+      const AName: string; AAtLine: Integer): TRdxUsesPlan; static;
 
     // Der Grund fuer den Benutzer zu einem gesperrten Plan (Needed, Reason
     // gesetzt) der Unit AQualifiedName: mit CondLine R_USES_ONLY_CONDITIONAL
@@ -1137,8 +1159,21 @@ end;
 // Token, in der Reihenfolge der Datei. Eine Klausel endet am ';'; ein
 // 'in'-Pfad ist ein String, kein Code-Token. Bis rwE31 der Lauf von
 // UsesLineInMap selbst (TextCovers fragt jeden Treffer).
+// AFullName (E2003, dpcc): nicht gesetzt - der Kurzname wie oben; gesetzt -
+// genau der volle Name oder, nur wenn AShortName nicht leer ist, genau der
+// Kurzname ('Graphics' ist nicht 'FMX.Graphics', wenn das Projekt den
+// Scope FMX nicht kennt - Konzept 5.6).
+function NameHits(const AName, AShortName, AFullName: string): Boolean;
+begin
+  if AFullName = '' then
+    Result := SameText(LastPart(AName), AShortName)
+  else
+    Result := SameText(AName, AFullName)
+      or ((AShortName <> '') and SameText(AName, AShortName));
+end;
+
 function UsesHitsInMap(AMap: TRdxCodeMap;
-  const AShortName: string): TArray<TRdxToken>;
+  const AShortName: string; const AFullName: string = ''): TArray<TRdxToken>;
 var
   T, N, First : TRdxToken;
   Name        : string;
@@ -1156,7 +1191,7 @@ begin
       begin
         if (N.Low = ',') or (N.Low = ';') or (N.Low = 'in') then
         begin
-          if (Name <> '') and SameText(LastPart(Name), AShortName) then
+          if (Name <> '') and NameHits(Name, AShortName, AFullName) then
             AddToken(Result, First);
           Name := '';
           if N.Low = ';' then
@@ -1180,14 +1215,14 @@ end;
 // Uebersetzung (ConditionDepthAt > 0 - jeder Treffer), dann die Zeile des
 // ersten. 0 ohne Treffer.
 function UsesLineInMap(AMap: TRdxCodeMap; const AShortName: string;
-  out ACond: Boolean): Integer;
+  out ACond: Boolean; const AFullName: string = ''): Integer;
 var
   Hits : TArray<TRdxToken>;
   i    : Integer;
 begin
   Result := 0;
   ACond := False;
-  Hits := UsesHitsInMap(AMap, AShortName);
+  Hits := UsesHitsInMap(AMap, AShortName, AFullName);
   for i := 0 to High(Hits) do
     if ConditionDepthAt(AMap, Hits[i].Line, Hits[i].Col) = 0 then
       Exit(Hits[i].Line);
@@ -1263,7 +1298,7 @@ end;
 
 // UsesLineInMap auf den Zeilen von APlaces.
 function TextUsesLine(APlaces: TSourcePlaces; const AShortName: string;
-  out ACond: Boolean): Integer;
+  out ACond: Boolean; const AFullName: string = ''): Integer;
 var
   Lines : TStringList;
   Map   : TRdxCodeMap;
@@ -1272,7 +1307,7 @@ begin
   try
     Map := TRdxCodeMap.Create(Lines);
     try
-      Result := UsesLineInMap(Map, AShortName, ACond);
+      Result := UsesLineInMap(Map, AShortName, ACond, AFullName);
     finally
       Map.Free;
     end;
@@ -1310,7 +1345,7 @@ end;
 // Ersetzungen einer Hilfe koennen ueber mehrere Zeilen gehen
 // (uRdxFixRunner.EditLines).
 function TextCovers(APlaces: TSourcePlaces; const AShortName: string;
-  AAtLine, AAtEndLine: Integer): Boolean;
+  AAtLine, AAtEndLine: Integer; const AFullName: string = ''): Boolean;
 var
   Lines   : TStringList;
   Map     : TRdxCodeMap;
@@ -1327,7 +1362,7 @@ begin
   try
     Map := TRdxCodeMap.Create(Lines);
     try
-      Hits := UsesHitsInMap(Map, AShortName);
+      Hits := UsesHitsInMap(Map, AShortName, AFullName);
       At := LineStartKeys(Map, AAtLine);
       Fin := BranchKeysAt(Map, AAtEndLine, MaxInt);
       for i := 0 to High(Hits) do
@@ -1640,14 +1675,15 @@ begin
     PlanNewClause(APlaces, Result);
 end;
 
-class function TRdxPlacesRunner.PlanUsesAtStart(APlaces: TSourcePlaces;
-  const AUnitName: string; AAtLine: Integer): TRdxUsesPlan;
+// Der Schwanz von PlanUsesAtStart und PlanKnownUnitAtStart: APlan.Name
+// (steht) an den ANFANG der Klausel des Abschnitts von AAtLine (E9), ohne
+// Klausel eine neue hinter dem Schluesselwort. In einer Klausel mit
+// Direktiven wird der Name zu ABranchName, wenn AMayShorten und die Datei
+// Unit-Scopes nicht ausserhalb jedes Zweigs beweist.
+procedure PlanAtSectionStart(APlaces: TSourcePlaces; AAtLine: Integer;
+  AMayShorten: Boolean; const ABranchName: string; var APlan: TRdxUsesPlan);
 var
-  AllNames : TArray<string>;
   Entries  : TArray<TRefactorSpan>;
-  Short    : string;
-  Li       : Integer;
-  Cond     : Boolean;
   Section  : TUsesSection;
   ImplLine : Integer;
   IntfLine : Integer;
@@ -1655,6 +1691,91 @@ var
   E        : TRefactorSpan;
   Append   : Boolean;
   Old      : string;
+begin
+  // Der Abschnitt der Stelle (E9).
+  if not TRdxPlacesRunner.SectionAt(APlaces, AAtLine, Section) then
+  begin
+    APlan.Reason := _('line %d lies before the interface section', [AAtLine]);
+    Exit;
+  end;
+  ImplLine := APlaces.SectionLine(TUsesSection.usImplementation);
+  IntfLine := APlaces.SectionLine(TUsesSection.usInterface);
+  Entries := APlaces.UsesEntries(Section);
+  if Length(Entries) = 0 then
+  begin
+    case Section of
+      TUsesSection.usImplementation:
+        PlanNewClauseAt(APlaces, ImplLine, ImplLine, MaxInt, APlan);
+      TUsesSection.usInterface:
+        if ImplLine > 0 then
+          PlanNewClauseAt(APlaces, IntfLine, IntfLine, ImplLine - 1, APlan)
+        else
+          PlanNewClauseAt(APlaces, IntfLine, IntfLine, MaxInt, APlan);
+    else
+      APlan.Reason := _('no uses clause and no interface/implementation');
+    end;
+    Exit;
+  end;
+
+  // In die Klausel, vor ihren ersten Eintrag.
+  E := Entries[0];
+  Append := False;
+  Dir := TRdxPlacesRunner.DirectiveLineIn(APlaces, Entries);
+  if Dir > 0 then
+  begin
+    // Wie PlanIntoClause: in einer Klausel mit Zweigen der Kurzname, wenn
+    // die Datei Unit-Scopes nicht ausserhalb jedes Zweigs beweist.
+    if AMayShorten and not UnitScopesProven(APlaces) then
+      APlan.Name := ABranchName;
+    // Nur genau am Anfang (E9) - waehlt UnconditionalPlace eine andere
+    // Stelle, gehoert die Einfuegung in Handarbeit.
+    if not UnconditionalPlace(APlaces, Entries, E, Append) or Append
+       or (E.StartLine <> Entries[0].StartLine)
+       or (E.StartCol <> Entries[0].StartCol) then
+    begin
+      APlan.Reason := _('uses clause contains compiler directives (line %d)',
+        [Dir]);
+      Exit;
+    end;
+  end;
+  Old := APlaces.TextOf(E);
+  if Old = '' then
+  begin
+    APlan.Reason := _('uses entry in line %d not readable', [E.StartLine]);
+    Exit;
+  end;
+  APlan.Edit.Span     := E;
+  APlan.Edit.Expected := Old;
+  APlan.Edit.NewText  := APlan.Name + ', ' + Old;
+end;
+
+class function TRdxPlacesRunner.SectionAt(APlaces: TSourcePlaces;
+  ALine: Integer; out ASection: TUsesSection): Boolean;
+var
+  ImplLine : Integer;
+  IntfLine : Integer;
+begin
+  ASection := TUsesSection.usAny;
+  Result := True;
+  ImplLine := APlaces.SectionLine(TUsesSection.usImplementation);
+  IntfLine := APlaces.SectionLine(TUsesSection.usInterface);
+  if (ImplLine > 0) and (ALine > ImplLine) then
+    ASection := TUsesSection.usImplementation
+  else if (IntfLine > 0) and (ALine > IntfLine) then
+    ASection := TUsesSection.usInterface
+  else if (ImplLine = 0) and (IntfLine = 0) then
+    ASection := TUsesSection.usAny
+  else
+    Result := False;
+end;
+
+class function TRdxPlacesRunner.PlanUsesAtStart(APlaces: TSourcePlaces;
+  const AUnitName: string; AAtLine: Integer): TRdxUsesPlan;
+var
+  AllNames : TArray<string>;
+  Short    : string;
+  Li       : Integer;
+  Cond     : Boolean;
 begin
   Result := Default(TRdxUsesPlan);
   if not Assigned(APlaces) or not APlaces.IsOpen then
@@ -1689,69 +1810,71 @@ begin
     Result.Name := Short
   else
     Result.Name := TRdxRecipes.UsesNameFor(AllNames, Short, AUnitName);
+  PlanAtSectionStart(APlaces, AAtLine,
+    TRdxRecipes.IsRtlScopedName(Result.Name),
+    Copy(Result.Name, Pos('.', Result.Name) + 1, MaxInt), Result);
+end;
 
-  // Der Abschnitt der Stelle (E9).
-  ImplLine := APlaces.SectionLine(TUsesSection.usImplementation);
-  IntfLine := APlaces.SectionLine(TUsesSection.usInterface);
-  if (ImplLine > 0) and (AAtLine > ImplLine) then
-    Section := TUsesSection.usImplementation
-  else if (IntfLine > 0) and (AAtLine > IntfLine) then
-    Section := TUsesSection.usInterface
-  else if (ImplLine = 0) and (IntfLine = 0) then
-    Section := TUsesSection.usAny
-  else
+class function TRdxPlacesRunner.PlanInsertAtStart(APlaces: TSourcePlaces;
+  const AName: string; AAtLine: Integer): TRdxUsesPlan;
+begin
+  Result := Default(TRdxUsesPlan);
+  Result.Needed := True;
+  Result.Name := AName;
+  if not Assigned(APlaces) or not APlaces.IsOpen then
   begin
-    Result.Reason := _('line %d lies before the interface section', [AAtLine]);
+    Result.Reason := MsgNoFileOpen;
     Exit;
   end;
-  Entries := APlaces.UsesEntries(Section);
-  if Length(Entries) = 0 then
+  PlanAtSectionStart(APlaces, AAtLine, False, AName, Result);
+end;
+
+class function TRdxPlacesRunner.PlanKnownUnitAtStart(APlaces: TSourcePlaces;
+  const AFullName, AShortName: string; AAtLine: Integer): TRdxUsesPlan;
+var
+  AllNames : TArray<string>;
+  i, Li    : Integer;
+  Cond     : Boolean;
+begin
+  Result := Default(TRdxUsesPlan);
+  if not Assigned(APlaces) or not APlaces.IsOpen then
   begin
-    case Section of
-      TUsesSection.usImplementation:
-        PlanNewClauseAt(APlaces, ImplLine, ImplLine, MaxInt, Result);
-      TUsesSection.usInterface:
-        if ImplLine > 0 then
-          PlanNewClauseAt(APlaces, IntfLine, IntfLine, ImplLine - 1, Result)
-        else
-          PlanNewClauseAt(APlaces, IntfLine, IntfLine, MaxInt, Result);
-    else
-      Result.Reason := _('no uses clause and no interface/implementation');
-    end;
+    Result.Needed := True;
+    Result.Reason := MsgNoFileOpen;
     Exit;
   end;
-
-  // In die Klausel, vor ihren ersten Eintrag.
-  E := Entries[0];
-  Append := False;
-  Dir := DirectiveLineIn(APlaces, Entries);
-  if Dir > 0 then
-  begin
-    // Wie PlanIntoClause: in einer Klausel mit Zweigen der Kurzname, wenn
-    // die Datei Unit-Scopes nicht ausserhalb jedes Zweigs beweist.
-    if TRdxRecipes.IsRtlScopedName(Result.Name)
-       and not UnitScopesProven(APlaces) then
-      Result.Name := Copy(Result.Name, Pos('.', Result.Name) + 1, MaxInt);
-    // Nur genau am Anfang (E9) - waehlt UnconditionalPlace eine andere
-    // Stelle, gehoert die Einfuegung in Handarbeit.
-    if not UnconditionalPlace(APlaces, Entries, E, Append) or Append
-       or (E.StartLine <> Entries[0].StartLine)
-       or (E.StartCol <> Entries[0].StartCol) then
-    begin
-      Result.Reason := _('uses clause contains compiler directives (line %d)',
-        [Dir]);
+  // Schon da: genau der volle Name oder die erlaubte Kurzform (5.6) - im
+  // Baum, im Text oder bedingt in jedem Zweig um die Stelle.
+  AllNames := UsesNamesOf(APlaces);
+  for i := 0 to High(AllNames) do
+    if SameText(AllNames[i], AFullName)
+       or ((AShortName <> '') and SameText(AllNames[i], AShortName)) then
       Exit;
-    end;
-  end;
-  Old := APlaces.TextOf(E);
-  if Old = '' then
+  Li := TextUsesLine(APlaces, AShortName, Cond, AFullName);
+  if (Li > 0) and not Cond then Exit;
+  if (Li > 0) and (AAtLine > 0)
+     and TextCovers(APlaces, AShortName, AAtLine, AAtLine, AFullName) then
+    Exit;
+  Result.Needed := True;
+  if Li > 0 then
   begin
-    Result.Reason := _('uses entry in line %d not readable', [E.StartLine]);
+    Result.Reason := _(R_USES_CONDITIONAL, [Li, MsgByHand]);
+    Result.CondLine := Li;
     Exit;
   end;
-  Result.Edit.Span     := E;
-  Result.Edit.Expected := Old;
-  Result.Edit.NewText  := Result.Name + ', ' + Old;
+  // Die Kurzform nur, wenn sie erlaubt ist und die Datei kurz schreibt
+  // (UsesNameFor) oder eine FPC-Weiche traegt; sonst der volle Name.
+  Result.Name := AFullName;
+  if AShortName <> '' then
+  begin
+    if SourceLooksFpcAware(APlaces) then
+      Result.Name := AShortName
+    else
+      Result.Name := TRdxRecipes.UsesNameFor(AllNames, AShortName, AFullName);
+  end;
+  PlanAtSectionStart(APlaces, AAtLine,
+    (AShortName <> '') and not SameText(Result.Name, AShortName), AShortName,
+    Result);
 end;
 
 class function TRdxPlacesRunner.UsesReason(const APlan: TRdxUsesPlan;

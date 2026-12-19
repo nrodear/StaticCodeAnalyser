@@ -4520,8 +4520,7 @@ begin
         Els := '';
         for Name in ELEMENTS do
         begin
-          On_ := Ini.ReadBool('UI', 'Element.' + Name,
-                              Name <> 'CompilerMessages');
+          On_ := Ini.ReadBool('UI', 'Element.' + Name, True);
           if (Name = 'CompilerMessages')
              and (GetEnvironmentVariable('SCA_COMPILER_MESSAGES') = '1') then
             On_ := True;

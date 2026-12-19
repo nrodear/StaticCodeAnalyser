@@ -1250,6 +1250,17 @@ const
     'EditorBulbAlways=1'#13#10 +
     ';EditorBulbAlways=0'#13#10 +
     ''#13#10 +
+    '; DpccKnowledge (bool 0/1, default: 1)'#13#10 +
+    '; With CompilerMessages on (default) and the DelphiCodeCompletion (dpcc)'#13#10 +
+    '; plugin in the same 32-bit IDE: for E2003 (undeclared identifier) the'#13#10 +
+    '; light bulb asks dpcc which units declare the identifier and offers'#13#10 +
+    '; to add one of them to the uses clause (at most 5 entries), or to'#13#10 +
+    '; move it from the implementation to the interface uses. Without dpcc,'#13#10 +
+    '; in the 64-bit IDE or with 0 nothing changes. Takes effect after an'#13#10 +
+    '; IDE restart. The standalone EXE ignores it.'#13#10 +
+    'DpccKnowledge=1'#13#10 +
+    ';DpccKnowledge=0'#13#10 +
+    ''#13#10 +
     '; Element.<Name> (bool 0/1, default: 1)'#13#10 +
     '; Kill switch per UI element of the IDE plugin: 0 silences exactly'#13#10 +
     '; that element without uninstalling anything - for the case where an'#13#10 +
@@ -1272,8 +1283,8 @@ const
     '; EditorContextActions=0 removes the code actions without a finding'#13#10 +
     '; from the editor context menu (finding actions stay);'#13#10 +
     '; EditorContextMenu=0 silences EditorContextActions too.'#13#10 +
-    '; CompilerMessages is the only element that is OFF by default'#13#10 +
-    '; (Element.CompilerMessages=1 switches it on): after each compile it'#13#10 +
+    '; CompilerMessages (on by default like every element;'#13#10 +
+    '; Element.CompilerMessages=0 switches it off): after each compile it'#13#10 +
     '; reads the compiler messages (H/W numbers) from the Messages view'#13#10 +
     '; and offers editor helps for them in the light bulb and the context'#13#10 +
     '; menu (H2443: unit into uses, H2164: remove the unused variable,'#13#10 +

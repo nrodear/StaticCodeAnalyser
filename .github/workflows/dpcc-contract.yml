@@ -1,0 +1,41 @@
+# GitHub Actions workflow: die SCA-Kopie des dpcc-Wissensdienst-Vertrags
+# (StaticCodeAnalyserIDE/uDpccKnowledgeContract.pas) bleibt gleich der
+# Quelle in dpcc, und kein SCA-Code haelt den Dienst in einem Feld
+# (Konzept_DpccWissensdienst_2026-12-18, Entscheid E2).
+#
+# Auf dem CI-Rechner liegt dpcc nicht: dort prueft das Gate nur die
+# Pruefsumme im Kopf der Kopie und die Felder; der Vergleich mit der Quelle
+# meldet SKIP (kein Rot). Lokal neben einem dpcc-Checkout vergleicht es
+# auch mit der Quelle. Der Selbsttest laeuft zuerst.
+#
+# Lokal vorab pruefen: `python tools/dpcc_contract_gate.py --selftest`
+#                 und: `python tools/dpcc_contract_gate.py`
+
+name: dpcc-Vertrag
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  dpcc-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selbsttest des Gates
+        run: python3 tools/dpcc_contract_gate.py --selftest
+
+      - name: Run dpcc contract gate
+        run: python3 tools/dpcc_contract_gate.py
+
+      - name: Erklaerung (bei Fehlschlag)
+        if: failure()
+        run: |
+          echo "Der Teil ab 'interface' von uDpccKnowledgeContract.pas ist"
+          echo "eine Kopie aus dpcc (dpcc.Knowledge.Contract.pas) und wird"
+          echo "nicht von Hand geaendert; die Pruefsumme im Kopf gehoert dazu."
+          echo "IDpccKnowledge* nur in Parametern und lokalen Variablen -"
+          echo "nie in einem Feld oder einer globalen Variable."

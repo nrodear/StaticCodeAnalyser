@@ -223,6 +223,9 @@ program reDelphix.Test;
 //                                 Parameter, Locate
 //   * uTestRdxDccFixes          - Hilfen zu Compiler-Meldungen (dcc
 //                                 H2443, H2164, $WARN, E4-Schluessel)
+//   * uTestRdxDccUnitFix        - dcc E2003 mit dem Wissen von dpcc
+//                                 (Fake-Quelle): Kandidaten, Kurzform,
+//                                 Verschieben impl -> interface
 //   * uTestRdxContextRunner     - Code-Aktionen ohne Fund am Caret
 //                                 (Charge B): Konstrukt unter dem Caret,
 //                                 Lokale Konstante, try/finally um Create
@@ -362,6 +365,7 @@ uses
   uRdxFilterQuoteFix in '..\source\uRdxFilterQuoteFix.pas',
   uRdxFilterTemplate in '..\source\uRdxFilterTemplate.pas',
   uRdxDccFixes in '..\source\uRdxDccFixes.pas',
+  uRdxDccUnitFix in '..\source\uRdxDccUnitFix.pas',
   uRdxCondExpr in '..\source\uRdxCondExpr.pas',
   uRdxIfFixes in '..\source\uRdxIfFixes.pas',
   uRdxCondFixes in '..\source\uRdxCondFixes.pas',
@@ -464,6 +468,7 @@ uses
   uTestRdxFilterQuoteFix in 'uTestRdxFilterQuoteFix.pas',
   uTestRdxFilterTemplate in 'uTestRdxFilterTemplate.pas',
   uTestRdxDccFixes in 'uTestRdxDccFixes.pas',
+  uTestRdxDccUnitFix in 'uTestRdxDccUnitFix.pas',
   uTestRdxContextRunner in 'uTestRdxContextRunner.pas',
   uTestRdxContextFormat in 'uTestRdxContextFormat.pas',
   uTestRdxContextIf in 'uTestRdxContextIf.pas',

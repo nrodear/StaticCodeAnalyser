@@ -207,6 +207,7 @@
         <DCCReference Include="..\source\uRdxFilterQuoteFix.pas"/>
         <DCCReference Include="..\source\uRdxFilterTemplate.pas"/>
         <DCCReference Include="..\source\uRdxDccFixes.pas"/>
+        <DCCReference Include="..\source\uRdxDccUnitFix.pas"/>
         <DCCReference Include="..\source\uRdxCondExpr.pas"/>
         <DCCReference Include="..\source\uRdxIfFixes.pas"/>
         <DCCReference Include="..\source\uRdxCondFixes.pas"/>
@@ -309,6 +310,7 @@
         <DCCReference Include="uTestRdxFilterQuoteFix.pas"/>
         <DCCReference Include="uTestRdxFilterTemplate.pas"/>
         <DCCReference Include="uTestRdxDccFixes.pas"/>
+        <DCCReference Include="uTestRdxDccUnitFix.pas"/>
         <DCCReference Include="uTestRdxContextRunner.pas"/>
         <DCCReference Include="uTestRdxContextFormat.pas"/>
         <DCCReference Include="uTestRdxContextIf.pas"/>

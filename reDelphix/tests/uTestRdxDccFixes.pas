@@ -442,7 +442,7 @@ begin
     for j := 0 to DCC_ROW_HIGH do
       if SameText(DCC_NUMBERS[j], DCC_WARN_NUMBERS[i]) then
         Row := True;
-    Assert.AreEqual<Boolean>(Row, TRdxDccFixes.HasHelp(DCC_WARN_NUMBERS[i]),
+    Assert.IsTrue(Row = TRdxDccFixes.HasHelp(DCC_WARN_NUMBERS[i]),
       DCC_WARN_NUMBERS[i] + ': Hilfe nur mit eigener Zeile');
   end;
   Assert.IsFalse(TRdxDccFixes.HasHelp('H9999'));

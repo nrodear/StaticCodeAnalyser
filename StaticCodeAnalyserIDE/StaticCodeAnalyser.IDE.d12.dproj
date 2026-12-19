@@ -130,6 +130,8 @@
         <DCCReference Include="uIDEFindingActionMenu.pas"/>
         <DCCReference Include="uIDEFindingBulb.pas"/>
         <DCCReference Include="uIDECompilerMessages.pas"/>
+        <DCCReference Include="uDpccKnowledgeContract.pas"/>
+        <DCCReference Include="uIDEDpccKnowledge.pas"/>
         <DCCReference Include="uIDEFindingsPropertiesForm.pas"/>
         <DCCReference Include="uIDELineHighlighter.pas"/>
         <DCCReference Include="uIDEAnnotationOverlay.pas"/>

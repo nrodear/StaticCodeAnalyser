@@ -8,6 +8,7 @@ uDetectorUtils.pas
 uRefactor*.pas
 uSourcePlaces.pas
 uFindingActions.pas
+uUnitKnowledge.pas
 uScaConfigDir.pas
 uFixArgs.pas
 uSCAConsts.pas

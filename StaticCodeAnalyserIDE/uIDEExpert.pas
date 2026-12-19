@@ -340,15 +340,15 @@ begin
 end;
 
 function CompilerMessagesEnabled: TUiElementEnabledFunc;
-// Element CompilerMessages ist Standard AUS (Editorhilfen fuer Compiler-
-// Meldungen, Stufe 2; Abnehmer erst ab Stufe 3): an mit
-// [UI] Element.CompilerMessages=1 oder - fuer Testinstanzen, ohne die
-// analyser.ini anzufassen - mit SCA_COMPILER_MESSAGES=1 im IDE-Prozess.
+// Element CompilerMessages (Editorhilfen fuer Compiler-Meldungen) ist seit
+// 2026-12-19 Standard AN wie alle Elemente (vorher AUS bis Stufe 0 gruen);
+// aus mit [UI] Element.CompilerMessages=0. SCA_COMPILER_MESSAGES=1 im
+// IDE-Prozess erzwingt es weiter auch gegen ein =0 in der analyser.ini.
 // Eigene Funktion, weil AddExpertUiElements verschachtelte Routinen hat.
 var
   FromIni : TUiElementEnabledFunc;
 begin
-  FromIni := UiElementEnabledFromIni('CompilerMessages', False);
+  FromIni := UiElementEnabledFromIni('CompilerMessages', True);
   Result :=
     function: Boolean
     begin
@@ -380,7 +380,7 @@ const
 
 begin
   // Leser der Compiler-Meldungen: IOTACompileNotifier + Hilfsfenster,
-  // haengt an keinem anderen Element. Standard AUS, s. CompilerMessagesEnabled.
+  // haengt an keinem anderen Element. Standard AN, s. CompilerMessagesEnabled.
   ARegistry.Add(TDelegatedUiElement.Create('CompilerMessages',
     SK_COMPILER_MSGS, RegisterCompilerMessages, UnregisterCompilerMessages,
     CompilerMessagesEnabled()));  // () - die Funktion LIEFERT den Schalter

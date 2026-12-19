@@ -141,7 +141,7 @@ STUBS=()
 for f in "$HERE"/*.pas "$HERE"/*.inc; do
   [ -e "$f" ] || continue
   case "${f##*/}" in
-    uDetectorUtils.pas|uRefactor*.pas|uSourcePlaces.pas|uFindingActions.pas|uScaConfigDir.pas|uSCAConsts.pas|uRdx*.pas|uRdx*.inc|uTest*.pas|runner.pas)
+    uDetectorUtils.pas|uRefactor*.pas|uSourcePlaces.pas|uFindingActions.pas|uUnitKnowledge.pas|uScaConfigDir.pas|uSCAConsts.pas|uRdx*.pas|uRdx*.inc|uTest*.pas|runner.pas)
       OLD+=("$f") ;;
     *) STUBS+=("$f") ;;
   esac
@@ -177,7 +177,7 @@ UNITS=()
 # uSCAConsts gehoert NICHT hierher: die Planer-Testunits der Chargen Q/R
 # binden sie nur hinter {$IFNDEF FPC} (Hygiene H2) - FPC hat sie nie
 # uebersetzt, ein Lauf haengt so nicht an einer ungeprueften Unit.
-for u in uRefactorInfo uRefactorInfoBuilder uRefactorConcat uFindingActions uScaConfigDir uFixArgs; do
+for u in uRefactorInfo uRefactorInfoBuilder uRefactorConcat uFindingActions uUnitKnowledge uScaConfigDir uFixArgs; do
   need "$SCA/SCA.Engine/sources/Common/$u.pas"
   UNITS+=("$SCA/SCA.Engine/sources/Common/$u.pas")
 done
@@ -233,7 +233,7 @@ UNITS+=("$SCA/SCA.Engine/sources/Infrastructure/uSourcePlaces.pas")
 # uRdxMoveSizeFix (SCA154), uRdxDebugOutputFix (SCA017) und
 # uRdxDeadCodeFix (SCA011) - alle fuenf Testunits sagen "FPC-tauglich"
 # im Kopf, waren aber nie in dieser Liste.
-for u in uRdxText uRdxRecipes uRdxPaths uRdxScopeTable uRdxBufferMath uRdxCodeMap uRdxBlocks uRdxSuppress uRdxSimpleFixes uRdxStructFixes uRdxLineFixes uRdxRaiseFixes uRdxDeclFixes uRdxFlowFixes uRdxRoutineFixes uRdxCleanupFixes uRdxTryFixes uRdxResultFixes uRdxSqlTemplate uRdxIntroPlan uRdxIntroEdits uRdxRtlTypes uRdxCompilerTraces uRdxMagicFixes uRdxTypeProof uRdxTrySpan uRdxHandOver uRdxInheritedFixes uRdxSqlFacts uRdxCategoryArgFix uRdxEmptyBlockFix uRdxEmptyExceptFix uRdxGotoExitFix uRdxNativeIntFix uRdxParensFix uRdxTrailingCommaFix uRdxLoopBoundFix uRdxInheritedEmptyFix uRdxFuncNameFix uRdxFormatterMarkerFix uRdxPlacesRunner uRdxDeepNestingFix uRdxCondExpr uRdxIfFixes uRdxCondFixes uRdxConcatWrap uRdxContextRunner uRdxHttpsFix uRdxFloatEqualityFix uRdxFormatSettingsFix uRdxRawExceptionFix uRdxAvoidOutFix uRdxMethodNameFix uRdxDfmTabOrderFix uRdxDfmComponentFix uRdxDfmDeadEventFix uRdxClassMethodFix uRdxConstStringParameterFix uRdxLocalConstantNameFix uRdxUnusedParameterFix uRdxThreadResumeFix uRdxInsecureRandomFix uRdxMoveSizeFix uRdxDebugOutputFix uRdxDeadCodeFix uRdxConsecutiveSectionFix uRdxAttrGapFix uRdxObjectListFix uRdxIntegerOverflowFix uRdxForRangeFix uRdxAttrDuplicateFix uRdxAlwaysTrueFix uRdxFilterQuoteFix uRdxFilterTemplate uRdxDccFixes; do
+for u in uRdxText uRdxRecipes uRdxPaths uRdxScopeTable uRdxBufferMath uRdxCodeMap uRdxBlocks uRdxSuppress uRdxSimpleFixes uRdxStructFixes uRdxLineFixes uRdxRaiseFixes uRdxDeclFixes uRdxFlowFixes uRdxRoutineFixes uRdxCleanupFixes uRdxTryFixes uRdxResultFixes uRdxSqlTemplate uRdxIntroPlan uRdxIntroEdits uRdxRtlTypes uRdxCompilerTraces uRdxMagicFixes uRdxTypeProof uRdxTrySpan uRdxHandOver uRdxInheritedFixes uRdxSqlFacts uRdxCategoryArgFix uRdxEmptyBlockFix uRdxEmptyExceptFix uRdxGotoExitFix uRdxNativeIntFix uRdxParensFix uRdxTrailingCommaFix uRdxLoopBoundFix uRdxInheritedEmptyFix uRdxFuncNameFix uRdxFormatterMarkerFix uRdxPlacesRunner uRdxDeepNestingFix uRdxCondExpr uRdxIfFixes uRdxCondFixes uRdxConcatWrap uRdxContextRunner uRdxHttpsFix uRdxFloatEqualityFix uRdxFormatSettingsFix uRdxRawExceptionFix uRdxAvoidOutFix uRdxMethodNameFix uRdxDfmTabOrderFix uRdxDfmComponentFix uRdxDfmDeadEventFix uRdxClassMethodFix uRdxConstStringParameterFix uRdxLocalConstantNameFix uRdxUnusedParameterFix uRdxThreadResumeFix uRdxInsecureRandomFix uRdxMoveSizeFix uRdxDebugOutputFix uRdxDeadCodeFix uRdxConsecutiveSectionFix uRdxAttrGapFix uRdxObjectListFix uRdxIntegerOverflowFix uRdxForRangeFix uRdxAttrDuplicateFix uRdxAlwaysTrueFix uRdxFilterQuoteFix uRdxFilterTemplate uRdxDccFixes uRdxDccUnitFix; do
   if [ -f "$RDX/source/$u.pas" ]; then
     UNITS+=("$RDX/source/$u.pas")
   else

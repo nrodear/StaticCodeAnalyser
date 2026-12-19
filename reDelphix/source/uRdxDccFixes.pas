@@ -58,6 +58,13 @@ unit uRdxDccFixes;
 //   W1057/W1058  "Implizite String-Umwandlung [mit Datenverlust] von 'A' zu
 //          'B'" -> 'X := Y;' allein auf der Zeile: 'X := B(Y);' (nur die
 //          eingebauten String-Typen).
+//   E2003  "Undeklarierter Bezeichner 'X'" -> eigene Unit uRdxDccUnitFix
+//          (dpcc-Wissensdienst, Stufe 1): die Units, die X deklarieren, aus
+//          der Code Completion dpcc (uUnitKnowledge), je Kandidat "Unit in
+//          uses aufnehmen" bzw. "vom implementation- ins interface-uses
+//          verschieben". Keine Zeile in der Tabelle: ob es die Hilfe gibt,
+//          haengt am Wissen (Handles/HasHelp = TUnitKnowledge.Available),
+//          nicht an der Nummer allein; ohne dpcc wie vorher nichts.
 //
 // ECHTE MELDUNGEN (gemessen D13 Win32, deutsche IDE, 2026-12-17; Fixture
 // mit allen Namensformen, Tests TTestRdxDccFixesDelphi.Real_*):
@@ -274,6 +281,7 @@ uses
   uRdxThreadResumeFix,  // ResumeToStart (W1000, SCA113)
   uRdxPaths,            // IsNetworkPath (H2219)
   uRdxPlacesRunner,     // PlanUsesAtStart (E9)
+  uRdxDccUnitFix,       // E2003 (dpcc-Wissensdienst)
   uRdxText;             // _()
 
 const
@@ -1258,17 +1266,23 @@ end;
 
 class function TRdxDccFixes.Handles(const ANumber: string): Boolean;
 begin
+  if SameText(ANumber, E2003_NUMBER) then
+    Exit(TRdxDccUnitFix.Offered);
   Result := (RowOf(ANumber) >= 0) or (WarnIdentOf(ANumber) <> '');
 end;
 
 class function TRdxDccFixes.HasHelp(const ANumber: string): Boolean;
 begin
+  // E2003 (E4): Lampe an jeder E2003-Zeile, sobald dpcc verfuegbar ist.
+  if SameText(ANumber, E2003_NUMBER) then
+    Exit(TRdxDccUnitFix.Offered);
   Result := RowOf(ANumber) >= 0;
 end;
 
 class function TRdxDccFixes.NeedsPlaces(const ANumber: string): Boolean;
 begin
-  Result := SameText(ANumber, 'H2443') or SameText(ANumber, 'W1050');
+  Result := SameText(ANumber, 'H2443') or SameText(ANumber, 'W1050')
+    or SameText(ANumber, E2003_NUMBER);
 end;
 
 class function TRdxDccFixes.NeedsArgs(const ANumber: string): Boolean;
@@ -1540,6 +1554,9 @@ begin
   if AMsg.Stale or (AMsg.Line < 1) then Exit;
   N := UpperCase(AMsg.Number);
   L := AMsg.Line;
+  // E2003: sprachfrei (E10), eigene Unit; kein Unterdruecken (Fehler).
+  if N = E2003_NUMBER then
+    Exit(TRdxDccUnitFix.FixesFor(APlaces, ALines, AMsg));
   // Ohne Argument (E5: jede Sprache).
   if N = 'W1050' then
   begin

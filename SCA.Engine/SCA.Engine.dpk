@@ -98,6 +98,7 @@ contains
   uCrashDiag in 'sources\Common\uCrashDiag.pas',
   uDetectorUtils in 'sources\Common\uDetectorUtils.pas',
   uFindingActions in 'sources\Common\uFindingActions.pas',
+  uUnitKnowledge in 'sources\Common\uUnitKnowledge.pas',
   uFindingActionMenu in 'sources\Common\uFindingActionMenu.pas',
   uFixArgs in 'sources\Common\uFixArgs.pas',
   uJsonFormat in 'sources\Common\uJsonFormat.pas',
