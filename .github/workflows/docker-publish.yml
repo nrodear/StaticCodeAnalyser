@@ -11,7 +11,7 @@
 #   parity   - Paritaets-Tor "Linux = Windows": tools/sarif_parity.py
 #              vergleicht die Funde beider Laeufe; Abweichung = rot
 #   publish  - nur wenn alles gruen ist: Image bauen und nach
-#              docker.io/ngerlach/static-code-analyser:<version> und :latest
+#              docker.io/nrodear/static-code-analyser:<version> und :latest
 #              pushen (Docker Hub; Secrets DOCKERHUB_USERNAME und
 #              DOCKERHUB_TOKEN, ein Access Token von Docker Hub)
 #              pushen
@@ -178,7 +178,7 @@ jobs:
           v=$(docker run --rm sca:release --version)
           echo "$v" | grep -qF "v$version" || { echo "::error::Version passt nicht zum Tag"; exit 1; }
           test -n "$DOCKERHUB_TOKEN" || { echo "::error::Secret DOCKERHUB_TOKEN fehlt"; exit 1; }
-          image="docker.io/ngerlach/static-code-analyser"
+          image="docker.io/nrodear/static-code-analyser"
           echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
           docker tag sca:release "$image:$version"
           docker tag sca:release "$image:latest"

@@ -21,7 +21,7 @@
     name: $SCA_IMAGE
     entrypoint: [""]
   variables:
-    SCA_IMAGE: docker.io/ngerlach/static-code-analyser:latest
+    SCA_IMAGE: docker.io/nrodear/static-code-analyser:latest
     SCA_PATH: "."
     SCA_PROFILE: default
     SCA_MIN_SEVERITY: hint

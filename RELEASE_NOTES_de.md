@@ -20,7 +20,7 @@ Vollständige Release-Notes: [docs/releases/v0.9.19.2_de.md](docs/releases/v0.9.
   kommt als Docker-Image im Release-Asset
   `static-code-analyser-0.9.19.2-docker.tar.gz` (`docker load`). Seit
   2026-12-20 auch auf Docker Hub:
-  `docker pull ngerlach/static-code-analyser:0.9.19.2`.
+  `docker pull nrodear/static-code-analyser:0.9.19.2`.
 - **Weniger Speicher, ehrliche Abbrüche.** Große Ordner-Scans brauchen
   viel weniger Speicher. Ein Scan, dem er ausgeht, endet mit Exit 99 und
   ohne Bericht statt mit einem Teilergebnis.

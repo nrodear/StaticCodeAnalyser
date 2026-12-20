@@ -8,7 +8,7 @@ inputs:
   image:
     description: Container image to run.
     required: false
-    default: docker.io/ngerlach/static-code-analyser:latest
+    default: docker.io/nrodear/static-code-analyser:latest
   path:
     description: Directory to scan, relative to the workspace.
     required: false

@@ -22,7 +22,7 @@ Notes de version complètes : [docs/releases/v0.9.19.2.md](docs/releases/v0.9.19
   pour Linux x64 et est livrée comme image Docker dans l'asset
   `static-code-analyser-0.9.19.2-docker.tar.gz` (`docker load`). Depuis le
   2026-12-20 aussi sur Docker Hub :
-  `docker pull ngerlach/static-code-analyser:0.9.19.2`.
+  `docker pull nrodear/static-code-analyser:0.9.19.2`.
 - **Moins de mémoire, des abandons honnêtes.** Les grandes analyses de
   dossiers demandent beaucoup moins de mémoire. Une analyse qui en manque
   se termine avec le code 99 et sans rapport, au lieu d'un résultat

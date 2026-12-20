@@ -44,10 +44,10 @@ repository, and old pipelines stay reproducible.
 From the root of a Delphi repository (Linux, macOS, WSL):
 
 ```sh
-docker pull ngerlach/static-code-analyser:0.9.19.2
+docker pull nrodear/static-code-analyser:0.9.19.2
 docker run --rm --ulimit stack=33554432 \
   --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
-  -v "$PWD:/src" ngerlach/static-code-analyser:0.9.19.2 \
+  -v "$PWD:/src" nrodear/static-code-analyser:0.9.19.2 \
   --path /src --base-dir /src --full --profile default \
   --report-sarif /src/sca.sarif --report-html /src/sca.html --quiet
 echo "exit code $?"
@@ -57,7 +57,7 @@ Windows with Docker Desktop (PowerShell; `--user` is not needed there):
 
 ```powershell
 docker run --rm --ulimit stack=33554432 -v "${PWD}:/src" `
-  ngerlach/static-code-analyser:0.9.19.2 `
+  nrodear/static-code-analyser:0.9.19.2 `
   --path /src --base-dir /src --full --profile default `
   --report-sarif /src/sca.sarif --report-html /src/sca.html --quiet
 ```
@@ -77,7 +77,7 @@ viewer. What the options do:
 - Reports: `--report-sarif`, `--report-html`, `--report-csv`,
   `--report-json`, `--sonar-export` (Sonar Generic Issue Format).
 
-`docker run --rm ngerlach/static-code-analyser:0.9.19.2 --help` lists all
+`docker run --rm nrodear/static-code-analyser:0.9.19.2 --help` lists all
 options.
 
 ## Exit codes
@@ -115,7 +115,7 @@ pipeline uses, and commit it:
 ```sh
 docker run --rm --ulimit stack=33554432 \
   --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config \
-  -v "$PWD:/src" ngerlach/static-code-analyser:0.9.19.2 \
+  -v "$PWD:/src" nrodear/static-code-analyser:0.9.19.2 \
   --path /src --base-dir /src --full --profile default \
   --baseline-path-fingerprint y \
   --write-baseline /src/.sca/sca.baseline.json --fail-on none --quiet
@@ -154,7 +154,7 @@ include:
 sca:
   extends: .sca
   variables:
-    SCA_IMAGE: docker.io/ngerlach/static-code-analyser:0.9.19.2
+    SCA_IMAGE: docker.io/nrodear/static-code-analyser:0.9.19.2
     SCA_PROFILE: default
     SCA_FAIL_ON: warning
   script:
@@ -169,7 +169,7 @@ Without the template:
 ```yaml
 sca:
   image:
-    name: ngerlach/static-code-analyser:0.9.19.2
+    name: nrodear/static-code-analyser:0.9.19.2
     entrypoint: [""]
   script:
     - /opt/sca/sca --path "$CI_PROJECT_DIR" --base-dir "$CI_PROJECT_DIR" --full
@@ -194,7 +194,7 @@ The image runs as uid 10001; the build directory must be writable for it
 ### GitHub Actions
 
 The repository ships a composite action. Its default image is
-`docker.io/ngerlach/static-code-analyser:latest`; pin the version tag:
+`docker.io/nrodear/static-code-analyser:latest`; pin the version tag:
 
 ```yaml
 jobs:
@@ -204,7 +204,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: nrodear/StaticCodeAnalyser/.github/actions/sca@v0.9.19.2
         with:
-          image: docker.io/ngerlach/static-code-analyser:0.9.19.2
+          image: docker.io/nrodear/static-code-analyser:0.9.19.2
           profile: default
           fail-on: warning
           baseline: .sca/sca.baseline.json
