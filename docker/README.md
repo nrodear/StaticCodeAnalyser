@@ -9,6 +9,9 @@ called from CI pipelines.
 > `static-code-analyser-<version>-docker.tar.gz` (load it with `docker load`).
 > How to verify it, put it into your registry and roll it out in your
 > pipelines: [docs/docker.md](../docs/docker.md) ([deutsch](../docs/docker_de.md)).
+>
+> The overview text of the Docker Hub page is [DOCKERHUB.md](DOCKERHUB.md);
+> paste it there by hand after each release and update the version tags in it.
 
 The image contains the Delphi Linux64 build of `SCA.CLI`; that binary is
 not tracked in the repository.
