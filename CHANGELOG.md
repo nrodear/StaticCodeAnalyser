@@ -10,7 +10,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added - Docker
 
-- **Image on Docker Hub** - `docker pull ngerlach/static-code-analyser:0.9.19.2` (also `:latest`), the same image as the release asset `static-code-analyser-0.9.19.2-docker.tar.gz`. The composite action and the GitLab template default to `docker.io/ngerlach/static-code-analyser:latest` (before: `ghcr.io/nrodear/...`, where no image was ever published); `docker-publish.yml` pushes to Docker Hub with the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Guide: [docs/docker.md](docs/docker.md).
+- **Image on Docker Hub** - `docker pull nrodear/static-code-analyser:0.9.19.2` (also `:latest`), the same image as the release asset `static-code-analyser-0.9.19.2-docker.tar.gz`. The composite action and the GitLab template default to `docker.io/nrodear/static-code-analyser:latest` (before: `ghcr.io/nrodear/...`, where no image was ever published); `docker-publish.yml` pushes to Docker Hub with the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Guide: [docs/docker.md](docs/docker.md).
 
 ### Added - new rules
 

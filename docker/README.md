@@ -4,7 +4,7 @@ Stages 2-4 of the Docker concept: the command line in a Linux container,
 called from CI pipelines.
 
 > **For teams:** the image is on Docker Hub as
-> `docker.io/ngerlach/static-code-analyser:<version>` (and `:latest`), and it
+> `docker.io/nrodear/static-code-analyser:<version>` (and `:latest`), and it
 > is attached to every GitHub release as
 > `static-code-analyser-<version>-docker.tar.gz` (load it with `docker load`).
 > How to verify it, put it into your registry and roll it out in your
@@ -136,7 +136,7 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
 | Workflow | When | What |
 |---|---|---|
 | `docker.yml` | push / pull request on main | docker-free checks: `tools/sarif_parity.py --selftest`, shell syntax of the Docker scripts - the CI cannot build the Linux64 binary |
-| `docker-publish.yml` | published release, or manually | jobs `windows` (Win64 ZIP of the release, scan of `examples/ShowcaseDemo` with `SCA.CLI.exe`), `linux` (asset `SCA.CLI-linux-x64`, image, version = tag, smoke test, same scan in the container), `parity` (`tools/sarif_parity.py`: same findings, else red), `publish` (only after parity: `docker.io/ngerlach/static-code-analyser:<version>` and `:latest` on Docker Hub) |
+| `docker-publish.yml` | published release, or manually | jobs `windows` (Win64 ZIP of the release, scan of `examples/ShowcaseDemo` with `SCA.CLI.exe`), `linux` (asset `SCA.CLI-linux-x64`, image, version = tag, smoke test, same scan in the container), `parity` (`tools/sarif_parity.py`: same findings, else red), `publish` (only after parity: `docker.io/nrodear/static-code-analyser:<version>` and `:latest` on Docker Hub) |
 
 ## Building a release image
 
@@ -148,7 +148,7 @@ See `docker/gitlab-ci-sca.yml` (`extends: .sca`).
    builds the image, checks it and writes
    `release-artifacts/static-code-analyser-<version>-docker.tar.gz` plus
    `.sha256` - attach both to the GitHub release. Then push the image to
-   Docker Hub as `docker.io/ngerlach/static-code-analyser:<version>` and
+   Docker Hub as `docker.io/nrodear/static-code-analyser:<version>` and
    `:latest` (by hand with `docker push`, or attach the ELF as asset
    `SCA.CLI-linux-x64` and let `docker-publish.yml` build and publish it;
    it needs the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`).

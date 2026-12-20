@@ -18,7 +18,7 @@ Full release notes: [docs/releases/v0.9.19.2.md](docs/releases/v0.9.19.2.md)
 - **Linux in a container.** The command line now builds for Linux x64
   and ships as a Docker image in the release asset
   `static-code-analyser-0.9.19.2-docker.tar.gz` (`docker load`). Since 2026-12-20 also on
-  Docker Hub: `docker pull ngerlach/static-code-analyser:0.9.19.2`.
+  Docker Hub: `docker pull nrodear/static-code-analyser:0.9.19.2`.
 - **Less memory, honest aborts.** Large folder scans need much less
   memory. A scan that runs out of it ends with exit 99 and no report,
   instead of a partial result.

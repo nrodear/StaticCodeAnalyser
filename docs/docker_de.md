@@ -13,7 +13,7 @@ English version: [docker.md](docker.md)
 | | |
 |---|---|
 | Release-Datei | `static-code-analyser-0.9.19.2-docker.tar.gz` (etwa 14 MB) und `.sha256` |
-| Docker Hub | `docker.io/ngerlach/static-code-analyser:0.9.19.2` und `:latest` |
+| Docker Hub | `docker.io/nrodear/static-code-analyser:0.9.19.2` und `:latest` |
 | Image-Tags | `static-code-analyser:0.9.19.2` und `static-code-analyser:latest` (im tar.gz) |
 | Größe | etwa 40 MB entpackt, Basis `gcr.io/distroless/cc-debian12:debug-nonroot` (glibc und eine Busybox-Shell, kein Paketmanager) |
 | Inhalt | `/opt/sca/sca` (die Kommandozeile, zugleich Entrypoint), Regelkatalog in `/opt/sca/rules/`, uid 10001 (kein root), `WORKDIR /src` |
@@ -22,8 +22,8 @@ English version: [docker.md](docker.md)
 Das Image liegt auf Docker Hub:
 
 ```sh
-docker pull ngerlach/static-code-analyser:0.9.19.2
-docker run --rm ngerlach/static-code-analyser:0.9.19.2 --version
+docker pull nrodear/static-code-analyser:0.9.19.2
+docker run --rm nrodear/static-code-analyser:0.9.19.2 --version
 ```
 
 Runner mit Zugang zu Docker Hub nehmen es direkt; Schritt 1 und 2 entfallen.
@@ -183,7 +183,7 @@ include:
 sca:
   extends: .sca
   variables:
-    SCA_IMAGE: docker.io/ngerlach/static-code-analyser:0.9.19.2   # oder eure Registry aus Schritt 2
+    SCA_IMAGE: docker.io/nrodear/static-code-analyser:0.9.19.2   # oder eure Registry aus Schritt 2
     SCA_PROFILE: default
     SCA_FAIL_ON: warning
   script:
@@ -208,7 +208,7 @@ beschreibbar sein (beim Runner-Standard ist er das).
 ### GitHub Actions
 
 Das Repository bringt eine Composite-Action mit. Ihr Standard-Image ist
-`docker.io/ngerlach/static-code-analyser:latest`; den Versions-Tag festlegen
+`docker.io/nrodear/static-code-analyser:latest`; den Versions-Tag festlegen
 oder `image` auf die eigene Registry aus Schritt 2 zeigen lassen:
 
 ```yaml
@@ -219,7 +219,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: nrodear/StaticCodeAnalyser/.github/actions/sca@v0.9.19.2
         with:
-          image: docker.io/ngerlach/static-code-analyser:0.9.19.2
+          image: docker.io/nrodear/static-code-analyser:0.9.19.2
           profile: default
           fail-on: warning
           baseline: .sca/sca.baseline.json
