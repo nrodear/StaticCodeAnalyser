@@ -1023,11 +1023,11 @@ laisserait passer. Pour bloquer aussi les avertissements, écrire
 
 ### Conteneur Docker
 
-La ligne de commande existe aussi sous forme d'image de conteneur Linux (`docker/Dockerfile`, compilation Delphi Linux64 de `SCA.CLI`), destinée aux pipelines CI. Chaque release contient l'image prête à l'emploi sous le nom `static-code-analyser-<version>-docker.tar.gz` ; comment les équipes la chargent, la placent dans leur registre et la déploient : [docs/docker.md](docs/docker.md). Détails sur l'image : `docker/README.md`.
+La ligne de commande existe aussi sous forme d'image de conteneur Linux (`docker/Dockerfile`, compilation Delphi Linux64 de `SCA.CLI`), destinée aux pipelines CI. Elle est sur Docker Hub sous le nom `ngerlach/static-code-analyser` (`docker pull ngerlach/static-code-analyser:<version>`), et chaque release la contient aussi sous le nom `static-code-analyser-<version>-docker.tar.gz` ; comment les équipes la chargent, la placent dans leur registre et la déploient : [docs/docker.md](docs/docker.md). Détails sur l'image : `docker/README.md`.
 
 ```sh
-docker load -i static-code-analyser-<version>-docker.tar.gz
-docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
+docker pull ngerlach/static-code-analyser:<version>
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" ngerlach/static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
 | Plateforme | Interface (autonome, plug-in IDE) | Ligne de commande |

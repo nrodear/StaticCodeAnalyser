@@ -13,14 +13,23 @@ English version: [docker.md](docker.md)
 | | |
 |---|---|
 | Release-Datei | `static-code-analyser-0.9.19.2-docker.tar.gz` (etwa 14 MB) und `.sha256` |
-| Image-Tags | `static-code-analyser:0.9.19.2` und `static-code-analyser:latest` |
+| Docker Hub | `docker.io/ngerlach/static-code-analyser:0.9.19.2` und `:latest` |
+| Image-Tags | `static-code-analyser:0.9.19.2` und `static-code-analyser:latest` (im tar.gz) |
 | Größe | etwa 40 MB entpackt, Basis `gcr.io/distroless/cc-debian12:debug-nonroot` (glibc und eine Busybox-Shell, kein Paketmanager) |
 | Inhalt | `/opt/sca/sca` (die Kommandozeile, zugleich Entrypoint), Regelkatalog in `/opt/sca/rules/`, uid 10001 (kein root), `WORKDIR /src` |
 | Plattform | `linux/amd64`; läuft unter Linux und über Docker Desktop unter Windows und macOS |
 
-Das Image liegt noch in keiner öffentlichen Registry. Bis dahin hängt es an
-jedem Release als tar.gz; ein Team lädt es einmal und stellt es in die
-eigene Registry (Schritt 2).
+Das Image liegt auf Docker Hub:
+
+```sh
+docker pull ngerlach/static-code-analyser:0.9.19.2
+docker run --rm ngerlach/static-code-analyser:0.9.19.2 --version
+```
+
+Runner mit Zugang zu Docker Hub nehmen es direkt; Schritt 1 und 2 entfallen.
+Jedes Release enthält das Image zusätzlich als tar.gz, für Runner ohne
+Internetzugang oder für Teams, die ihre Werkzeuge in der eigenen Registry
+halten: einmal laden und dorthin schieben (Schritt 1 und 2).
 
 ## Schritt 1 - herunterladen, prüfen, laden
 
@@ -46,7 +55,7 @@ Get-FileHash .\static-code-analyser-0.9.19.2-docker.tar.gz -Algorithm SHA256
 docker load -i .\static-code-analyser-0.9.19.2-docker.tar.gz
 ```
 
-## Schritt 2 - das Image in die Team-Registry stellen
+## Schritt 2 - das Image in die Team-Registry stellen (optional)
 
 CI-Runner holen Images aus einer Registry. Das geladene Image einmal in die
 Registry schieben, die eure Runner erreichen (GitLab Container Registry,
@@ -174,7 +183,7 @@ include:
 sca:
   extends: .sca
   variables:
-    SCA_IMAGE: registry.example.com/tools/static-code-analyser:0.9.19.2
+    SCA_IMAGE: docker.io/ngerlach/static-code-analyser:0.9.19.2   # oder eure Registry aus Schritt 2
     SCA_PROFILE: default
     SCA_FAIL_ON: warning
   script:
@@ -198,8 +207,9 @@ beschreibbar sein (beim Runner-Standard ist er das).
 
 ### GitHub Actions
 
-Das Repository bringt eine Composite-Action mit. `image` auf die eigene
-Registry zeigen lassen:
+Das Repository bringt eine Composite-Action mit. Ihr Standard-Image ist
+`docker.io/ngerlach/static-code-analyser:latest`; den Versions-Tag festlegen
+oder `image` auf die eigene Registry aus Schritt 2 zeigen lassen:
 
 ```yaml
 jobs:
@@ -209,7 +219,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: nrodear/StaticCodeAnalyser/.github/actions/sca@v0.9.19.2
         with:
-          image: registry.example.com/tools/static-code-analyser:0.9.19.2
+          image: docker.io/ngerlach/static-code-analyser:0.9.19.2
           profile: default
           fail-on: warning
           baseline: .sca/sca.baseline.json
@@ -219,7 +229,7 @@ jobs:
         with: { name: sca-report, path: sca.sarif }
 ```
 
-Ohne Registry das Image im Job vor dem Action-Schritt aus dem Release laden
+Ohne Docker Hub und Registry das Image im Job vor dem Action-Schritt aus dem Release laden
 und `image: static-code-analyser:0.9.19.2` übergeben:
 
 ```yaml
@@ -242,8 +252,9 @@ Berichtsdateien archivieren und den Exit-Code entscheiden lassen.
 
 ## Update auf ein neues Release
 
-1. Das neue tar.gz herunterladen, prüfen und laden (Schritt 1), mit seinem
-   Versions-Tag in die Registry schieben (Schritt 2).
+1. Mit Docker Hub: nichts zu tun, der neue Versions-Tag liegt dort. Mit
+   eigener Registry: das neue tar.gz herunterladen, prüfen und laden
+   (Schritt 1), mit seinem Versions-Tag in die Registry schieben (Schritt 2).
 2. Die Image-Version in der Pipeline in einem eigenen Merge-Request ändern.
 3. Zeigt dieser Merge-Request neue Funde, stammen sie aus neuen oder
    schärferen Regeln: beheben, oder die Baseline im selben Merge-Request neu

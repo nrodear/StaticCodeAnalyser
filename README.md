@@ -985,11 +985,11 @@ well, write `--fail-on warning` and `GEQ 2`; warnings then return 2.
 
 ### Docker container
 
-The command line also comes as a Linux container image (`docker/Dockerfile`, Delphi Linux64 build of `SCA.CLI`), meant for CI pipelines. Every release carries the finished image as `static-code-analyser-<version>-docker.tar.gz`; how teams load it, put it into their registry and roll it out: [docs/docker.md](docs/docker.md). Image details: `docker/README.md`.
+The command line also comes as a Linux container image (`docker/Dockerfile`, Delphi Linux64 build of `SCA.CLI`), meant for CI pipelines. It is on Docker Hub as `ngerlach/static-code-analyser` (`docker pull ngerlach/static-code-analyser:<version>`), and every release also carries it as `static-code-analyser-<version>-docker.tar.gz`; how teams load it, put it into their registry and roll it out: [docs/docker.md](docs/docker.md). Image details: `docker/README.md`.
 
 ```sh
-docker load -i static-code-analyser-<version>-docker.tar.gz
-docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
+docker pull ngerlach/static-code-analyser:<version>
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" ngerlach/static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
 | Platform | GUI (standalone, IDE plug-in) | Command line |

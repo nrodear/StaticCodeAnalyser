@@ -1004,11 +1004,11 @@ liefern dann 2.
 
 ### Docker-Container
 
-Die Kommandozeile gibt es auch als Linux-Container-Image (`docker/Dockerfile`, Delphi-Linux64-Bau von `SCA.CLI`), gedacht für CI-Pipelines. Jedes Release enthält das fertige Image als `static-code-analyser-<version>-docker.tar.gz`; wie Teams es laden, in ihre Registry stellen und einführen: [docs/docker_de.md](docs/docker_de.md). Einzelheiten zum Image: `docker/README.md`.
+Die Kommandozeile gibt es auch als Linux-Container-Image (`docker/Dockerfile`, Delphi-Linux64-Bau von `SCA.CLI`), gedacht für CI-Pipelines. Es liegt auf Docker Hub als `ngerlach/static-code-analyser` (`docker pull ngerlach/static-code-analyser:<version>`), und jedes Release enthält es zusätzlich als `static-code-analyser-<version>-docker.tar.gz`; wie Teams es laden, in ihre Registry stellen und einführen: [docs/docker_de.md](docs/docker_de.md). Einzelheiten zum Image: `docker/README.md`.
 
 ```sh
-docker load -i static-code-analyser-<version>-docker.tar.gz
-docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
+docker pull ngerlach/static-code-analyser:<version>
+docker run --rm --ulimit stack=33554432 --user "$(id -u):$(id -g)" -e XDG_CONFIG_HOME=/tmp/.config   -v "$PWD:/src" ngerlach/static-code-analyser:<version> --path /src --base-dir /src --report-sarif /src/sca.sarif
 ```
 
 | Plattform | GUI (Standalone, IDE-Plugin) | Kommandozeile |
