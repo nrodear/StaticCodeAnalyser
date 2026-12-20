@@ -11,7 +11,9 @@
 #   parity   - Paritaets-Tor "Linux = Windows": tools/sarif_parity.py
 #              vergleicht die Funde beider Laeufe; Abweichung = rot
 #   publish  - nur wenn alles gruen ist: Image bauen und nach
-#              ghcr.io/<owner>/static-code-analyser:<version> und :latest
+#              docker.io/ngerlach/static-code-analyser:<version> und :latest
+#              pushen (Docker Hub; Secrets DOCKERHUB_USERNAME und
+#              DOCKERHUB_TOKEN, ein Access Token von Docker Hub)
 #              pushen
 # Fehlt ein Asset, meldet die Exe eine andere Version als das Tag, oder
 # weichen die Funde ab, wird nichts veroeffentlicht.
@@ -29,7 +31,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 env:
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -168,16 +169,17 @@ jobs:
       - name: Image bauen
         run: docker build -f docker/Dockerfile --build-arg SCA_BIN=docker/bin/sca -t sca:release .
 
-      - name: Nach ghcr.io pushen
+      - name: Nach Docker Hub pushen
         env:
-          TOKEN: ${{ github.token }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           version=${TAG#v}
           v=$(docker run --rm sca:release --version)
           echo "$v" | grep -qF "v$version" || { echo "::error::Version passt nicht zum Tag"; exit 1; }
-          image="ghcr.io/$owner/static-code-analyser"
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          test -n "$DOCKERHUB_TOKEN" || { echo "::error::Secret DOCKERHUB_TOKEN fehlt"; exit 1; }
+          image="docker.io/ngerlach/static-code-analyser"
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
           docker tag sca:release "$image:$version"
           docker tag sca:release "$image:latest"
           docker push "$image:$version"

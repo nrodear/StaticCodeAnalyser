@@ -8,6 +8,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added - Docker
+
+- **Image on Docker Hub** - `docker pull ngerlach/static-code-analyser:0.9.19.2` (also `:latest`), the same image as the release asset `static-code-analyser-0.9.19.2-docker.tar.gz`. The composite action and the GitLab template default to `docker.io/ngerlach/static-code-analyser:latest` (before: `ghcr.io/nrodear/...`, where no image was ever published); `docker-publish.yml` pushes to Docker Hub with the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Guide: [docs/docker.md](docs/docker.md).
+
 ### Added - new rules
 
 - **SCA219 IdeNotifierExceptionEscape (Warning, Bug; profiles default, strict, bugs-only)** - in units that use `ToolsAPI`, a method of a notifier class (IOTAIDENotifier, IOTACompileNotifier, INTAEditServicesNotifier, INTACodeEditorEvents and 30 more interfaces) that implements one of its events and contains a call, constructor, `as` cast or `raise` outside a catch-all try..except. An exception that leaves such a callback aborts the IDE operation; after a build Delphi 12 reports `[Fatal Error] No mapping for the Unicode character exists in the target multi-byte code page` for every project. try..finally alone does not count; empty bodies and plain assignments are not reported.
